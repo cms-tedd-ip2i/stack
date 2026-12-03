@@ -87,14 +87,6 @@
         "env": []
     },
     {
-        "id": "9ff97c667b0c5152",
-        "type": "tab",
-        "label": "ColdTest_Flow",
-        "disabled": false,
-        "info": "",
-        "env": []
-    },
-    {
         "id": "b5ea6d2a.6e7bb",
         "type": "tab",
         "label": "openValve",
@@ -102,7 +94,7 @@
         "info": ""
     },
     {
-        "id": "a3d33b2c.103378",
+        "id": "d7b67c1e3e028cba",
         "type": "tab",
         "label": "Ph2_ACF Control",
         "disabled": false,
@@ -8966,16 +8958,6 @@
         "className": ""
     },
     {
-        "id": "b16869b666d12a30",
-        "type": "ui_spacer",
-        "z": "9ff97c667b0c5152",
-        "name": "spacer",
-        "group": "3c4ffa4110cd59c8",
-        "order": 3,
-        "width": 24,
-        "height": 1
-    },
-    {
         "id": "bvzkzhvupauiruow",
         "type": "mqtt-broker",
         "name": "MQTT",
@@ -11639,56 +11621,6 @@
         "className": ""
     },
     {
-        "id": "c9632b7789c5294b",
-        "type": "ui_spacer",
-        "z": "9ff97c667b0c5152",
-        "name": "spacer",
-        "group": "d0c3a957c204fb1a",
-        "order": 2,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "827a648a63d33f78",
-        "type": "ui_spacer",
-        "z": "9ff97c667b0c5152",
-        "name": "spacer",
-        "group": "d0c3a957c204fb1a",
-        "order": 5,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "2535971189d7e35c",
-        "type": "ui_spacer",
-        "z": "9ff97c667b0c5152",
-        "name": "spacer",
-        "group": "d0c3a957c204fb1a",
-        "order": 7,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "06fb592d2121cbeb",
-        "type": "ui_spacer",
-        "z": "9ff97c667b0c5152",
-        "name": "spacer",
-        "group": "d0c3a957c204fb1a",
-        "order": 9,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "b1d7a0afa2d105f3",
-        "type": "ui_spacer",
-        "z": "9ff97c667b0c5152",
-        "name": "spacer",
-        "group": "d0c3a957c204fb1a",
-        "order": 11,
-        "width": 25,
-        "height": 1
-    },
-    {
         "id": "d150a6d0.4558d",
         "type": "mqtt-broker",
         "name": "MQTT Broker",
@@ -11735,29 +11667,9 @@
         "hidden": false
     },
     {
-        "id": "64e3a0df743aacf1",
+        "id": "c2c8c339b1d7ac0c",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
-        "name": "spacer",
-        "group": "d412374a.34987",
-        "order": 5,
-        "width": 4,
-        "height": 1
-    },
-    {
-        "id": "4bceb60cd0865dcb",
-        "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
-        "name": "spacer",
-        "group": "d412374a.34987",
-        "order": 7,
-        "width": 12,
-        "height": 1
-    },
-    {
-        "id": "d0c3011c13082eeb",
-        "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 9,
@@ -11765,9 +11677,9 @@
         "height": 1
     },
     {
-        "id": "30672f2c482510e7",
+        "id": "d490f1d13e00342d",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 11,
@@ -11775,9 +11687,9 @@
         "height": 1
     },
     {
-        "id": "fe60fb952d04e497",
+        "id": "70304523cc2f7863",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 13,
@@ -11785,9 +11697,9 @@
         "height": 1
     },
     {
-        "id": "c1db61266af0e4fa",
+        "id": "fef0099a0e0263e8",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 16,
@@ -11795,9 +11707,9 @@
         "height": 1
     },
     {
-        "id": "86fb8b258334f551",
+        "id": "6c934ff691a92042",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 17,
@@ -11805,9 +11717,9 @@
         "height": 1
     },
     {
-        "id": "40a8c802ea70e021",
+        "id": "1c7a70c4a9da0435",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 18,
@@ -11815,9 +11727,9 @@
         "height": 1
     },
     {
-        "id": "ca3b82a932e3761c",
+        "id": "0256d0b407ec7032",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 19,
@@ -11825,9 +11737,9 @@
         "height": 1
     },
     {
-        "id": "e8415257dafda5d2",
+        "id": "83e340bfcd448bdb",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 20,
@@ -11835,13 +11747,23 @@
         "height": 1
     },
     {
-        "id": "4285ed6f8706ecce",
+        "id": "54b27ce6565d99c1",
         "type": "ui_spacer",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "spacer",
         "group": "d412374a.34987",
         "order": 21,
         "width": 15,
+        "height": 1
+    },
+    {
+        "id": "ccaf613648f7d92a",
+        "type": "ui_spacer",
+        "z": "d7b67c1e3e028cba",
+        "name": "spacer",
+        "group": "d412374a.34987",
+        "order": 7,
+        "width": 6,
         "height": 1
     },
     {
@@ -72795,167 +72717,6 @@
         "wires": []
     },
     {
-        "id": "be2a9ef4c06d3da7",
-        "type": "ui_button",
-        "z": "9ff97c667b0c5152",
-        "name": "Upload Firmware to FC7 D",
-        "group": "d0c3a957c204fb1a",
-        "order": 1,
-        "width": 5,
-        "height": 1,
-        "passthru": false,
-        "label": "Upload Firmware to FC7 D",
-        "tooltip": "",
-        "color": "",
-        "bgcolor": "",
-        "className": "",
-        "icon": "",
-        "payload": "Firmware Uploaded",
-        "payloadType": "str",
-        "topic": "topic",
-        "topicType": "msg",
-        "x": 540,
-        "y": 620,
-        "wires": [
-            [
-                "81c68c7b2333acc9"
-            ]
-        ]
-    },
-    {
-        "id": "622e4d90de257eeb",
-        "type": "ui_button",
-        "z": "9ff97c667b0c5152",
-        "name": "Upload Firmware to FC7 G",
-        "group": "d0c3a957c204fb1a",
-        "order": 4,
-        "width": 5,
-        "height": 1,
-        "passthru": false,
-        "label": "Upload Firmware to FC7 G",
-        "tooltip": "",
-        "color": "",
-        "bgcolor": "",
-        "className": "",
-        "icon": "",
-        "payload": "Firmware uploaded to FC7 G",
-        "payloadType": "str",
-        "topic": "topic",
-        "topicType": "msg",
-        "x": 540,
-        "y": 700,
-        "wires": [
-            [
-                "81c68c7b2333acc9"
-            ]
-        ]
-    },
-    {
-        "id": "18515d57f36089fd",
-        "type": "ui_button",
-        "z": "9ff97c667b0c5152",
-        "name": "Upload Firmware to FC7 E",
-        "group": "d0c3a957c204fb1a",
-        "order": 6,
-        "width": 5,
-        "height": 1,
-        "passthru": false,
-        "label": "Upload Firmware to FC7 E",
-        "tooltip": "",
-        "color": "",
-        "bgcolor": "",
-        "className": "",
-        "icon": "",
-        "payload": "Firmware uploaded to FC7 E",
-        "payloadType": "str",
-        "topic": "topic",
-        "topicType": "msg",
-        "x": 540,
-        "y": 780,
-        "wires": [
-            [
-                "81c68c7b2333acc9"
-            ]
-        ]
-    },
-    {
-        "id": "9d2fbf0e8a476a24",
-        "type": "ui_button",
-        "z": "9ff97c667b0c5152",
-        "name": "Upload Firmware to FC7 A",
-        "group": "d0c3a957c204fb1a",
-        "order": 8,
-        "width": 5,
-        "height": 1,
-        "passthru": false,
-        "label": "Upload Firmware to FC7 A",
-        "tooltip": "",
-        "color": "",
-        "bgcolor": "",
-        "className": "",
-        "icon": "",
-        "payload": "Firmware uploaded to FC7 A",
-        "payloadType": "str",
-        "topic": "topic",
-        "topicType": "msg",
-        "x": 540,
-        "y": 860,
-        "wires": [
-            [
-                "81c68c7b2333acc9"
-            ]
-        ]
-    },
-    {
-        "id": "81c68c7b2333acc9",
-        "type": "ui_text",
-        "z": "9ff97c667b0c5152",
-        "group": "d0c3a957c204fb1a",
-        "order": 3,
-        "width": 22,
-        "height": 4,
-        "name": "",
-        "label": "",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "className": "",
-        "style": true,
-        "font": "Arial Black,Arial Black,Gadget,sans-serif",
-        "fontSize": 16,
-        "color": "#000000",
-        "x": 1330,
-        "y": 620,
-        "wires": []
-    },
-    {
-        "id": "17c92839d2d01d15",
-        "type": "ui_button",
-        "z": "9ff97c667b0c5152",
-        "name": "FPGA ID Test",
-        "group": "d0c3a957c204fb1a",
-        "order": 10,
-        "width": 5,
-        "height": 1,
-        "passthru": false,
-        "label": "Run FPGA ID Test",
-        "tooltip": "",
-        "color": "",
-        "bgcolor": "",
-        "className": "",
-        "icon": "",
-        "payload": "07.04.2026 14:31:10: |140523418901696|I| FMC-L12 -- Rx Polarity = 00000000000000000000000000000001  -- Tx Polarity = 00000000000000000000000000000000 07.04.2026 14:31:10: |140523418901696|I| FMC-L8  -- Rx Polarity = 00000000000000000000000000000000  -- Tx Polarity = 00000000000000000000000000000000 07.04.2026 14:31:10: |140523418901696|I| Configuring lpGBT versions 07.04.2026 14:31:10: |140523418901696|I| LpGBT Version = 00000000000000000000000000010000 07.04.2026 14:31:10: |140523418901696|I| Resetting lpGBT-FPGA core on BeBoard#0 07.04.2026 14:31:12: |140523418901696|I| D19cLinkInterface::GeneralLinkReset Resetting lpGBT-FPGA core on BeBoard#0 [Attempt#0] 07.04.2026 14:31:14: |140523418901696|I| lpGBT Link Status... 07.04.2026 14:31:14: |140523418901696|I| lpGBT Link4 status 00010000010000000000000000000110 07.04.2026 14:31:14: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... lpGBT TX Ready\t : LOCKED 07.04.2026 14:31:14: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... MGT Ready\t : LOCKED 07.04.2026 14:31:14: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... lpGBT RX Ready\t : FAILED 07.04.2026 14:31:14: |140523418901696|I| D19cLinkInterface::GeneralLinkReset Resetting lpGBT-FPGA core on BeBoard#0 [Attempt#1] 07.04.2026 14:31:16: |140523418901696|I| lpGBT Link Status... 07.04.2026 14:31:16: |140523418901696|I| lpGBT Link4 status 00010000010000000000000000000110 07.04.2026 14:31:16: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... lpGBT TX Ready\t : LOCKED 07.04.2026 14:31:16: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... MGT Ready\t : LOCKED 07.04.2026 14:31:16: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... lpGBT RX Ready\t : FAILED 07.04.2026 14:31:16: |140523418901696|I| D19cLinkInterface::GeneralLinkReset Resetting lpGBT-FPGA core on BeBoard#0 [Attempt#2] 07.04.2026 14:31:18: |140523418901696|I| lpGBT Link Status... 07.04.2026 14:31:18: |140523418901696|I| lpGBT Link4 status 00010000010000000000000000000111 07.04.2026 14:31:18: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... lpGBT TX Ready\t : LOCKED 07.04.2026 14:31:18: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... MGT Ready\t : LOCKED 07.04.2026 14:31:18: |140523418901696|I| D19cLinkInterface:GetLinkStatus\t... lpGBT RX Ready\t : LOCKED 07.04.2026 14:31:18: |140523418901696|I| Sending HARD RESET to ReadoutChips 07.04.2026 14:31:18: |140523418901696|I| Sending HARD RESET to CIC 07.04.2026 14:31:18: |140523418901696|I| According to the Firmware status registers, it was compiled for: 24 hybrid(s), 1 CIC2 chip(s) per hybrid",
-        "payloadType": "str",
-        "topic": "topic",
-        "topicType": "msg",
-        "x": 520,
-        "y": 1040,
-        "wires": [
-            [
-                "81c68c7b2333acc9"
-            ]
-        ]
-    },
-    {
         "id": "84ed227552b4e6eb",
         "type": "join",
         "z": "b5ea6d2a.6e7bb",
@@ -73098,9 +72859,9 @@
         "wires": []
     },
     {
-        "id": "33a73f6d.53337a",
+        "id": "15ba4f1a78dc9aae",
         "type": "ui_dropdown",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "label": "Select FC7",
         "tooltip": "",
@@ -73141,15 +72902,15 @@
         "y": 180,
         "wires": [
             [
-                "58e1739a.205334",
-                "6119d58d9db8ffcf"
+                "513c59ac80414fe3",
+                "f0e656cadf766060"
             ]
         ]
     },
     {
-        "id": "58e1739a.205334",
+        "id": "513c59ac80414fe3",
         "type": "function",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "Set Payload",
         "func": "// Store the slot number in a flow variable\nflow.set(\"fc7_id\", msg.payload);\n\n// Pass the message to the next node\nreturn msg;",
         "outputs": 1,
@@ -73165,9 +72926,9 @@
         ]
     },
     {
-        "id": "9052205c.63b158",
+        "id": "c4f374f49edbd839",
         "type": "mqtt in",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "topic": "ph2_acf/output/fc7_1",
         "qos": "0",
@@ -73181,36 +72942,14 @@
         "y": 480,
         "wires": [
             [
-                "58e1739a.205334_fc7_1",
-                "612e7376254f8582"
+                "b485f69c2b6bbd69"
             ]
         ]
     },
     {
-        "id": "58e1739a.205334_fc7_1",
-        "type": "ui_text",
-        "z": "a3d33b2c.103378",
-        "group": "d412374a.34987",
-        "order": 8,
-        "width": 30,
-        "height": 3,
-        "name": "",
-        "label": "Command Output FC7_1",
-        "format": "{{msg.payload}}",
-        "layout": "row-left",
-        "className": "",
-        "style": false,
-        "font": "",
-        "fontSize": "",
-        "color": "#000000",
-        "x": 610,
-        "y": 340,
-        "wires": []
-    },
-    {
-        "id": "9052205c.63b158_fc7_2",
+        "id": "7ad18950416c84be",
         "type": "mqtt in",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "topic": "ph2_acf/output/fc7_2",
         "qos": "0",
@@ -73224,31 +72963,14 @@
         "y": 520,
         "wires": [
             [
-                "58e1739a.205334_fc7_2"
+                "b485f69c2b6bbd69"
             ]
         ]
     },
     {
-        "id": "58e1739a.205334_fc7_2",
-        "type": "ui_text",
-        "z": "a3d33b2c.103378",
-        "group": "d412374a.34987",
-        "order": 10,
-        "width": 30,
-        "height": 3,
-        "name": "",
-        "label": "Command Output FC7_2",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "className": "",
-        "x": 610,
-        "y": 400,
-        "wires": []
-    },
-    {
-        "id": "9052205c.63b158_fc7_3",
+        "id": "ec1e56f977603a3a",
         "type": "mqtt in",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "topic": "ph2_acf/output/fc7_3",
         "qos": "0",
@@ -73262,31 +72984,14 @@
         "y": 560,
         "wires": [
             [
-                "58e1739a.205334_fc7_3"
+                "b485f69c2b6bbd69"
             ]
         ]
     },
     {
-        "id": "58e1739a.205334_fc7_3",
-        "type": "ui_text",
-        "z": "a3d33b2c.103378",
-        "group": "d412374a.34987",
-        "order": 12,
-        "width": 30,
-        "height": 3,
-        "name": "",
-        "label": "Command Output FC7_3",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "className": "",
-        "x": 610,
-        "y": 460,
-        "wires": []
-    },
-    {
-        "id": "9052205c.63b158_fc7_4",
+        "id": "f1d8dcf5535d7d45",
         "type": "mqtt in",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "topic": "ph2_acf/output/fc7_4",
         "qos": "0",
@@ -73300,31 +73005,14 @@
         "y": 600,
         "wires": [
             [
-                "58e1739a.205334_fc7_4"
+                "b485f69c2b6bbd69"
             ]
         ]
     },
     {
-        "id": "58e1739a.205334_fc7_4",
-        "type": "ui_text",
-        "z": "a3d33b2c.103378",
-        "group": "d412374a.34987",
-        "order": 14,
-        "width": 30,
-        "height": 3,
-        "name": "",
-        "label": "Command Output FC7_4",
-        "format": "{{msg.payload}}",
-        "layout": "row-spread",
-        "className": "",
-        "x": 610,
-        "y": 520,
-        "wires": []
-    },
-    {
-        "id": "5fd121cb8fa8f886",
+        "id": "9ff271c20ecd1fcf",
         "type": "debug",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "debug 60",
         "active": true,
         "tosidebar": true,
@@ -73338,9 +73026,9 @@
         "wires": []
     },
     {
-        "id": "6119d58d9db8ffcf",
+        "id": "f0e656cadf766060",
         "type": "debug",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "debug 61",
         "active": true,
         "tosidebar": true,
@@ -73354,9 +73042,9 @@
         "wires": []
     },
     {
-        "id": "5786ab1a016605f1",
+        "id": "b67f898ca3708ca2",
         "type": "mqtt out",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "topic": "",
         "qos": "0",
@@ -73372,9 +73060,9 @@
         "wires": []
     },
     {
-        "id": "8a327cecd9de5f01",
+        "id": "102c8bdcdb20eb09",
         "type": "function",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "Set Payload",
         "func": "msg.topic = \"ph2_acf/commands/configure_fpga\";\nmsg.payload = {\n    fc7_id: flow.get(\"fc7_id\"),\n    xml_file: flow.get(\"xml_file\"),\n    firmware_name: flow.get(\"firmware_name\")\n};\nreturn msg;",
         "outputs": 1,
@@ -73387,14 +73075,14 @@
         "y": 260,
         "wires": [
             [
-                "5786ab1a016605f1"
+                "b67f898ca3708ca2"
             ]
         ]
     },
     {
-        "id": "acd814757529dccb",
+        "id": "f1f82814ba1e8160",
         "type": "ui_button",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "group": "d412374a.34987",
         "order": 4,
@@ -73415,14 +73103,14 @@
         "y": 180,
         "wires": [
             [
-                "8a327cecd9de5f01"
+                "102c8bdcdb20eb09"
             ]
         ]
     },
     {
-        "id": "9b8c0697243ecc11",
+        "id": "cc7d068af01f481f",
         "type": "ui_dropdown",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "label": "Select xml file",
         "tooltip": "",
@@ -73435,8 +73123,8 @@
         "multiple": false,
         "options": [
             {
-                "label": "sector_test_fc7_1_PS5G.xml",
-                "value": "sector_test_fc7_1_PS5G.xml",
+                "label": "sector_test_fc7_1_PS5G_2June.xml",
+                "value": "sector_test_fc7_1_PS5G_2June.xml",
                 "type": "str"
             },
             {
@@ -73483,15 +73171,15 @@
         "y": 240,
         "wires": [
             [
-                "0e58077d8308c343",
-                "5fd121cb8fa8f886"
+                "41305dbe093b18a2",
+                "9ff271c20ecd1fcf"
             ]
         ]
     },
     {
-        "id": "0e58077d8308c343",
+        "id": "41305dbe093b18a2",
         "type": "function",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "Set Payload",
         "func": "// Store the slot number in a flow variable\nflow.set(\"xml_file\", msg.payload);\n\n// Pass the message to the next node\nreturn msg;",
         "outputs": 1,
@@ -73507,9 +73195,9 @@
         ]
     },
     {
-        "id": "0521b1dec182c6cc",
+        "id": "078f14ce25d82036",
         "type": "ui_dropdown",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "label": "Select FC7 Firmware",
         "tooltip": "",
@@ -73545,14 +73233,14 @@
         "y": 280,
         "wires": [
             [
-                "d07d8935eef4db23"
+                "d1059473ac365cfe"
             ]
         ]
     },
     {
-        "id": "d07d8935eef4db23",
+        "id": "d1059473ac365cfe",
         "type": "function",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "Set Payload",
         "func": "// Store the slot number in a flow variable\nflow.set(\"firmware_name\", msg.payload);\n\n// Pass the message to the next node\nreturn msg;",
         "outputs": 1,
@@ -73568,9 +73256,9 @@
         ]
     },
     {
-        "id": "1b5492796aa35e6e",
+        "id": "a607dd6f218cf1fb",
         "type": "mqtt out",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "topic": "",
         "qos": "0",
@@ -73586,17 +73274,819 @@
         "wires": []
     },
     {
-        "id": "3e1066a5ee8e3ea4",
+        "id": "7e0481ba7359e394",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "name": "HV slot",
+        "label": "HV slot",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 22,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 280,
+        "y": 820,
+        "wires": [
+            [
+                "e4296c69c66d26b2"
+            ]
+        ]
+    },
+    {
+        "id": "e4296c69c66d26b2",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_slot",
+        "func": "flow.set('iv_slot', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 280,
+        "y": 860,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "45fdbfd51c67d81d",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "name": "HV channel",
+        "label": "HV channel",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 23,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 500,
+        "y": 820,
+        "wires": [
+            [
+                "23650ffb846aa65f"
+            ]
+        ]
+    },
+    {
+        "id": "23650ffb846aa65f",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_channel",
+        "func": "flow.set('iv_channel', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 860,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c7bdcbc3181ad23c",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "name": "Start voltage [V]",
+        "label": "Start voltage [V]",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 24,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 720,
+        "y": 820,
+        "wires": [
+            [
+                "97550043a9daf22b"
+            ]
+        ]
+    },
+    {
+        "id": "97550043a9daf22b",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_vstart",
+        "func": "flow.set('iv_vstart', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 720,
+        "y": 860,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "9ad4fd69194ac698",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "name": "Stop voltage [V]",
+        "label": "Stop voltage [V]",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 25,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 950,
+        "y": 820,
+        "wires": [
+            [
+                "205b180a297bedce"
+            ]
+        ]
+    },
+    {
+        "id": "205b180a297bedce",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_vstop",
+        "func": "flow.set('iv_vstop', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 950,
+        "y": 860,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7e7d49f3efb6c88c",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "name": "Voltage step [V]",
+        "label": "Voltage step [V]",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 26,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 1180,
+        "y": 820,
+        "wires": [
+            [
+                "c87b20a10d4ebd28"
+            ]
+        ]
+    },
+    {
+        "id": "c87b20a10d4ebd28",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_step",
+        "func": "flow.set('iv_step', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1180,
+        "y": 860,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "81881e745d774784",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "name": "Settling time [s]",
+        "label": "Settling time [s]",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 27,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 270,
+        "y": 920,
+        "wires": [
+            [
+                "163a52f783e633bc"
+            ]
+        ]
+    },
+    {
+        "id": "163a52f783e633bc",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_settle",
+        "func": "flow.set('iv_settle', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 270,
+        "y": 960,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "abb6dc636e2c4233",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "name": "Current limit [uA]",
+        "label": "Current limit [uA]",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 28,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 490,
+        "y": 920,
+        "wires": [
+            [
+                "e93d05a04c358bcb"
+            ]
+        ]
+    },
+    {
+        "id": "e93d05a04c358bcb",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_ilim",
+        "func": "flow.set('iv_ilim', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 490,
+        "y": 960,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "6ab09926be78df29",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "d": true,
+        "name": "Ramp up [V/s]",
+        "label": "Ramp up [V/s]",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 29,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 710,
+        "y": 920,
+        "wires": [
+            [
+                "0cb8a920f0b65bf8"
+            ]
+        ]
+    },
+    {
+        "id": "0cb8a920f0b65bf8",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_rup",
+        "func": "flow.set('iv_rup', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 710,
+        "y": 960,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "182c7ca7989441af",
+        "type": "ui_text_input",
+        "z": "d7b67c1e3e028cba",
+        "d": true,
+        "name": "Ramp down [V/s]",
+        "label": "Ramp down [V/s]",
+        "tooltip": "",
+        "group": "d412374a.34987",
+        "order": 30,
+        "width": 5,
+        "height": 1,
+        "passthru": true,
+        "mode": "number",
+        "delay": 0,
+        "topic": "",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 940,
+        "y": 920,
+        "wires": [
+            [
+                "4c4fc0ca6176fe94"
+            ]
+        ]
+    },
+    {
+        "id": "4c4fc0ca6176fe94",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store iv_rdown",
+        "func": "flow.set('iv_rdown', Number(msg.payload));\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 940,
+        "y": 960,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "1f07fb91e9cf964a",
+        "type": "inject",
+        "z": "d7b67c1e3e028cba",
+        "name": "Initialize IV defaults",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.2,
+        "topic": "",
+        "payload": "",
+        "payloadType": "date",
+        "x": 280,
+        "y": 1060,
+        "wires": [
+            [
+                "3f1dbacbf9ee77e4"
+            ]
+        ]
+    },
+    {
+        "id": "3f1dbacbf9ee77e4",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Set IV defaults",
+        "func": "const defaults={iv_slot:3,iv_channel:0,iv_vstart:0,iv_vstop:600,iv_step:10,iv_settle:3,iv_ilim:100,iv_rup:10,iv_rdown:20};\nfor (const [k,v] of Object.entries(defaults)) if (flow.get(k)===undefined) flow.set(k,v);\nreturn null;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 1060,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "2c57e4af8029d5b8",
         "type": "ui_button",
-        "z": "a3d33b2c.103378",
+        "z": "d7b67c1e3e028cba",
+        "name": "Start IV scan",
+        "group": "d412374a.34987",
+        "order": 31,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "label": "Start IV scan",
+        "tooltip": "Run an IV scan on the selected CAEN channel",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "play_arrow",
+        "payload": "start",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 1190,
+        "y": 900,
+        "wires": [
+            [
+                "e7fc6c5a5c981a78"
+            ]
+        ]
+    },
+    {
+        "id": "e7fc6c5a5c981a78",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Build IV scan request",
+        "func": "msg.payload={\n action:'start',\n slot:Number(flow.get('iv_slot') ?? 3),\n channel:Number(flow.get('iv_channel') ?? 0),\n startV:Number(flow.get('iv_vstart') ?? 0),\n stopV:Number(flow.get('iv_vstop') ?? 600),\n stepV:Number(flow.get('iv_step') ?? 10),\n settleS:Number(flow.get('iv_settle') ?? 3),\n currentLimit:Number(flow.get('iv_ilim') ?? 100),\n rampUp:Number(flow.get('iv_rup') ?? 10),\n rampDown:Number(flow.get('iv_rdown') ?? 20)\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1420,
+        "y": 900,
+        "wires": [
+            [
+                "032b2b4412bf6c08"
+            ]
+        ]
+    },
+    {
+        "id": "a08f7ab905265b9e",
+        "type": "ui_button",
+        "z": "d7b67c1e3e028cba",
+        "name": "Abort IV scan",
+        "group": "d412374a.34987",
+        "order": 32,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "label": "Abort / ramp to 0",
+        "tooltip": "Stop the scan, ramp to 0 V, then switch the channel off",
+        "color": "white",
+        "bgcolor": "#b71c1c",
+        "className": "",
+        "icon": "stop",
+        "payload": "stop",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 1190,
+        "y": 940,
+        "wires": [
+            [
+                "3d4d23c58a6b6f52"
+            ]
+        ]
+    },
+    {
+        "id": "3d4d23c58a6b6f52",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Build abort request",
+        "func": "msg.payload={action:'stop'}; return msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1420,
+        "y": 940,
+        "wires": [
+            [
+                "032b2b4412bf6c08"
+            ]
+        ]
+    },
+    {
+        "id": "5e9f8f18d21167fc",
+        "type": "ui_button",
+        "z": "d7b67c1e3e028cba",
+        "name": "Clear IV chart",
+        "group": "d412374a.34987",
+        "order": 33,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "label": "Clear IV chart",
+        "tooltip": "Clear the displayed points",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "delete_sweep",
+        "payload": "clear",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 1190,
+        "y": 1000,
+        "wires": [
+            [
+                "9b42c58114e06cee"
+            ]
+        ]
+    },
+    {
+        "id": "9b42c58114e06cee",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Clear IV chart data",
+        "func": "msg.payload=[]; return msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1420,
+        "y": 1000,
+        "wires": [
+            [
+                "6210bec6b6097433"
+            ]
+        ]
+    },
+    {
+        "id": "21bbe6b995a43636",
+        "type": "mqtt in",
+        "z": "d7b67c1e3e028cba",
+        "name": "CAEN status for IV scan",
+        "topic": "/SY4527/status",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "d150a6d0.4558d",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 270,
+        "y": 1140,
+        "wires": [
+            [
+                "032b2b4412bf6c08"
+            ]
+        ]
+    },
+    {
+        "id": "032b2b4412bf6c08",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "IV scan state machine",
+        "func": "// IV scan controller for control_ps.py without changing the Python service.\n// CAEN mapping from the service:\n//   vreq = VMon (measured voltage), ireq = IMon (measured current)\n//   vset = V0Set, iset = I0Set, on = Pw\n// Outputs: 1=MQTT commands, 2=chart, 3=status text\n\nconst DEVICE = 'SY4527';\nconst V_TOL_MIN = 2.0;\nconst ZERO_TOL = 2.0;\nconst MAX_WAIT_MS = 120000;\n\nfunction outStatus(text){ return {payload:text}; }\nfunction cmd(action,slot,ch,value){ return {topic:`/${DEVICE}/cmd/${action}/${slot}/${ch}`, payload:String(value)}; }\nfunction findChannel(payload,slot,ch){\n    let arr=payload;\n    if (typeof arr==='string') { try { arr=JSON.parse(arr); } catch(e) { return null; } }\n    if (!Array.isArray(arr)) return null;\n    return arr.find(x => Number(x.slot)===Number(slot) && Number(x.number)===Number(ch)) || null;\n}\nfunction chartMessage(s){\n    return {\n        payload: {\n            series: `slot${s.slot}_ch${s.channel}`,\n            points: s.points.map(p => ({x:Number(p.voltage), y:Number(p.current)}))\n        }\n    };\n}\nfunction save(s){ context.set('iv_scan',s); }\nfunction beginRampDown(s,reason){\n    s.phase='ramp_down'; s.reason=reason; s.phaseStarted=Date.now(); s.stableSince=null; save(s);\n    return [[cmd('setv',s.slot,s.channel,0)],null,outStatus(`${reason}. Ramping slot ${s.slot}, channel ${s.channel} to 0 V.`)];\n}\n\nconst input=msg.payload;\nif (input && input.action==='start') {\n    const p=input;\n    const valid = Number.isInteger(p.slot) && p.slot>=0 && Number.isInteger(p.channel) && p.channel>=0 && p.channel<12 &&\n                  Number.isFinite(p.startV) && Number.isFinite(p.stopV) && Number.isFinite(p.stepV) && p.stepV>0 &&\n                  p.startV>=0 && p.stopV>=p.startV && Number.isFinite(p.settleS) && p.settleS>=0 &&\n                  Number.isFinite(p.currentLimit) && p.currentLimit>0 && Number.isFinite(p.rampUp) && p.rampUp>0 &&\n                  Number.isFinite(p.rampDown) && p.rampDown>0;\n    if (!valid) return [null,null,outStatus('IV scan rejected: check slot, channel, voltage range, step, settling time, current limit and ramp speeds.')];\n    const old=context.get('iv_scan');\n    if (old && old.active) return [null,null,outStatus('IV scan rejected: another IV scan is already active.')];\n    const s={active:true,phase:'prepare',slot:p.slot,channel:p.channel,startV:p.startV,stopV:p.stopV,\n             stepV:p.stepV,settleMs:p.settleS*1000,currentLimit:p.currentLimit,rampUp:p.rampUp,rampDown:p.rampDown,\n             targetV:0,phaseStarted:Date.now(),stableSince:null,points:[],reason:'',lastTelemetry:Date.now()};\n    save(s);\n    return [[\n      cmd('setmc',s.slot,s.channel,s.currentLimit),\n      cmd('setrus',s.slot,s.channel,s.rampUp),\n      cmd('setrds',s.slot,s.channel,s.rampDown),\n      cmd('setv',s.slot,s.channel,0),\n      cmd('switch',s.slot,s.channel,'on')\n    ],chartMessage(s),outStatus(`Starting IV scan on slot ${s.slot}, channel ${s.channel}. Preparing channel at 0 V.`)];\n}\n\nlet s=context.get('iv_scan');\nif (input && input.action==='stop') {\n    if (!s || !s.active) return [null,null,outStatus('No active IV scan.')];\n    return beginRampDown(s,'IV scan aborted by user');\n}\nif (!s || !s.active) return null;\n\nconst ch=findChannel(input,s.slot,s.channel);\nif (!ch) return [null,null,outStatus(`Waiting for /${DEVICE}/status entry for slot ${s.slot}, channel ${s.channel}.`)];\nconst v=Number(ch.vreq);   // VMon in control_ps.py\nconst i=Number(ch.ireq);   // IMon in control_ps.py\nconst on=Number(ch.on)===1;\nif (!Number.isFinite(v) || !Number.isFinite(i)) return [null,null,outStatus('Invalid VMon/IMon values in CAEN status message.')];\ns.lastTelemetry=Date.now();\n\n// Hardware I0Set is configured at the requested limit; this is an additional software stop.\nif (Math.abs(i) >= s.currentLimit && s.phase!=='ramp_down')\n    return beginRampDown(s,`Current limit reached: ${i} uA (limit ${s.currentLimit} uA)`);\n\nconst now=Date.now();\nif (now-s.phaseStarted > MAX_WAIT_MS && s.phase!=='ramp_down')\n    return beginRampDown(s,`Timeout while waiting in phase ${s.phase}`);\n\nif (s.phase==='prepare') {\n    if (!on) return [null,null,outStatus(`Waiting for slot ${s.slot}, channel ${s.channel} to switch on.`)];\n    if (Math.abs(v)>ZERO_TOL) return [null,null,outStatus(`Preparing channel: measured ${v} V, waiting for 0 V.`)];\n    s.targetV=s.startV; s.phase='settle'; s.phaseStarted=now; s.stableSince=null; save(s);\n    return [[cmd('setv',s.slot,s.channel,s.targetV)],null,outStatus(`Channel ready. Moving to first point ${s.targetV} V.`)];\n}\n\nif (s.phase==='settle') {\n    if (!on) return beginRampDown(s,'HV channel switched off unexpectedly');\n    const tol=Math.max(V_TOL_MIN,0.01*Math.max(1,Math.abs(s.targetV)));\n    if (Math.abs(v-s.targetV)<=tol) {\n        if (s.stableSince===null) { s.stableSince=now; save(s); }\n        const remaining=Math.max(0,s.settleMs-(now-s.stableSince));\n        if (remaining>0) return [null,null,outStatus(`At ${v} V, ${i} uA. Settling for ${(remaining/1000).toFixed(1)} s.`)];\n        s.points.push({voltage:v,current:i,target:s.targetV,time:new Date().toISOString()});\n        const chart=chartMessage(s);\n        if (s.targetV>=s.stopV-1e-9) {\n            s.phase='ramp_down'; s.reason='IV scan completed'; s.phaseStarted=now; s.stableSince=null; save(s);\n            return [[cmd('setv',s.slot,s.channel,0)],chart,outStatus(`Recorded final point: ${v} V, ${i} uA. Ramping to 0 V.`)];\n        }\n        s.targetV=Math.min(s.stopV,s.targetV+s.stepV); s.phaseStarted=now; s.stableSince=null; save(s);\n        return [[cmd('setv',s.slot,s.channel,s.targetV)],chart,outStatus(`Recorded ${v} V, ${i} uA. Next target: ${s.targetV} V.`)];\n    }\n    s.stableSince=null; save(s);\n    return [null,null,outStatus(`Ramping to ${s.targetV} V: measured ${v} V, ${i} uA.`)];\n}\n\nif (s.phase==='ramp_down') {\n    if (Math.abs(v)<=ZERO_TOL) {\n        s.active=false; s.phase='done'; save(s);\n        return [[cmd('switch',s.slot,s.channel,'off')],chartMessage(s),outStatus(`${s.reason || 'IV scan stopped'}. Channel reached ${v} V and was switched off. ${s.points.length} points recorded.`)];\n    }\n    return [null,null,outStatus(`Ramping down: ${v} V, ${i} uA.`)];\n}\n\nsave(s);\nreturn null;",
+        "outputs": 3,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 1140,
+        "wires": [
+            [
+                "126020b59f37033e"
+            ],
+            [
+                "6210bec6b6097433"
+            ],
+            [
+                "48b030d23ee3a0a6"
+            ]
+        ]
+    },
+    {
+        "id": "126020b59f37033e",
+        "type": "mqtt out",
+        "z": "d7b67c1e3e028cba",
+        "name": "CAEN IV commands",
+        "topic": "",
+        "qos": "0",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "d150a6d0.4558d",
+        "x": 990,
+        "y": 1100,
+        "wires": []
+    },
+    {
+        "id": "6210bec6b6097433",
+        "type": "ui_template",
+        "z": "d7b67c1e3e028cba",
+        "group": "d412374a.34987",
+        "name": "IV curve scatter chart",
+        "order": 34,
+        "width": 15,
+        "height": 8,
+        "format": "<div style=\"width:100%;height:100%;min-height:360px;position:relative;background:#fff;padding:8px;box-sizing:border-box;\">\n  <div style=\"display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center;\">\n    <button type=\"button\" id=\"ivRedBtn\" class=\"md-button md-raised\">Red line</button>\n    <button type=\"button\" id=\"ivBlackBtn\" class=\"md-button md-raised\">Black line</button>\n    <button type=\"button\" id=\"ivPngBtn\" class=\"md-button md-raised\">Save PNG</button>\n    <button type=\"button\" id=\"ivPdfBtn\" class=\"md-button md-raised\">Save PDF</button>\n  </div>\n  <div style=\"height:310px;position:relative;\">\n    <canvas id=\"ivCurveCanvas\"></canvas>\n  </div>\n</div>\n<script>\n(function(scope) {\n    let chart = null;\n    let lineColor = '#000000';\n    let lastPayload = {points: [], series: 'IV curve'};\n\n    function safeName(text) {\n        return String(text || 'IV_curve').replace(/[^a-zA-Z0-9._-]+/g, '_');\n    }\n\n    function whiteBackgroundPlugin() {\n        return {\n            beforeDraw: function(c) {\n                const ctx = c.chart.ctx;\n                ctx.save();\n                ctx.globalCompositeOperation = 'destination-over';\n                ctx.fillStyle = '#ffffff';\n                ctx.fillRect(0, 0, c.chart.width, c.chart.height);\n                ctx.restore();\n            }\n        };\n    }\n\n    function buildChart(points, label) {\n        const canvas = document.getElementById('ivCurveCanvas');\n        if (!canvas || typeof Chart === 'undefined') return;\n        const ctx = canvas.getContext('2d');\n        if (chart) chart.destroy();\n        chart = new Chart(ctx, {\n            type: 'scatter',\n            data: {\n                datasets: [{\n                    label: label || 'IV curve',\n                    data: points || [],\n                    showLine: true,\n                    fill: false,\n                    pointRadius: 4,\n                    pointHoverRadius: 6,\n                    borderWidth: 3,\n                    borderColor: lineColor,\n                    backgroundColor: lineColor,\n                    pointBorderColor: lineColor,\n                    pointBackgroundColor: lineColor\n                }]\n            },\n            plugins: [whiteBackgroundPlugin()],\n            options: {\n                responsive: true,\n                maintainAspectRatio: false,\n                animation: false,\n                legend: { display: true, labels: { fontColor: '#000000' } },\n                scales: {\n                    xAxes: [{\n                        type: 'linear',\n                        position: 'bottom',\n                        scaleLabel: { display: true, labelString: 'Measured voltage VMon [V]', fontColor: '#000000' },\n                        ticks: { fontColor: '#000000' },\n                        gridLines: { color: 'rgba(0,0,0,0.15)' }\n                    }],\n                    yAxes: [{\n                        scaleLabel: { display: true, labelString: 'Measured current IMon', fontColor: '#000000' },\n                        ticks: { beginAtZero: true, fontColor: '#000000' },\n                        gridLines: { color: 'rgba(0,0,0,0.15)' }\n                    }]\n                },\n                tooltips: {\n                    callbacks: {\n                        label: function(item) {\n                            return 'V=' + item.xLabel + ', I=' + item.yLabel;\n                        }\n                    }\n                }\n            }\n        });\n    }\n\n    function setColor(color) {\n        lineColor = color;\n        if (!chart) {\n            buildChart(lastPayload.points, lastPayload.series);\n            return;\n        }\n        const ds = chart.data.datasets[0];\n        ds.borderColor = color;\n        ds.backgroundColor = color;\n        ds.pointBorderColor = color;\n        ds.pointBackgroundColor = color;\n        chart.update();\n    }\n\n    function savePng() {\n        if (!chart) return;\n        chart.update(0);\n        const canvas = document.getElementById('ivCurveCanvas');\n        const link = document.createElement('a');\n        link.download = safeName(lastPayload.series) + '.png';\n        link.href = canvas.toDataURL('image/png', 1.0);\n        document.body.appendChild(link);\n        link.click();\n        document.body.removeChild(link);\n    }\n\n    function loadJsPdf(callback) {\n        if (window.jspdf && window.jspdf.jsPDF) {\n            callback(window.jspdf.jsPDF);\n            return;\n        }\n        const existing = document.getElementById('ivJspdfScript');\n        if (existing) {\n            existing.addEventListener('load', function() { callback(window.jspdf.jsPDF); }, {once:true});\n            return;\n        }\n        const script = document.createElement('script');\n        script.id = 'ivJspdfScript';\n        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';\n        script.onload = function() { callback(window.jspdf.jsPDF); };\n        script.onerror = function() {\n            alert('Could not load the PDF library. Save the PNG instead, or allow access to cdnjs.cloudflare.com.');\n        };\n        document.head.appendChild(script);\n    }\n\n    function savePdf() {\n        if (!chart) return;\n        chart.update(0);\n        const canvas = document.getElementById('ivCurveCanvas');\n        const image = canvas.toDataURL('image/png', 1.0);\n        loadJsPdf(function(jsPDF) {\n            const landscape = canvas.width >= canvas.height;\n            const pdf = new jsPDF({\n                orientation: landscape ? 'landscape' : 'portrait',\n                unit: 'mm',\n                format: 'a4'\n            });\n            const pageW = pdf.internal.pageSize.getWidth();\n            const pageH = pdf.internal.pageSize.getHeight();\n            const margin = 12;\n            const titleH = 10;\n            const maxW = pageW - 2 * margin;\n            const maxH = pageH - 2 * margin - titleH;\n            const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);\n            const w = canvas.width * ratio;\n            const h = canvas.height * ratio;\n            const x = (pageW - w) / 2;\n            const y = margin + titleH;\n            pdf.setFontSize(14);\n            pdf.text(lastPayload.series || 'IV curve', margin, margin + 4);\n            pdf.addImage(image, 'PNG', x, y, w, h);\n            pdf.save(safeName(lastPayload.series) + '.pdf');\n        });\n    }\n\n    function bindButtons() {\n        const red = document.getElementById('ivRedBtn');\n        const black = document.getElementById('ivBlackBtn');\n        const png = document.getElementById('ivPngBtn');\n        const pdf = document.getElementById('ivPdfBtn');\n        if (red) red.onclick = function() { setColor('#d00000'); };\n        if (black) black.onclick = function() { setColor('#000000'); };\n        if (png) png.onclick = savePng;\n        if (pdf) pdf.onclick = savePdf;\n    }\n\n    setTimeout(bindButtons, 0);\n\n    scope.$watch('msg', function(msg) {\n        if (!msg || !msg.payload) return;\n        const payload = msg.payload;\n        if (!Array.isArray(payload.points)) return;\n        lastPayload = payload;\n        buildChart(payload.points, payload.series);\n    });\n})(scope);\n</script>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1010,
+        "y": 1160,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "48b030d23ee3a0a6",
+        "type": "ui_text",
+        "z": "d7b67c1e3e028cba",
+        "group": "d412374a.34987",
+        "order": 35,
+        "width": 15,
+        "height": 3,
+        "name": "IV scan status",
+        "label": "IV scan status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 1010,
+        "y": 1220,
+        "wires": []
+    },
+    {
+        "id": "b485f69c2b6bbd69",
+        "type": "ui_template",
+        "z": "d7b67c1e3e028cba",
+        "group": "d412374a.34987",
+        "name": "Ph2_ACF Live Terminal (ANSI colour)",
+        "order": 8,
+        "width": 30,
+        "height": 10,
+        "format": "<style>\n.ph2-terminal-card { background:#111; color:#e8e8e8; border-radius:6px; padding:10px; }\n.ph2-terminal-toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }\n.ph2-terminal-toolbar button, .ph2-terminal-toolbar select { color:#111; background:#f2f2f2; border:1px solid #888; border-radius:4px; padding:5px 10px; }\n.ph2-terminal-status { margin-left:auto; font-weight:600; }\n.ph2-terminal-output { height:430px; overflow:auto; background:#050505; color:#f5f5f5; border:1px solid #555; padding:10px; margin:0; white-space:pre-wrap; word-break:break-word; font:13px/1.38 Consolas,Monaco,\"Courier New\",monospace; }\n.ph2-line-start { color:#65b7ff; font-weight:bold; }\n.ph2-line-error { color:#ff6b6b; font-weight:bold; }\n.ph2-line-success { color:#67d17a; font-weight:bold; }\n.ph2-line-time { color:#999; }\n\n.ph2-ansi-black { color:#111111; }\n.ph2-ansi-red { color:#ff5f56; }\n.ph2-ansi-green { color:#5af78e; }\n.ph2-ansi-yellow { color:#f3f99d; }\n.ph2-ansi-blue { color:#57c7ff; }\n.ph2-ansi-magenta { color:#ff6ac1; }\n.ph2-ansi-cyan { color:#9aedfe; }\n.ph2-ansi-white { color:#f1f1f0; }\n.ph2-ansi-bright-black { color:#686868; }\n.ph2-ansi-bright-red { color:#ff5f56; }\n.ph2-ansi-bright-green { color:#5af78e; }\n.ph2-ansi-bright-yellow { color:#f3f99d; }\n.ph2-ansi-bright-blue { color:#57c7ff; }\n.ph2-ansi-bright-magenta { color:#ff6ac1; }\n.ph2-ansi-bright-cyan { color:#9aedfe; }\n.ph2-ansi-bright-white { color:#ffffff; }\n</style>\n<div class=\"ph2-terminal-card\">\n  <div class=\"ph2-terminal-toolbar\">\n    <label>Display:</label>\n    <select ng-model=\"selectedFc7\" ng-change=\"render()\">\n      <option value=\"fc7_1\">FC7_1</option><option value=\"fc7_2\">FC7_2</option>\n      <option value=\"fc7_3\">FC7_3</option><option value=\"fc7_4\">FC7_4</option>\n    </select>\n    <button ng-click=\"clearSelected()\">Clear</button>\n    <button ng-click=\"paused=!paused\">{{paused ? 'Resume' : 'Pause'}}</button>\n    <button ng-click=\"copyLog()\">Copy</button>\n    <button ng-click=\"downloadLog()\">Save log</button>\n    <label><input type=\"checkbox\" ng-model=\"autoScroll\"> Auto-scroll</label>\n    <span class=\"ph2-terminal-status\">{{status[selectedFc7] || 'Idle'}}</span>\n  </div>\n  <pre id=\"ph2-live-terminal-pre\" class=\"ph2-terminal-output\"></pre>\n</div>\n<script>\n(function(scope) {\n  scope.logs = {fc7_1:[], fc7_2:[], fc7_3:[], fc7_4:[]};\n  scope.status = {};\n  scope.selectedFc7 = 'fc7_1';\n  scope.autoScroll = true;\n  scope.paused = false;\n  var maxLines = 6000;\n\n  function esc(s) { return String(s).replace(/[&<>\"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]; }); }\n\n  function ansiToHtml(input) {\n    var s=String(input==null?'':input).replace(/\\r/g,'');\n    var fg=null, bold=false;\n    var out='', last=0;\n    var re=/\\x1b\\[([0-9;]*)m/g, m;\n    var colors={30:'black',31:'red',32:'green',33:'yellow',34:'blue',35:'magenta',36:'cyan',37:'white',\n                90:'bright-black',91:'bright-red',92:'bright-green',93:'bright-yellow',94:'bright-blue',\n                95:'bright-magenta',96:'bright-cyan',97:'bright-white'};\n    function wrap(txt){\n      if(!txt) return '';\n      var safe=esc(txt), styles=[], classes=[];\n      if(fg) classes.push('ph2-ansi-'+fg);\n      if(bold) styles.push('font-weight:700');\n      if(!classes.length && !styles.length) return safe;\n      return '<span'+(classes.length?' class=\"'+classes.join(' ')+'\"':'')+(styles.length?' style=\"'+styles.join(';')+'\"':'')+'>'+safe+'</span>';\n    }\n    while((m=re.exec(s))!==null){\n      out+=wrap(s.slice(last,m.index));\n      var codes=(m[1]===''?[0]:m[1].split(';').map(function(x){return Number(x||0);}));\n      for(var i=0;i<codes.length;i++){\n        var c=codes[i];\n        if(c===0){ fg=null; bold=false; }\n        else if(c===1){ bold=true; }\n        else if(c===22){ bold=false; }\n        else if(c===39){ fg=null; }\n        else if(colors[c]){ fg=colors[c]; }\n        else if(c===38 && codes[i+1]===5 && Number.isFinite(codes[i+2])){\n          // Approximate common xterm-256 colours used by Ph2_ACF.\n          var idx=codes[i+2]; i+=2;\n          if(idx<8) fg=['black','red','green','yellow','blue','magenta','cyan','white'][idx];\n          else if(idx<16) fg=['bright-black','bright-red','bright-green','bright-yellow','bright-blue','bright-magenta','bright-cyan','bright-white'][idx-8];\n        }\n      }\n      last=re.lastIndex;\n    }\n    out+=wrap(s.slice(last));\n    // Remove any remaining non-SGR ANSI control sequences without displaying them.\n    return out.replace(/\\x1b\\][^\\x07]*(?:\\x07|\\x1b\\\\)/g,'').replace(/\\x1b\\[[0-?]*[ -\\/]*[@-~]/g,'');\n  }\n  function stripPre(s) { return String(s).replace(/^\\s*<pre[^>]*>/i,'').replace(/<\\/pre>\\s*$/i,''); }\n  function fc7FromTopic(topic) { var m=String(topic||'').match(/ph2_acf\\/output\\/(fc7_[1-4])/); return m ? m[1] : null; }\n\n  scope.render = function() {\n    var el=document.getElementById('ph2-live-terminal-pre'); if(!el) return;\n    el.innerHTML=(scope.logs[scope.selectedFc7]||[]).join('\\n');\n    if(scope.autoScroll) el.scrollTop=el.scrollHeight;\n  };\n  scope.clearSelected=function(){ scope.logs[scope.selectedFc7]=[]; scope.status[scope.selectedFc7]='Cleared'; scope.render(); };\n  function htmlToText(x){ var d=document.createElement('div'); d.innerHTML=x; return d.textContent||d.innerText||''; }\n  scope.copyLog=function(){\n    var text=(scope.logs[scope.selectedFc7]||[]).map(htmlToText).join('\\n');\n    if(navigator.clipboard) navigator.clipboard.writeText(text);\n  };\n  scope.downloadLog=function(){\n    var text=(scope.logs[scope.selectedFc7]||[]).map(htmlToText).join('\\n');\n    var blob=new Blob([text],{type:'text/plain;charset=utf-8'}), a=document.createElement('a');\n    a.href=URL.createObjectURL(blob); a.download=scope.selectedFc7+'_ph2_acf_'+new Date().toISOString().replace(/[:.]/g,'-')+'.log';\n    document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function(){URL.revokeObjectURL(a.href);},1000);\n  };\n\n  scope.$watch('msg', function(msg) {\n    if(!msg || scope.paused) return;\n    var fc7=fc7FromTopic(msg.topic), data=msg.payload;\n    if(typeof data==='string') { try { data=JSON.parse(data); } catch(e) {} }\n    if(!fc7 && data && data.fc7_id) fc7=data.fc7_id;\n    if(!fc7) return;\n    var cls='', text='', ts='';\n    if(data && typeof data==='object' && data.event) {\n      ts=data.timestamp ? '['+data.timestamp+'] ' : '';\n      if(data.event==='start') { cls='ph2-line-start'; text=ts+'START '+(data.title||'command')+'\\n$ '+(data.command||''); scope.status[fc7]='Running'; }\n      else if(data.event==='line') text=ansiToHtml(data.line||'');\n      else if(data.event==='error') { cls='ph2-line-error'; text=ts+'ERROR: '+esc(data.line||''); scope.status[fc7]='Error'; }\n      else if(data.event==='end') { cls=(Number(data.return_code)===0?'ph2-line-success':'ph2-line-error'); text=ts+esc(data.line||'Finished'); scope.status[fc7]=(Number(data.return_code)===0?'Completed':'Failed'); }\n      else text=esc(JSON.stringify(data));\n    } else {\n      text=ansiToHtml(stripPre(typeof data==='string'?data:JSON.stringify(data,null,2)));\n    }\n    var html=cls?'<span class=\"'+cls+'\">'+text+'</span>':text;\n    scope.logs[fc7].push(html);\n    if(scope.logs[fc7].length>maxLines) scope.logs[fc7].splice(0,scope.logs[fc7].length-maxLines);\n    if(fc7===scope.selectedFc7) setTimeout(scope.render,0);\n  });\n})(scope);\n</script>",
+        "storeOutMessages": false,
+        "fwdInMessages": true,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 730,
+        "y": 520,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "8b5c59e35f793bd2",
+        "type": "ui_dropdown",
+        "z": "d7b67c1e3e028cba",
+        "name": "Select calibration test",
+        "label": "Select test",
+        "tooltip": "Select the runCalibration test",
+        "place": "Choose a test",
+        "group": "d412374a.34987",
+        "order": 5,
+        "width": 10,
+        "height": 1,
+        "passthru": true,
+        "multiple": false,
+        "options": [
+            {
+                "label": "LPGBTID",
+                "value": "LPGBTID",
+                "type": "str"
+            },
+            {
+                "label": "MinimalTest",
+                "value": "MinimalTest",
+                "type": "str"
+            },
+            {
+                "label": "PSquickTest",
+                "value": "PSquickTest",
+                "type": "str"
+            },
+            {
+                "label": "PSfullTestPart1",
+                "value": "PSfullTestPart1",
+                "type": "str"
+            },
+            {
+                "label": "PSfullTestPart2",
+                "value": "PSfullTestPart2",
+                "type": "str"
+            },
+            {
+                "label": "PSfullTest",
+                "value": "PSfullTest",
+                "type": "str"
+            },
+            {
+                "label": "monitoronly",
+                "value": "monitoronly",
+                "type": "str"
+            },
+            {
+                "label": "2SquickTest",
+                "value": "2SquickTest",
+                "type": "str"
+            },
+            {
+                "label": "2SfullTest",
+                "value": "2SfullTest",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "calibration",
+        "topicType": "msg",
+        "className": "",
+        "x": 400,
+        "y": 320,
+        "wires": [
+            [
+                "c4c078bef99cc818"
+            ]
+        ]
+    },
+    {
+        "id": "c4c078bef99cc818",
+        "type": "function",
+        "z": "d7b67c1e3e028cba",
+        "name": "Store selected test",
+        "func": "flow.set(\"calibration_test\", msg.payload);\nnode.status({fill:\"blue\", shape:\"dot\", text:String(msg.payload)});\nreturn null;",
+        "outputs": 0,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "if (!flow.get(\"calibration_test\")) {\n    flow.set(\"calibration_test\", \"LPGBTID\");\n}",
+        "finalize": "",
+        "libs": [],
+        "x": 670,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "7810ef458acf0e50",
+        "type": "ui_button",
+        "z": "d7b67c1e3e028cba",
         "name": "",
         "group": "d412374a.34987",
         "order": 6,
         "width": 7,
         "height": 1,
         "passthru": false,
-        "label": "Run LPGBTID Test",
-        "tooltip": "",
+        "label": "Run Selected Test",
+        "tooltip": "Run the selected calibration",
         "color": "",
         "bgcolor": "",
         "className": "",
@@ -73609,16 +74099,16 @@
         "y": 360,
         "wires": [
             [
-                "f27395f129d181fa"
+                "1e473e79e0e952df"
             ]
         ]
     },
     {
-        "id": "f27395f129d181fa",
+        "id": "1e473e79e0e952df",
         "type": "function",
-        "z": "a3d33b2c.103378",
-        "name": "Set Payload",
-        "func": "msg.topic = \"ph2_acf/commands/lpgbt_id\";\nmsg.payload = {\n    fc7_id: flow.get(\"fc7_id\"),\n    xml_file: flow.get(\"xml_file\"),\n    firmware_name: flow.get(\"firmware_name\")\n};\nreturn msg;",
+        "z": "d7b67c1e3e028cba",
+        "name": "Build calibration command",
+        "func": "const calibration = flow.get(\"calibration_test\") || \"LPGBTID\";\nconst fc7_id = flow.get(\"fc7_id\");\nconst xml_file = flow.get(\"xml_file\");\n\nif (!fc7_id || !xml_file) {\n    node.error(\"Select an FC7 and XML file before running a test.\", msg);\n    return null;\n}\n\nmsg.topic = \"ph2_acf/commands/run_calibration\";\nmsg.payload = {\n    fc7_id: fc7_id,\n    xml_file: xml_file,\n    calibration: calibration\n};\n\nnode.status({\n    fill: \"green\",\n    shape: \"dot\",\n    text: calibration\n});\n\nreturn msg;",
         "outputs": 1,
         "timeout": "",
         "noerr": 0,
@@ -73629,29 +74119,8 @@
         "y": 440,
         "wires": [
             [
-                "1b5492796aa35e6e"
+                "a607dd6f218cf1fb"
             ]
-        ]
-    },
-    {
-        "id": "612e7376254f8582",
-        "type": "ui_template",
-        "z": "a3d33b2c.103378",
-        "group": "d412374a.34987",
-        "name": "Command Output FC7 1",
-        "order": 15,
-        "width": 15,
-        "height": 6,
-        "format": "<div ng-if=\"msg.payload\"\n    style=\"height: 300px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; font-family: monospace; white-space: pre;\">\n    {{msg.payload}}\n</div>",
-        "storeOutMessages": true,
-        "fwdInMessages": true,
-        "resendOnRefresh": true,
-        "templateScope": "local",
-        "className": "",
-        "x": 710,
-        "y": 700,
-        "wires": [
-            []
         ]
     }
 ]
