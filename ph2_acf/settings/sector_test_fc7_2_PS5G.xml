@@ -1,10 +1,10 @@
 <HwDescription>
   <BeBoard Id="0" boardType="D19C" eventType="VR" linkReset="1" boardReset="1" configure="1" enableSparsification="1">
-    <connection id="board" uri="chtcp-2.0://localhost:10203?target=192.168.1.107:50001" address_table="file://${PH2ACF_BASE_DIR}/settings/address_tables/uDTC_OT_address_table.xml" />
+    <connection id="board" uri="chtcp-2.0://localhost:10203?target=192.168.1.101:50001" address_table="file://${PH2ACF_BASE_DIR}/settings/address_tables/uDTC_OT_address_table.xml" />
     <configuration file_name="${PH2ACF_BASE_DIR}/settings/BeBoardFiles/uDTC_registers_PS.xml" />
     <CDCE configure="0" clockRate="320" />
         
-      <OpticalGroup Id="4" enable="1" FMCId="L12" reset="1">
+      <OpticalGroup Id="3" enable="1" FMCId="L8" reset="1">
         <NTCProperties type="Sensor" ADC="ADC4" lookUpTable="${PH2ACF_BASE_DIR}/settings/NTCFiles/ntc_1k.csv" />
         <NTCProperties type="VTRx+" ADC="ADC6" lookUpTable="${PH2ACF_BASE_DIR}/settings/NTCFiles/vtrx_ntc_1k.csv" />
         

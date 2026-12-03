@@ -7,6 +7,9 @@ import subprocess
 import json
 import shutil
 import traceback
+import threading
+import re
+import shlex
 from os.path import exists, join, basename
 import paho.mqtt.client as mqtt
 import logging
@@ -16,6 +19,18 @@ logger = logging.getLogger(__name__)
 
 
 class Ph2ACFController:
+    ALLOWED_CALIBRATIONS = {
+        "LPGBTID",
+        "MinimalTest",
+        "PSquickTest",
+        "PSfullTestPart1",
+        "PSfullTestPart2",
+        "PSfullTest",
+        "monitoronly",
+        "2SquickTest",
+        "2SfullTest",
+    }
+
     def __init__(self, args, mqtt_host):
         self.args = args
         self.mqtt_host = mqtt_host
@@ -26,6 +41,96 @@ class Ph2ACFController:
         self.mqtt_client.connect(self.mqtt_host, 1883, 60)
         logger.info("Connected to MQTT broker.")
         self.mqtt_client.loop_start()
+        self._jobs = {}
+        self._jobs_lock = threading.Lock()
+
+    def _publish_event(self, fc7_id, event, **fields):
+        """Publish a structured event for the Node-RED live terminal."""
+        payload = {
+            "event": event,
+            "fc7_id": fc7_id,
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+            **fields,
+        }
+        self.mqtt_client.publish(
+            f"ph2_acf/output/{fc7_id}",
+            json.dumps(payload),
+            qos=0,
+            retain=False,
+        )
+
+    def _start_job(self, fc7_id, name, target, *args):
+        """Run a long command outside the MQTT network thread."""
+        if not fc7_id:
+            self.mqtt_client.publish("ph2_acf/output", "FC7 id not provided.")
+            return
+
+        with self._jobs_lock:
+            job = self._jobs.get(fc7_id)
+            if job and job.is_alive():
+                self._publish_event(
+                    fc7_id,
+                    "error",
+                    line=f"Another command is already running on {fc7_id}.",
+                )
+                return
+
+            thread = threading.Thread(
+                target=target,
+                args=args,
+                name=f"{name}-{fc7_id}",
+                daemon=True,
+            )
+            self._jobs[fc7_id] = thread
+            thread.start()
+
+    @staticmethod
+    def _with_ph2_environment(command):
+        """Run a Ph2_ACF executable with the runtime environment from setup.sh."""
+        setup = "/opt/Ph2_ACF/setup.sh"
+        return f"source {shlex.quote(setup)} >/dev/null 2>&1 && {command}"
+
+    def _stream_command(self, fc7_id, command, title):
+        """Stream merged stdout/stderr one line at a time over MQTT."""
+        wrapped_command = self._with_ph2_environment(command)
+        self._publish_event(fc7_id, "start", title=title, command=command)
+        logger.info("Running command: %s", wrapped_command)
+
+        try:
+            process = subprocess.Popen(
+                wrapped_command,
+                shell=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                bufsize=1,
+                executable="/bin/bash",
+            )
+
+            assert process.stdout is not None
+            for line in iter(process.stdout.readline, ""):
+                # Preserve ANSI SGR colour sequences. JSON/MQTT transports ESC safely,
+                # and the Node-RED terminal converts those sequences to HTML spans.
+                output_line = line.rstrip("\n").rstrip("\r")
+                self._publish_event(fc7_id, "line", line=output_line)
+
+            process.stdout.close()
+            return_code = process.wait()
+
+            if return_code == 0:
+                self._publish_event(fc7_id, "end", return_code=0, line="Command completed successfully.")
+            else:
+                self._publish_event(
+                    fc7_id,
+                    "end",
+                    return_code=return_code,
+                    line=f"Command failed with return code {return_code}.",
+                )
+            return return_code
+        except Exception as exc:
+            logger.exception("Error while running %s", command)
+            self._publish_event(fc7_id, "error", line=f"{type(exc).__name__}: {exc}")
+            return -1
 
     def on_connect(self, client, userdata, flags, rc, properties=None):
         if rc == 0:
@@ -55,29 +160,71 @@ class Ph2ACFController:
                     xml_file_dest = self.copy_xml_file(xml_file_path)
                     firmware_path = join('/opt/data', firmware_name)
                     if xml_file_dest:
-                        self.configure_fpga(fc7_id, xml_file_dest, firmware_path)
+                        self._start_job(fc7_id, "configure", self.configure_fpga, fc7_id, xml_file_dest, firmware_path)
                 except json.JSONDecodeError as e:
                     logger.error(f"Invalid JSON payload: {e}")
                     self.mqtt_client.publish("ph2_acf/output", f"Invalid JSON payload: {e}")
 
-            if msg.topic == "ph2_acf/commands/lpgbt_id":
+            if msg.topic in (
+                "ph2_acf/commands/lpgbt_id",
+                "ph2_acf/commands/run_calibration",
+            ):
                 try:
                     payload = json.loads(msg.payload.decode())
                     fc7_id = payload.get("fc7_id")
                     xml_file_path = payload.get("xml_file")
 
+                    # Keep the old LPGBTID topic backward-compatible.
+                    calibration = (
+                        "LPGBTID"
+                        if msg.topic == "ph2_acf/commands/lpgbt_id"
+                        else payload.get("calibration")
+                    )
+
+                    if not fc7_id:
+                        self.mqtt_client.publish(
+                            "ph2_acf/output",
+                            "FC7 identifier not provided.",
+                        )
+                        return
+
                     if not xml_file_path:
-                        error_msg = "XML file path or firmware name not provided."
-                        logger.error(error_msg)
-                        self.mqtt_client.publish("ph2_acf/output", error_msg)
+                        self._publish_event(
+                            fc7_id,
+                            "error",
+                            line="XML file path not provided.",
+                        )
+                        return
+
+                    if calibration not in self.ALLOWED_CALIBRATIONS:
+                        self._publish_event(
+                            fc7_id,
+                            "error",
+                            line=(
+                                f"Unsupported calibration '{calibration}'. "
+                                f"Allowed values: "
+                                f"{', '.join(sorted(self.ALLOWED_CALIBRATIONS))}"
+                            ),
+                        )
                         return
 
                     xml_file_dest = self.copy_xml_file(xml_file_path)
                     if xml_file_dest:
-                        self.calib_fpgaid(fc7_id, xml_file_dest)
+                        job_name = f"calibration:{calibration}"
+                        self._start_job(
+                            fc7_id,
+                            job_name,
+                            self.run_calibration,
+                            fc7_id,
+                            xml_file_dest,
+                            calibration,
+                        )
                 except json.JSONDecodeError as e:
                     logger.error(f"Invalid JSON payload: {e}")
-                    self.mqtt_client.publish("ph2_acf/output", f"Invalid JSON payload: {e}")
+                    self.mqtt_client.publish(
+                        "ph2_acf/output",
+                        f"Invalid JSON payload: {e}",
+                    )
         except Exception as e:
             logger.error(f"Error in on_message: {e}")
             traceback.print_exc()
@@ -113,70 +260,97 @@ class Ph2ACFController:
     def configure_fpga(self, fc7_id, xml_file, firmware_name):
         if not xml_file or not firmware_name:
             return
-            
-        try:
-            # Check if the firmware is already loaded
-            check_command = f"fpgaconfig -c {xml_file} -l"
-            logger.info(f"Checking loaded firmware: {check_command}")
-            check_result = subprocess.run(check_command, shell=True, check=True, capture_output=True, text=True, executable='/bin/bash')
-            check_output = check_result.stdout
-            logger.info(f"Loaded firmware: {check_output}")
-            
-            # Check if the firmware is already loaded
-            frm_name_bs = firmware_name.split('/')[-1]
-            if frm_name_bs in check_output:
-                logger.info(f"Firmware {firmware_name} is already loaded.")
-                formatted_output = f"<pre>Firmware {firmware_name} is already loaded.</pre>"
-                self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_output)
-            else:
-                # Load the firmware
-                load_command = f"fpgaconfig -c {xml_file} -f {firmware_name}.bin -i {frm_name_bs}"
-                logger.info(f"Loading firmware: {load_command}")
-                load_result = subprocess.run(load_command, shell=True, check=True, capture_output=True, text=True, executable='/bin/bash')
-                load_output = load_result.stdout
-                logger.info(f"Firmware load output: {load_output}")
-                formatted_output = f"<pre>{load_output}</pre>"
-                self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_output)
 
-            check_command = f"fpgaconfig -c {xml_file} -i {frm_name_bs}"
-            logger.info(f"Uploaded firmware to the {fc7_id}: {check_command}")
-            self.mqtt_client.publish("Command: ", check_command)
-            check_result = subprocess.run(check_command, shell=True, check=True, capture_output=True, text=True, executable='/bin/bash')
-            check_output = check_result.stdout
-            formatted_output = f"<pre>{check_output}</pre>"
-            self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_output)
-        except subprocess.CalledProcessError as e:
-            error_output = e.stderr
-            logger.error(f"Error executing command: {error_output}")
-            formatted_error = f"<pre>Error: {error_output}</pre>"
-            self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_error)
-        except Exception as e:
-            logger.error(f"Error in configure_fpga: {e}")
-            traceback.print_exc()
-            formatted_error = f"<pre>Error: {e}</pre>"
-            self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_error)
-    def calib_fpgaid(self, fc7_id, xml_file):
-        if not xml_file:
-            return
-            
+        frm_name_bs = firmware_name.split("/")[-1]
+
         try:
-            # Check if the firmware is already loaded
-            check_command = f"runCalibration -f {xml_file} -c LPGBTID"
-            logger.info(f"Running LPGBT ID test: {check_command}")
-            check_result = subprocess.run(check_command, shell=True, check=True, capture_output=True, text=True, executable='/bin/bash')
-            check_output = check_result.stdout
-            formatted_output = f"<pre>{check_output}</pre>"
-            self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_output)            
-        except subprocess.CalledProcessError as e:
-            error_output = e.stderr
-            logger.error(f"Error executing command: {error_output}")
-            formatted_error = f"<pre>Error: {error_output}</pre>"
-            self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_error)
-        except Exception as e:
-            logger.error(f"Error in configure_fpga: {e}")
-            traceback.print_exc()
-            formatted_error = f"<pre>Error: {e}</pre>"
-            self.mqtt_client.publish(f"ph2_acf/output/{fc7_id}", formatted_error)
+            # First query the currently loaded firmware using the Ph2_ACF runtime environment.
+            list_command = f"fpgaconfig -c {shlex.quote(xml_file)} -l"
+            wrapped_list = self._with_ph2_environment(list_command)
+            logger.info("Checking loaded firmware: %s", wrapped_list)
+
+            result = subprocess.run(
+                wrapped_list,
+                shell=True,
+                check=True,
+                capture_output=True,
+                text=True,
+                executable="/bin/bash",
+            )
+            check_output = (result.stdout or "") + (result.stderr or "")
+
+            self._publish_event(
+                fc7_id,
+                "line",
+                line=f"Loaded firmware query:\n{check_output.strip()}",
+            )
+
+            if frm_name_bs in check_output:
+                self._publish_event(
+                    fc7_id,
+                    "line",
+                    line=f"Firmware {firmware_name} is already loaded.",
+                )
+            else:
+                load_command = (
+                    f"fpgaconfig -c {shlex.quote(xml_file)} "
+                    f"-f {shlex.quote(firmware_name + '.bin')} "
+                    f"-i {shlex.quote(frm_name_bs)}"
+                )
+                rc = self._stream_command(
+                    fc7_id,
+                    load_command,
+                    f"Upload firmware to {fc7_id}",
+                )
+                if rc != 0:
+                    return
+
+            activate_command = (
+                f"fpgaconfig -c {shlex.quote(xml_file)} "
+                f"-i {shlex.quote(frm_name_bs)}"
+            )
+            self._stream_command(
+                fc7_id,
+                activate_command,
+                f"Activate firmware on {fc7_id}",
+            )
+
+        except subprocess.CalledProcessError as exc:
+            error_output = (exc.stdout or "") + (exc.stderr or "")
+            self._publish_event(
+                fc7_id,
+                "error",
+                line=f"fpgaconfig failed: {error_output.strip()}",
+            )
+        except Exception as exc:
+            logger.exception("Error in configure_fpga")
+            self._publish_event(fc7_id, "error", line=f"Error: {exc}")
+
+    def run_calibration(self, fc7_id, xml_file, calibration):
+        if not xml_file:
+            return -1
+
+        if calibration not in self.ALLOWED_CALIBRATIONS:
+            self._publish_event(
+                fc7_id,
+                "error",
+                line=f"Unsupported calibration: {calibration}",
+            )
+            return -1
+
+        command = (
+            f"runCalibration -f {shlex.quote(xml_file)} "
+            f"-c {shlex.quote(calibration)}"
+        )
+        return self._stream_command(
+            fc7_id,
+            command,
+            f"{calibration} test",
+        )
+
+    def calib_fpgaid(self, fc7_id, xml_file):
+        """Backward-compatible LPGBTID wrapper."""
+        return self.run_calibration(fc7_id, xml_file, "LPGBTID")
 
     def run(self):
         try:
