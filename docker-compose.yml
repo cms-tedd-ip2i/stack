@@ -1,10 +1,38 @@
+# Tracker_DCS stack - lyocmsmu03 (migration target)
+#
+# Profiles unify the hardware and simulator variants in ONE file:
+#   docker compose --profile hw  up -d    real SY4527 + real Ph2_ACF readout
+#   docker compose --profile sim up -d    MQTT simulators, no hardware
+#   ./dcs-compose.sh [hw|sim]             convenience wrapper (defaults to hw)
+#
+# Core services (mosquitto, influxdb, telegraf, grafana, nodered, web_server)
+# carry no profile, so they start under either variant.
+#
+# BEHAVIOUR CHANGE: because ph2_acf and caen_hvps now sit behind the `hw`
+# profile, a bare `docker compose up -d` brings up the CORE services only.
+# Pass --profile hw (or use ./dcs-compose.sh) for the full hardware stack.
+#
+# Image tags pinned to the versions verified running on 2026-12-02:
+#   mosquitto 2.0.23 - influxdb 2.10.1 - telegraf 1.40.4 - grafana 13.3.2
 
-version: "3"
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-healthcheck-timing: &hc-timing
+  interval: 30s
+  timeout: 5s
+  retries: 5
+  start_period: 30s
+
 services:
 
   mosquitto:
-    image: eclipse-mosquitto:2.0
+    image: eclipse-mosquitto:2.0.23
     restart: always
+    logging: *default-logging
     ports:
       - "1884:1883"
     expose:
@@ -13,10 +41,15 @@ services:
       - mosquitto_data:/mosquitto/data
       - mosquitto_log:/mosquitto/log
       - ./mosquitto/config:/mosquitto/config
+    healthcheck:
+      # $$ escapes compose interpolation so the broker receives a literal $SYS
+      <<: *hc-timing
+      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-p", "1883", "-t", "$$SYS/broker/version", "-C", "1", "-W", "3"]
 
   influxdb:
-    image: influxdb
+    image: influxdb:2.10.1
     restart: always
+    logging: *default-logging
     ports:
       - "8087:8086"
     expose:
@@ -26,145 +59,176 @@ services:
       - DOCKER_INFLUXDB_INIT_USERNAME=dbuser
       - DOCKER_INFLUXDB_INIT_PASSWORD=password
       - DOCKER_INFLUXDB_INIT_ORG=cms-tedd
-      - DOCKER_INFLUXDB_INIT_BUCKET=my-bucket  
+      - DOCKER_INFLUXDB_INIT_BUCKET=my-bucket
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${TRACKER_DCS_INFLUXDB_TOKEN}
     volumes:
       - influxdb2:/var/lib/influxdb2
       - ./influxdb/config:/etc/influxdb2
+    healthcheck:
+      <<: *hc-timing
+      test: ["CMD", "influx", "ping"]
+      start_period: 60s
 
   telegraf:
-    image: telegraf
+    image: telegraf:1.40.4
     restart: always
+    logging: *default-logging
     volumes:
       - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
-    depends_on: 
-      - mosquitto
-      - influxdb
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
     env_file:
       - my.env
+    healthcheck:
+      <<: *hc-timing
+      test: ["CMD", "pgrep", "-x", "telegraf"]
 
   grafana:
-    image: grafana/grafana
+    image: grafana/grafana:13.3.2
+    restart: always
+    logging: *default-logging
     ports:
       - "3001:3000"
-    depends_on: 
-      - influxdb
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    env_file:
+      - my.env
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=daqtedd
     volumes:
       - grafana:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning
       - ./grafana/dashboards:/var/lib/grafana/dashboards
+    healthcheck:
+      <<: *hc-timing
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+
   nodered:
     build: ./node-red
+    restart: always
+    logging: *default-logging
     ports:
       - "1880:1880"
     volumes:
       - ./node-red/data:/data
       - ../config_files:/usr/src/node-red/files
-      - shared_ph2acf_files:/shared_ph2acf_files
-    depends_on: 
-      - mosquitto
-
-  ph2_acf:
-    image: arnab-ph2-acf-env:latest
-    #container_name: ph2_acf
-    restart: always
-    volumes:
-      - ph2_acf_volume:/opt/Ph2_ACF
-      - ./ph2_acf/settings:/opt/Ph2_ACF/settings/
-      - shared_ph2acf_files:/shared_ph2acf_files  # Shared volume for XML files
-    networks:
-      - default
+      - ./shared_ph2acf_files:/shared_ph2acf_files
     depends_on:
-      - mosquitto
-    environment:
-      - MQTT_BROKER=mosquitto
-      - PYTHONUNBUFFERED=1
+      mosquitto:
+        condition: service_healthy
+    # healthcheck intentionally omitted: the node-red image ships its own
+    # (CMD-SHELL node /healthcheck.js) and it already reports healthy.
 
   web_server:
-    #image: ghcr.io/cms-tedd-ip2i/tracker_dcs_web:0.2.1
-    image: webtest
-    # image: webserver_local
+    build: ../tracker_dcs_web
+    image: tracker_dcs_web:local
     restart: always
+    logging: *default-logging
     stdin_open: true
     tty: true
-    # port must be open even in production as it's a webserver open to outside
-    # TODO: setup authentication
     environment:
       - MQTT_HOST=mosquitto
       - MQTT_PORT=1883
     ports:
       - "5000:8000"
-    expose:
-      - "8000"
     command: ["uvicorn", "tracker_dcs_web.web_server.app:app", "--host", "0.0.0.0"]
     volumes:
-      - web_server:/app/files
+      - ./web_server_files:/home/service-user/service/files
     depends_on:
-      - mosquitto
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      # This image carries no curl/wget/nc - python3 is the only option.
+      <<: *hc-timing
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/',timeout=3)"]
 
-  #labview:
-  #image: ghcr.io/cms-tedd-ip2i/tracker_dcs_web:0.2.0
-  #  image: webtest
-  # image: webserver_local
-  #  restart: always
-  #  command: ["dummy_labview", "http://web_server:8000", "dummy_labview/mapping.txt", "dummy_labview/header.txt", "dummy_labview/measures.txt"]
-  #  depends_on:
-  #    - web_server
+  # ----------------------------- hw profile -----------------------------
 
-    
-  #low_voltage:
-  #  image: ghcr.io/cms-tedd-ip2i/low_voltage:0.0.1
-  #  platform: linux/amd64
-  #  command: ['python3', 'hmp.py', 'lw_volt', 'mosquitto']
-  #  depends_on:
-  #    - mosquitto
-
+  ph2_acf:
+    profiles: ["hw"]
+    build: ./ph2_acf
+    image: ph2-acf-env:local
+    restart: always
+    logging: *default-logging
+    ulimits:
+      core: 0
+    volumes:
+      - ./ph2_acf/settings:/opt/Ph2_ACF/settings/
+      - ./shared_ph2acf_files:/opt/data/
+      - ./ph2_acf_persisted/Results:/opt/Ph2_ACF/Results
+      - ./ph2_acf_persisted/MonitorResults:/opt/Ph2_ACF/MonitorResults
+      - ./ph2_acf_persisted/logs:/opt/Ph2_ACF/logs
+      - ./ph2_acf_persisted/RunNumbers.dat:/opt/Ph2_ACF/RunNumbers.dat
+    networks:
+      - default
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    environment:
+      - MQTT_BROKER=mosquitto
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      # Long startup (controlhub + runCalibration), hence the wide start_period.
+      <<: *hc-timing
+      test: ["CMD", "pgrep", "-f", "daq_lyon.py"]
+      start_period: 180s
 
   caen_hvps:
-    #image: centos:caen_hvps_test
-    image: almalinux:caen_hvps_test
+    profiles: ["hw"]
+    build: ../caen_hvps
+    image: caen_hvps:local
     platform: linux/amd64
     restart: always
+    logging: *default-logging
     stdin_open: true
+    volumes:
+      - ../caen_hvps/py-caen-libs/config.json:/usr/app/py-caen-libs/config.json
     depends_on:
-      - mosquitto
-    command: [ 'python3', 'control_ps.py', 'SY4527', 'mosquitto']
+      mosquitto:
+        condition: service_healthy
+    command: ["python3", "control_ps.py", "SY4527", "mosquitto"]
+    # No healthcheck: this image has neither pgrep nor ps, and the service is
+    # currently crash-looping on LOGINFAILED because config.json still points
+    # at 192.168.1.210. Add one once that is fixed.
 
-  # Simulators for Laptop Development
+  # ----------------------------- sim profile ----------------------------
+
   caen_dummy:
+    profiles: ["sim"]
     build: ./dummy
     command: python caen_sim.py
-    depends_on:
-      - mosquitto
     restart: always
+    logging: *default-logging
+    depends_on:
+      mosquitto:
+        condition: service_healthy
 
   ph2_acf_dummy:
+    profiles: ["sim"]
     build: ./dummy
     command: python ph2_acf_sim.py
-    depends_on:
-      - mosquitto
     restart: always
+    logging: *default-logging
+    depends_on:
+      mosquitto:
+        condition: service_healthy
 
-  # Original dummy modules...
-  #lv:
-  #  image: ghcr.io/cms-tedd-ip2i/dummy:0.0.1
-  #  platform: linux/amd64
-  #  links:
-  #    - mosquitto
-  #  command: [ 'python', 'dummy/hv.py', 'lv', 'mosquitto' ]
-  #sensor_1:
-  #  image: ghcr.io/cms-tedd-ip2i/dummy:0.0.1
-  #  platform: linux/amd64
-  #  links:
-  #    - mosquitto
-  #  command: [ 'python', 'dummy/sensor.py', 'sensor_1', 'mosquitto' ]
+  dummy_labview:
+    profiles: ["sim"]
+    image: tracker_dcs_web:local
+    command: ["dummy_labview", "http://web_server:8000", "dummy_labview/mapping.txt", "dummy_labview/header.txt", "dummy_labview/measures.txt", "-t", "2"]
+    restart: always
+    logging: *default-logging
+    depends_on:
+      web_server:
+        condition: service_healthy
 
 volumes:
   mosquitto_data:
   mosquitto_log:
   influxdb2:
-  telegraf.conf:
   grafana:
-  nodered:
-  ph2_acf_volume:
-  shared_ph2acf_files:
-  web_server:
