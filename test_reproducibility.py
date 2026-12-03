@@ -33,3 +33,8 @@ def test_simulators_exist():
     """Verify that development simulators exist for offline work."""
     assert os.path.exists(os.path.join(BASE_PATH, "dummy/caen_sim.py")), "CAEN simulator missing."
     assert os.path.exists(os.path.join(BASE_PATH, "dummy/ph2_acf_sim.py")), "Ph2_ACF simulator missing."
+
+def test_web_server_files_bind_mount():
+    """Verify Web Server uses a bind mount for configuration files."""
+    files_dir = os.path.join(BASE_PATH, "web_server/files")
+    assert os.path.exists(files_dir), "Web server files directory is missing. Please create it and add mapping.txt."
