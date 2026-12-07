@@ -6,37 +6,39 @@ explicitly in section 5. Secrets are set once, in section 3.
 
 ## 1. Directory layout
 
-`stack/docker-compose.services.yml` builds two services from **sibling**
-directories, so the layout is load-bearing:
+**One command.** `caen_hvps` and `tracker_dcs_web` are git submodules of this
+repo, and `config_files` is committed in it, so a single clone brings the whole
+stack — nothing is copied from another machine and nothing is cloned separately:
 
-    ~/Tracker_DCS/
-    ├── stack/                  this repo: compose files, configs, docs
-    ├── caen_hvps/              separate repo; compose builds ../caen_hvps
-    ├── tracker_dcs_web/        separate repo; compose builds ../tracker_dcs_web
-    └── config_files/           mounted into node-red as ../config_files
+    git clone --recurse-submodules -b CAEN_PS_Integration \
+        https://github.com/cms-tedd-ip2i/stack.git stack
 
-The parent directory can be called anything. The four child names cannot — they
-appear as literal relative paths in the compose file. If a GitHub repo is named
-differently, force the directory name on clone:
+That yields:
 
-    git clone <url> caen_hvps
+    stack/                      this repo: compose files, configs, docs
+    ├── caen_hvps/              submodule, pinned on dev (carries the CAEN library)
+    │   └── py-caen-libs/       submodule of caen_hvps, hence --recursive
+    ├── tracker_dcs_web/        submodule, pinned at v0.2.1
+    ├── config_files/           committed here; mounted into node-red
+    ├── node-red/ grafana/ influxdb/ mosquitto/ telegraf/ ph2_acf/ dummy/ tools/
+    └── docker-compose{,.services,.ph2acf}.yml
 
-`stack/` itself must be named `stack`: the compose project name derives from it,
-and therefore so do the `stack_influxdb2` and `stack_grafana` volume names.
+Those child names are load-bearing: they appear as literal relative paths in the
+compose files. `stack/` itself must be named `stack` too — the compose project
+name derives from it, and therefore so do the `stack_influxdb2` and
+`stack_grafana` volume names.
 
-The three repos, with the branches that actually carry what is needed:
+**Mind the branch, and mind `--recurse-submodules`.** `main` is this repo's
+default branch and does not contain the split-stack files, so `-b
+CAEN_PS_Integration` is not optional. Omit `--recurse-submodules` and
+`caen_hvps/` and `tracker_dcs_web/` are empty directories; `up` then fails with
+`failed to read dockerfile`. On a clone you already have:
 
-    git clone -b CAEN_PS_Integration https://github.com/cms-tedd-ip2i/stack.git stack
-    git clone -b dev --recurse-submodules https://github.com/ArnabPurohit/caen_hvps.git caen_hvps
-    git clone https://github.com/cms-tedd-ip2i/tracker_dcs_web.git tracker_dcs_web
+    git submodule update --init --recursive
 
-**Mind the branches.** `main` is the default branch of all three and is the
-wrong one for two of them: `stack`'s split-stack files are on
-`CAEN_PS_Integration`, and `caen_hvps`'s tracked CAEN library is on `dev`.
-Cloning either default gives a tree that cannot build. `--recurse-submodules`
-matters because `caen_hvps` carries `py-caen-libs` as a submodule.
-
-`config_files` is not a repo anywhere — see section 5.
+The submodules pin exact commits, so a clone is reproducible rather than
+tracking whatever the other repos' branch tips happen to be. To move a pin
+deliberately: `git submodule update --remote caen_hvps`, then commit the change.
 
 ## 2. Pre-flight checks
 
@@ -55,8 +57,8 @@ account is uid 1000 too. That is true of `daqtedd` on mu03 and false of
 `EACCES: permission denied, mkdir '/data/node_modules'`. `chown` needs root; an
 ACL does not, and the directory's owner can set one:
 
-    setfacl -R    -m u:1000:rwX node-red/data shared_ph2acf_files ../config_files
-    setfacl -R -d -m u:1000:rwX node-red/data shared_ph2acf_files ../config_files
+    setfacl -R    -m u:1000:rwX node-red/data shared_ph2acf_files config_files
+    setfacl -R -d -m u:1000:rwX node-red/data shared_ph2acf_files config_files
 
 The `-d` pass sets the default ACL so files Node-RED creates later inherit it.
 Check with `getfacl -p node-red/data`. Do this **before** the first `up`, or
@@ -158,7 +160,6 @@ their sibling repos cloned and, for `caen_hvps`, the CAEN library.
 |---|---|---|
 | InfluxDB measurements | lyovis12 / mu03 | `influx restore --bucket my-bucket` |
 | `grafana.db` | mu03 | file copy into the `grafana` volume |
-| `config_files/` | mu03 | see below — commit it instead |
 
 **The CAEN HV Wrapper library is no longer copied — and never needed to be.**
 An earlier version of this page said CAEN does not licence it for
@@ -188,15 +189,13 @@ on `CAEN_PS_Integration` (added by `cabf493`, 3198 nodes, 1.95 MB), so it arrive
 with the clone. It is absent from `main`, which is where the belief that it was
 untracked came from.
 
-**`config_files/` is the last thing that cannot come from GitHub.** Seven files —
-`dcs.yaml`, `dcs_sector2.yaml`, `dcs_sector5.yaml`, `dcs_test.yaml`,
-`group_1.json`, `group_2.json`, `CAEN_image.jpg` — mounted into Node-RED at
-`/usr/src/node-red/files`. It is not a git repo on mu03 and is not under version
-control anywhere, so it has to be copied, which makes it the one standing
-exception to the from-GitHub-only rule. It is ~2.8 MB of hand-edited operator
-configuration with no secrets in it; committing it to the `stack` repo would
-close the gap for good. Worth deciding deliberately rather than copying it
-again at each install.
+**`config_files/` is no longer copied either.** Its seven files — `dcs.yaml`,
+`dcs_sector2.yaml`, `dcs_sector5.yaml`, `dcs_test.yaml`, `group_1.json`,
+`group_2.json`, `CAEN_image.jpg`, 2.1 MB in all — were never a git repo on any
+machine, so they used to be the one standing exception to the from-GitHub-only
+rule. They are now committed in this repo at `config_files/` and mounted into
+Node-RED from there. They were checked for credentials before committing and
+contain none.
 
 Grafana dashboards need no copying: `grafana/dashboards/*.json` and
 `grafana/provisioning/` are both in the repo. Note the known defect — four of
@@ -250,4 +249,3 @@ What remains is not verification but decisions and capacity:
 * **`caen_hvps` `TIMEERR`** against the SY4527 at 10.2.2.20, which answers ping
   in ~0.5 ms from lyoilcdaq02. Unresolved on both hosts, so it is not a
   consequence of the move.
-* **`config_files`** — commit it or keep copying it (section 5).

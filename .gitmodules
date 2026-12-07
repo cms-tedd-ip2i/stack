@@ -1,0 +1,7 @@
+[submodule "caen_hvps"]
+	path = caen_hvps
+	url = https://github.com/ArnabPurohit/caen_hvps.git
+	branch = dev
+[submodule "tracker_dcs_web"]
+	path = tracker_dcs_web
+	url = https://github.com/cms-tedd-ip2i/tracker_dcs_web.git

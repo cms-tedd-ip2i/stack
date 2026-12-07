@@ -101,8 +101,17 @@ The `docker exec` commands in `doc/ph2_acf.md` change accordingly.
 
        ssh-copy-id acqilc@lyoilcdaq02      # you type the password
 
-2. Clone the repo. The stack directory must end up named `stack`, because the
-   compose project name - and therefore the `stack_influxdb2` and
+2. Clone the repo **with its submodules**. `caen_hvps` and `tracker_dcs_web`
+   are submodules of this repo and `config_files` is committed in it, so this
+   one command brings everything:
+
+       git clone --recurse-submodules -b CAEN_PS_Integration \
+           https://github.com/cms-tedd-ip2i/stack.git stack
+
+   On a clone you already have: `git submodule update --init --recursive`.
+   Skip it and the build contexts are empty directories, and `up` fails with
+   `failed to read dockerfile`. The directory must end up named `stack`,
+   because the compose project name - and therefore the `stack_influxdb2` and
    `stack_grafana` volume names - is derived from it.
 
 3. **Create `my.env` and the `.env` symlink before the first `up`.** Both are

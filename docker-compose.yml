@@ -14,6 +14,16 @@
 #
 # Image tags pinned to the versions verified running on 2026-12-02:
 #   mosquitto 2.0.23 - influxdb 2.10.1 - telegraf 1.40.4 - grafana 13.3.2
+#
+# LAYOUT: caen_hvps and tracker_dcs_web are git SUBMODULES of this repo, and
+# config_files is committed in it, so one command brings the whole stack:
+#
+#   git clone --recurse-submodules -b CAEN_PS_Integration \
+#       https://github.com/cms-tedd-ip2i/stack.git stack
+#
+# On a clone that already exists: git submodule update --init --recursive
+# Without that the build contexts below are empty directories and `up` fails
+# with "failed to read dockerfile".
 
 x-logging: &default-logging
   driver: "json-file"
@@ -115,7 +125,7 @@ services:
       - "1880:1880"
     volumes:
       - ./node-red/data:/data
-      - ../config_files:/usr/src/node-red/files
+      - ./config_files:/usr/src/node-red/files
       - ./shared_ph2acf_files:/shared_ph2acf_files
     depends_on:
       mosquitto:
@@ -124,7 +134,7 @@ services:
     # (CMD-SHELL node /healthcheck.js) and it already reports healthy.
 
   web_server:
-    build: ../tracker_dcs_web
+    build: ./tracker_dcs_web
     image: tracker_dcs_web:local
     restart: always
     logging: *default-logging
@@ -179,14 +189,14 @@ services:
 
   caen_hvps:
     profiles: ["hw"]
-    build: ../caen_hvps
+    build: ./caen_hvps
     image: caen_hvps:local
     platform: linux/amd64
     restart: always
     logging: *default-logging
     stdin_open: true
     volumes:
-      - ../caen_hvps/py-caen-libs/config.json:/usr/app/py-caen-libs/config.json
+      - ./caen_hvps/py-caen-libs/config.json:/usr/app/py-caen-libs/config.json
     depends_on:
       mosquitto:
         condition: service_healthy

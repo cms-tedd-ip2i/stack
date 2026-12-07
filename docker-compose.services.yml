@@ -21,6 +21,16 @@
 # which telegraf gets 401 on every write and the only fix is wiping the volume.
 #   printf 'TRACKER_DCS_INFLUXDB_TOKEN=%s\n' "$(openssl rand -base64 64 | tr -d '\n')" > my.env
 #   ln -s my.env .env
+#
+# LAYOUT: caen_hvps and tracker_dcs_web are git SUBMODULES of this repo, and
+# config_files is committed in it, so one command brings the whole stack:
+#
+#   git clone --recurse-submodules -b CAEN_PS_Integration \
+#       https://github.com/cms-tedd-ip2i/stack.git stack
+#
+# On a clone that already exists: git submodule update --init --recursive
+# Without that the build contexts below are empty directories and `up` fails
+# with "failed to read dockerfile".
 
 x-logging: &default-logging
   driver: "json-file"
@@ -132,7 +142,7 @@ services:
       - "1880:1880"
     volumes:
       - ./node-red/data:/data
-      - ../config_files:/usr/src/node-red/files
+      - ./config_files:/usr/src/node-red/files
       # Kept for parity with the single-host file. The deployed flow does not
       # reference this path (0 of 3198 nodes), and the XML/firmware files it
       # would hold are only ever read by Ph2_ACF on mu03. Harmless, but do not
@@ -145,7 +155,7 @@ services:
     # (CMD-SHELL node /healthcheck.js) and it already reports healthy.
 
   web_server:
-    build: ../tracker_dcs_web
+    build: ./tracker_dcs_web
     image: tracker_dcs_web:local
     restart: always
     logging: *default-logging
@@ -172,14 +182,14 @@ services:
 
   caen_hvps:
     profiles: ["hw"]
-    build: ../caen_hvps
+    build: ./caen_hvps
     image: caen_hvps:local
     platform: linux/amd64
     restart: always
     logging: *default-logging
     stdin_open: true
     volumes:
-      - ../caen_hvps/py-caen-libs/config.json:/usr/app/py-caen-libs/config.json
+      - ./caen_hvps/py-caen-libs/config.json:/usr/app/py-caen-libs/config.json
     depends_on:
       mosquitto:
         condition: service_healthy

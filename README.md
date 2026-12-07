@@ -14,6 +14,20 @@ Stack configuration:
     * a dummy low-voltage power supply, 
     * a dummy environmental sensor. 
 
+## Getting the stack
+
+`caen_hvps` and `tracker_dcs_web` are **submodules** of this repo and
+`config_files` is committed in it, so one clone brings everything:
+
+```
+git clone --recurse-submodules -b CAEN_PS_Integration https://github.com/cms-tedd-ip2i/stack.git stack
+```
+
+On a clone you already have: `git submodule update --init --recursive`. Without
+it the `caen_hvps/` and `tracker_dcs_web/` build contexts are empty and `up`
+fails with `failed to read dockerfile`. See
+[doc/clean_install.md](doc/clean_install.md) for a full install from scratch.
+
 ## Prerequisites
 
 * Install [docker](https://docs.docker.com/get-docker/)
