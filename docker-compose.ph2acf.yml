@@ -1,0 +1,68 @@
+# Tracker_DCS stack - DAQ host (lyocmsmu03), Ph2_ACF only
+#
+# Split-stack layout: Ph2_ACF runs here because this machine has the direct
+# ethernet path to the MicroTCA crate. Everything else (broker, InfluxDB,
+# telegraf, Grafana, Node-RED, web_server, CAEN HV) runs on lyoilcdaq02.
+# See doc/split_stack.md.
+#
+#   docker compose -f docker-compose.ph2acf.yml up -d
+#   docker compose -f docker-compose.ph2acf.yml logs -f
+#
+# The compose project is named `ph2acf`, NOT `stack`, deliberately: it keeps
+# this container out of the `stack` project so that a stray
+# `docker compose up -d --remove-orphans` against the old single-host
+# docker-compose.yml cannot delete it. The consequence is that the container is
+# `ph2acf-ph2_acf-1`, not `stack-ph2_acf-1` - the exec commands in
+# doc/ph2_acf.md change accordingly.
+name: ph2acf
+
+services:
+
+  ph2_acf:
+    build: ./ph2_acf
+    # Still :local. Switching to :v6-41 is a separate, independent change -
+    # see doc/ph2_acf.md - and is deliberately not bundled with the split.
+    image: ph2-acf-env:local
+    restart: always
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    ulimits:
+      # Without this, Ph2_ACF crash dumps accumulate in the writable layer:
+      # 56 of them totalling 5.9 GB had built up on lyovis12.
+      core: 0
+    volumes:
+      - ./ph2_acf/settings:/opt/Ph2_ACF/settings/
+      # Read by daq_lyon.py as /opt/data/<name>, where <name> arrives over MQTT.
+      # MQTT carries filenames only, so these files must exist HERE, on the
+      # machine running Ph2_ACF - never on the services host.
+      - ./shared_ph2acf_files:/opt/data/
+      # DQM output on the host. Without these four, everything Ph2_ACF produces
+      # lives only in the container's writable layer and is destroyed by any
+      # recreate. Keep them on LOCAL disk: RunNumbers.dat is a single-file bind
+      # mount and NFS inode semantics will lose writes to it.
+      - ./ph2_acf_persisted/Results:/opt/Ph2_ACF/Results
+      - ./ph2_acf_persisted/MonitorResults:/opt/Ph2_ACF/MonitorResults
+      - ./ph2_acf_persisted/logs:/opt/Ph2_ACF/logs
+      - ./ph2_acf_persisted/RunNumbers.dat:/opt/Ph2_ACF/RunNumbers.dat
+    environment:
+      # The whole point of the split. daq_lyon.py reads both of these; the
+      # defaults in that script still resolve to the colocated "mosquitto",
+      # so the single-host compose keeps working unchanged.
+      - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - PYTHONUNBUFFERED=1
+    # No depends_on: the broker is on another host, so compose cannot order
+    # them. daq_lyon.py retries the connect 30 x 5 s instead, which is why that
+    # retry loop had to be added as part of this split.
+    healthcheck:
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # Long startup (controlhub + runCalibration). 180 s also comfortably
+      # exceeds the 150 s worst case of the MQTT connect retry loop, so a slow
+      # or restarting broker does not additionally mark this unhealthy.
+      start_period: 180s
+      test: ["CMD", "pgrep", "-f", "daq_lyon.py"]

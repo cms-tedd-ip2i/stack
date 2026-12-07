@@ -10,6 +10,7 @@ import traceback
 import threading
 import re
 import shlex
+import os
 from os.path import exists, join, basename
 import paho.mqtt.client as mqtt
 import logging
@@ -31,18 +32,45 @@ class Ph2ACFController:
         "2SfullTest",
     }
 
-    def __init__(self, args, mqtt_host):
+    def __init__(self, args, mqtt_host, mqtt_port=1883,
+                 connect_retries=30, retry_delay=5):
         self.args = args
         self.mqtt_host = mqtt_host
+        self.mqtt_port = mqtt_port
         self.mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         self.mqtt_client.on_connect = self.on_connect
         self.mqtt_client.on_message = self.on_message
-        logger.info("Connecting to MQTT broker...")
-        self.mqtt_client.connect(self.mqtt_host, 1883, 60)
-        logger.info("Connected to MQTT broker.")
+        self._connect_with_retry(connect_retries, retry_delay)
         self.mqtt_client.loop_start()
         self._jobs = {}
         self._jobs_lock = threading.Lock()
+
+    def _connect_with_retry(self, retries, delay):
+        """Connect to the broker, retrying before giving up.
+
+        When the broker ran in the same compose project, `depends_on:
+        condition: service_healthy` guaranteed it was already up. With the
+        broker on another host that guarantee is gone: a reboot of the services
+        host, a restart of mosquitto or a brief network blip would otherwise
+        kill this container on startup. Retrying makes the DAQ wait instead of
+        crash-looping, and 30 x 5 s sits inside the 180 s healthcheck
+        start_period so a slow broker does not also mark the service unhealthy.
+        """
+        for attempt in range(1, retries + 1):
+            try:
+                logger.info(
+                    "Connecting to MQTT broker %s:%d (attempt %d/%d)...",
+                    self.mqtt_host, self.mqtt_port, attempt, retries,
+                )
+                self.mqtt_client.connect(self.mqtt_host, self.mqtt_port, 60)
+                logger.info("Connected to MQTT broker.")
+                return
+            except OSError as exc:
+                # socket.gaierror and ConnectionRefusedError are both OSError.
+                if attempt == retries:
+                    raise
+                logger.warning("MQTT connect failed (%s); retrying in %ds", exc, delay)
+                time.sleep(delay)
 
     def _publish_event(self, fc7_id, event, **fields):
         """Publish a structured event for the Node-RED live terminal."""
@@ -370,9 +398,13 @@ def main():
         parser = argparse.ArgumentParser(description="Ph2_ACF Controller")
         args, unknown = parser.parse_known_args()
 
-        mqtt_host = "mosquitto"
+        # Broker location is environment-driven so Ph2_ACF can run on a
+        # different host from the rest of the stack (see doc/split_stack.md).
+        # These defaults reproduce the single-host compose behaviour exactly.
+        mqtt_host = os.environ.get("MQTT_BROKER", "mosquitto")
+        mqtt_port = int(os.environ.get("MQTT_PORT", "1883"))
 
-        ph2_acf_controller = Ph2ACFController(args, mqtt_host)
+        ph2_acf_controller = Ph2ACFController(args, mqtt_host, mqtt_port)
         ph2_acf_controller.run()
     except Exception as e:
         logger.error(f"Error in main: {e}")

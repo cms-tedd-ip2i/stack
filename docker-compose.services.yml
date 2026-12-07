@@ -1,0 +1,226 @@
+# Tracker_DCS stack - SERVICES host (lyoilcdaq02)
+#
+# Split-stack layout: everything EXCEPT Ph2_ACF runs here. Ph2_ACF stays on
+# lyocmsmu03, which has the direct ethernet path to the MicroTCA crate, and
+# connects back to this host's broker. See doc/split_stack.md.
+#
+#   docker compose -f docker-compose.services.yml up -d                 core only
+#   docker compose -f docker-compose.services.yml --profile hw  up -d    + CAEN HV
+#   docker compose -f docker-compose.services.yml --profile sim up -d    + simulators
+#
+# Differences from the single-host docker-compose.yml:
+#   * no ph2_acf service at all (it lives in docker-compose.ph2acf.yml on mu03)
+#   * the `hw` profile now contains caen_hvps ONLY, so HV can start without
+#     dragging in a Ph2_ACF that is not on this machine
+#   * mosquitto publishes 1883:1883, not 1884:1883, because the remote Ph2_ACF
+#     connects to the default MQTT port
+#
+# BEFORE THE FIRST `up`: my.env and the .env symlink are both gitignored, so a
+# fresh clone has neither. Without them ${TRACKER_DCS_INFLUXDB_TOKEN} expands to
+# the empty string and InfluxDB initialises with an EMPTY admin token, after
+# which telegraf gets 401 on every write and the only fix is wiping the volume.
+#   printf 'TRACKER_DCS_INFLUXDB_TOKEN=%s\n' "$(openssl rand -base64 64 | tr -d '\n')" > my.env
+#   ln -s my.env .env
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-healthcheck-timing: &hc-timing
+  interval: 30s
+  timeout: 5s
+  retries: 5
+  start_period: 30s
+
+services:
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    restart: always
+    logging: *default-logging
+    ports:
+      # 1883 on the host, not 1884: the remote Ph2_ACF on lyocmsmu03 connects
+      # here. Restrict who may reach it with firewalld - see doc/split_stack.md.
+      - "1883:1883"
+    expose:
+      - "1883"
+    volumes:
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+      - ./mosquitto/config:/mosquitto/config
+    healthcheck:
+      # $$ escapes compose interpolation so the broker receives a literal $SYS
+      <<: *hc-timing
+      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-p", "1883", "-t", "$$SYS/broker/version", "-C", "1", "-W", "3"]
+
+  influxdb:
+    image: influxdb:2.10.1
+    restart: always
+    logging: *default-logging
+    ports:
+      - "8087:8086"
+    expose:
+      - "8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=dbuser
+      - DOCKER_INFLUXDB_INIT_PASSWORD=password
+      - DOCKER_INFLUXDB_INIT_ORG=cms-tedd
+      - DOCKER_INFLUXDB_INIT_BUCKET=my-bucket
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${TRACKER_DCS_INFLUXDB_TOKEN}
+    volumes:
+      # Named volume on LOCAL disk. Do not move this to the network mount:
+      # InfluxDB's bolt + TSM files are not safe over NFS.
+      - influxdb2:/var/lib/influxdb2
+      - ./influxdb/config:/etc/influxdb2
+    healthcheck:
+      <<: *hc-timing
+      test: ["CMD", "influx", "ping"]
+      start_period: 60s
+
+  telegraf:
+    image: telegraf:1.40.4
+    restart: always
+    logging: *default-logging
+    volumes:
+      - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    env_file:
+      - my.env
+    healthcheck:
+      <<: *hc-timing
+      test: ["CMD", "pgrep", "-x", "telegraf"]
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: always
+    logging: *default-logging
+    ports:
+      - "3001:3000"
+    depends_on:
+      influxdb:
+        condition: service_healthy
+    env_file:
+      - my.env
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=daqtedd
+    volumes:
+      # grafana.db is sqlite - same NFS caveat as InfluxDB. Keep it local.
+      - grafana:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    healthcheck:
+      <<: *hc-timing
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+
+  nodered:
+    build: ./node-red
+    restart: always
+    logging: *default-logging
+    ports:
+      - "1880:1880"
+    volumes:
+      - ./node-red/data:/data
+      - ../config_files:/usr/src/node-red/files
+      # Kept for parity with the single-host file. The deployed flow does not
+      # reference this path (0 of 3198 nodes), and the XML/firmware files it
+      # would hold are only ever read by Ph2_ACF on mu03. Harmless, but do not
+      # assume it is the source of truth for what the DAQ can load.
+      - ./shared_ph2acf_files:/shared_ph2acf_files
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    # healthcheck intentionally omitted: the node-red image ships its own
+    # (CMD-SHELL node /healthcheck.js) and it already reports healthy.
+
+  web_server:
+    build: ../tracker_dcs_web
+    image: tracker_dcs_web:local
+    restart: always
+    logging: *default-logging
+    stdin_open: true
+    tty: true
+    environment:
+      - MQTT_HOST=mosquitto
+      - MQTT_PORT=1883
+    ports:
+      - "5000:8000"
+    command: ["uvicorn", "tracker_dcs_web.web_server.app:app", "--host", "0.0.0.0"]
+    volumes:
+      - ./web_server_files:/home/service-user/service/files
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      # This image carries no curl/wget/nc - python3 is the only option.
+      <<: *hc-timing
+      test: ["CMD", "python3", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/',timeout=3)"]
+
+  # ----------------------------- hw profile -----------------------------
+  # caen_hvps only. The SY4527 at 10.2.2.20 answers from this host in ~0.49 ms.
+
+  caen_hvps:
+    profiles: ["hw"]
+    build: ../caen_hvps
+    image: caen_hvps:local
+    platform: linux/amd64
+    restart: always
+    logging: *default-logging
+    stdin_open: true
+    volumes:
+      - ../caen_hvps/py-caen-libs/config.json:/usr/app/py-caen-libs/config.json
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    # Broker passed as argv; still "mosquitto" because it is colocated here.
+    command: ["python3", "control_ps.py", "SY4527", "mosquitto"]
+    # No healthcheck: this image has neither pgrep nor ps. The service currently
+    # fails with CAENHV_DeinitSystem -> TIMEERR against 10.2.2.20, which pings
+    # fine from both hosts, so the fault is at the CAEN protocol level and not
+    # routing. Settle that before relying on HV control from this host.
+
+  # ----------------------------- sim profile ----------------------------
+  # ph2_acf_dummy matters more in the split layout than it did before: it lets
+  # this host be tested end to end with no dependency on mu03 being reachable.
+
+  caen_dummy:
+    profiles: ["sim"]
+    build: ./dummy
+    command: python caen_sim.py
+    restart: always
+    logging: *default-logging
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+  ph2_acf_dummy:
+    profiles: ["sim"]
+    build: ./dummy
+    command: python ph2_acf_sim.py
+    restart: always
+    logging: *default-logging
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+  dummy_labview:
+    profiles: ["sim"]
+    image: tracker_dcs_web:local
+    command: ["dummy_labview", "http://web_server:8000", "dummy_labview/mapping.txt", "dummy_labview/header.txt", "dummy_labview/measures.txt", "-t", "2"]
+    restart: always
+    logging: *default-logging
+    depends_on:
+      web_server:
+        condition: service_healthy
+
+volumes:
+  mosquitto_data:
+  mosquitto_log:
+  influxdb2:
+  grafana:
