@@ -33,17 +33,36 @@ and therefore so do the `stack_influxdb2` and `stack_grafana` volume names.
 Run these before cloning anything — each one has bitten this project before:
 
     docker compose version                 # must be Compose v2
+    id -u                                  # see "Host uid" below - must be 1000
     getenforce                             # see note below
-    df -h ~                                # InfluxDB grows ~630 MB/day
+    df -h ~ /var                           # InfluxDB grows ~630 MB/day
     for p in 1883 1880 3001 5000 8087; do ss -ltn "sport = :$p"; done
 
-**SELinux.** If `getenforce` returns `Enforcing`, check that bind mounts work
-before assuming they do. The current compose files carry no `:z`/`:Z` labels and
-work on mu03, but this project has already lost a day to SELinux silently
-blocking a bind-mounted file on `lyocms36` (`/localhome` got `default_t` instead
-of `ssh_home_t`, and sshd could not read a correctly installed key). A bind
-mount that is present but unreadable inside the container looks exactly like an
-empty directory.
+**Host uid.** The `nodered` service bind-mounts `./node-red/data` into a
+container that runs as **uid 1000**, so the stack silently assumes the host
+account is uid 1000 too. That is true of `daqtedd` on mu03 and false of
+`acqilc` on lyoilcdaq02 (uid 2283), where Node-RED crash-looped on
+`EACCES: permission denied, mkdir '/data/node_modules'`. `chown` needs root; an
+ACL does not, and the directory's owner can set one:
+
+    setfacl -R    -m u:1000:rwX node-red/data shared_ph2acf_files ../config_files
+    setfacl -R -d -m u:1000:rwX node-red/data shared_ph2acf_files ../config_files
+
+The `-d` pass sets the default ACL so files Node-RED creates later inherit it.
+Check with `getfacl -p node-red/data`. Do this **before** the first `up`, or
+Node-RED will restart-loop with an exit code of 0, which `docker compose ps`
+reports as `Restarting (0)` rather than as an error.
+
+**SELinux.** Verified on both hosts, and the answer is reassuring: `getenforce`
+returns `Enforcing`, but Docker's SELinux labelling is **not** enabled on either
+(`docker info --format '{{json .SecurityOptions}}'` lists only seccomp and
+cgroupns, and there is no `/etc/docker/daemon.json`). That is why the bind mounts
+work with ordinary `user_home_t` contexts and why the compose files need no
+`:z`/`:Z`. Re-check it on any new host rather than assuming, because this project
+has already lost a day to SELinux silently blocking a bind-mounted file on
+`lyocms36` (`/localhome` got `default_t` instead of `ssh_home_t`, and sshd could
+not read a correctly installed key). A bind mount that is present but unreadable
+inside the container looks exactly like an empty directory.
 
 ## 3. Secrets — set once, never again
 
@@ -106,13 +125,30 @@ Firewall — 1883 restricted to mu03 only, web UIs open to the lab:
     sudo firewall-cmd --permanent --zone=public --add-port=3001/tcp
     sudo firewall-cmd --reload
 
+This is hardening, not a prerequisite. `firewalld` is active on lyoilcdaq02 with
+`eth0` in the `public` zone, and port 1883 is already reachable from mu03 as
+shipped — verified by publishing to it from a container on mu03 and reading the
+points back out of InfluxDB here. So the seam works before you touch firewalld;
+the zone above narrows who else can reach the broker while it is anonymous.
+
+**What a bring-up of the monitoring chain alone looks like**, which is worth
+doing first on a host with little disk, since it needs ~4.5 GB of images against
+the ~10 GB the full set wants:
+
+    docker compose -f docker-compose.services.yml up -d mosquitto influxdb telegraf grafana nodered
+
+All five reach `healthy`; Grafana provisions its InfluxDB datasource at
+`http://influxdb:8086` and Node-RED loads all 3198 nodes of the flow and
+connects to the broker. `web_server` and `caen_hvps` are the two that still need
+their sibling repos cloned and, for `caen_hvps`, the CAEN library.
+
 ## 5. The only things copied from another machine
 
 | What | From | How |
 |---|---|---|
 | InfluxDB measurements | lyovis12 / mu03 | `influx restore --bucket my-bucket` |
 | `grafana.db` | mu03 | file copy into the `grafana` volume |
-| `node-red/data/flows.json` | mu03 | see below — commit it instead |
+| `config_files/` | mu03 | see below — commit it instead |
 | CAEN HV Wrapper library | mu03 | approved exception, see below |
 
 **The CAEN HV Wrapper library is an approved exception.** CAEN does not licence
@@ -127,11 +163,20 @@ in 3.2 — after which telegraf 401s using the token still in `my.env`. Restorin
 only the bucket avoids this. *Untested:* try it against a throwaway instance
 before trusting it with the real data.
 
-**The Node-RED flow should stop being a copied artifact.** It is 3198 nodes, it
-is not in git, and nobody is rebuilding it by hand — so today it exists only as
-a file copied between machines. Committing it to the `stack` repo removes it
-from this table permanently and makes it satisfy the from-GitHub-only rule
-rather than being an exception to it.
+**The Node-RED flow is no longer copied.** `node-red/data/flows.json` is tracked
+on `CAEN_PS_Integration` (added by `cabf493`, 3198 nodes, 1.95 MB), so it arrives
+with the clone. It is absent from `main`, which is where the belief that it was
+untracked came from.
+
+**`config_files/` is the last thing that cannot come from GitHub.** Seven files —
+`dcs.yaml`, `dcs_sector2.yaml`, `dcs_sector5.yaml`, `dcs_test.yaml`,
+`group_1.json`, `group_2.json`, `CAEN_image.jpg` — mounted into Node-RED at
+`/usr/src/node-red/files`. It is not a git repo on mu03 and is not under version
+control anywhere, so it has to be copied, which makes it the one standing
+exception to the from-GitHub-only rule. It is ~2.8 MB of hand-edited operator
+configuration with no secrets in it; committing it to the `stack` repo would
+close the gap for good. Worth deciding deliberately rather than copying it
+again at each install.
 
 Grafana dashboards need no copying: `grafana/dashboards/*.json` and
 `grafana/provisioning/` are both in the repo. Note the known defect — four of
@@ -157,19 +202,32 @@ Then the backup, once:
 mount and the mount is not ready when Docker starts, the stack comes up at boot
 with an empty token — the 3.2 failure, but at 3 a.m. and unattended.
 
-## 7. Open items to verify on mu03
+## 7. Open items
 
-1. **What is actually in `config_files`, and is it a git repo?** It is mounted
-   into Node-RED at `/usr/src/node-red/files` and holds 10 entries; the names
-   have not been inspected. Section 1 assumes it is on GitHub. If it turns out
-   to be generated or machine-specific, it may belong in the section 5 table
-   instead.
-2. ~~How does `caen_hvps` obtain the CAEN HV Wrapper library?~~ **Resolved:**
-   it is copied, as an approved exception — see section 5.
-3. **Is `CAEN_PS_Integration` pushed?** The split-stack files are uncommitted on
-   mu03 as of this writing, so they are not yet obtainable from GitHub at all.
-4. **Exact `.gitignore` contents**, to confirm the secret list in section 3 is
-   complete and that nothing else needed is excluded.
-5. **Is `node-red/data/flows.json` tracked?** Section 5 assumes not.
+All five of the original items are resolved:
 
-Item 3 blocks the whole procedure. Item 1 affects Node-RED only.
+1. ~~What is in `config_files`, and is it a git repo?~~ **Not a repo**, not under
+   version control anywhere; seven files, listed in section 5.
+2. ~~How does `caen_hvps` obtain the CAEN HV Wrapper library?~~ Copied, as an
+   approved exception — section 5.
+3. ~~Is `CAEN_PS_Integration` pushed?~~ **Yes.** The split-stack files are on
+   GitHub and this procedure clones them.
+4. ~~Exact `.gitignore` contents.~~ Confirmed: `*.env` covers `my.env` and the
+   `.env` symlink, and nothing else the install needs is excluded.
+5. ~~Is `node-red/data/flows.json` tracked?~~ **Yes**, on this branch — section 5.
+
+What remains is not verification but decisions and capacity:
+
+* **Disk.** lyoilcdaq02 has ~31 GB in total with the volume group fully
+  allocated, `/` at 95% and 11 GB on `/var`. The monitoring chain fits; the full
+  set plus a restored bucket does not, and lyovis12's archive is far beyond it.
+  This needs a disk added, or the data on a network mount.
+* **Grafana duplicate UIDs.** Four of the eight dashboard JSONs share
+  `uid: LouhvboVk`, so the provider logs `has no database write permissions
+  because of duplicates` and only five of the eight dashboards register. This
+  reproduces on every host because the files carry the fault. Needs a decision
+  on which file keeps the UID.
+* **`caen_hvps` `TIMEERR`** against the SY4527 at 10.2.2.20, which answers ping
+  in ~0.5 ms from lyoilcdaq02. Unresolved on both hosts, so it is not a
+  consequence of the move.
+* **`config_files`** — commit it or keep copying it (section 5).

@@ -78,7 +78,12 @@ services:
     healthcheck:
       <<: *hc-timing
       test: ["CMD", "influx", "ping"]
-      start_period: 60s
+      # 60 s is not enough for the first run: DOCKER_INFLUXDB_INIT_MODE=setup
+      # builds the bolt + sqlite stores and creates the org, bucket and token
+      # before the HTTP listener answers. On lyoilcdaq02 (2 vCPU) that took
+      # ~170 s, long enough for compose to call influxdb unhealthy and abort
+      # telegraf and grafana with "dependency failed to start".
+      start_period: 240s
 
   telegraf:
     image: telegraf:1.40.4
