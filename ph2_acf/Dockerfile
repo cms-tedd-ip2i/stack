@@ -2,7 +2,6 @@
 FROM almalinux:9
 
 # Set environment variables
-ENV PH2_ACF_VERSION=48e9abf7c
 ENV LD_LIBRARY_PATH=/opt/cactus/lib:$LD_LIBRARY_PATH
 ENV PATH=/opt/cactus/bin:$PATH
 
@@ -69,13 +68,23 @@ RUN dnf install -y git-lfs && \
     git lfs install && \
     rm -rf /var/cache/dnf
 
+# Ph2_ACF version. Declared here rather than at the top of the file so that
+# bumping it does not invalidate the cached protobuf/ROOT/uhal layers above,
+# while still forcing a fresh clone below (so the pinned commit is present).
+ENV PH2_ACF_VERSION=16ce822e
+
 # Clone and install Ph2_ACF
 WORKDIR /opt
 RUN git clone --recurse-submodules https://gitlab.cern.ch/cms_tk_ph2/Ph2_ACF.git
 WORKDIR /opt/Ph2_ACF
 RUN git checkout ${PH2_ACF_VERSION} && git submodule update --init --recursive
-COPY ph2acf_container_edits.patch /tmp/ph2acf_container_edits.patch
-RUN git apply /tmp/ph2acf_container_edits.patch && rm /tmp/ph2acf_container_edits.patch
+# ph2acf_container_edits.patch is intentionally NOT applied for v6-41:
+#   - tools/MonitorOnly.cc was refactored upstream (loadMQTTSettings removed,
+#     MQTT moved into MonitorUtils/OTMonitor.cc), so that hunk has no target;
+#   - its effect (MQTTBrokerHost=mosquitto) already comes from the host-side
+#     settings XML, which v6-41 still reads under the same setting names;
+#   - the settings/ hunks are shadowed at runtime by the ./ph2_acf/settings
+#     bind mount. The patch file is kept in git in case it is needed again.
 WORKDIR /opt/Ph2_ACF
 RUN /bin/bash -c ". ./setup.sh && \
     mkdir -p build && \
