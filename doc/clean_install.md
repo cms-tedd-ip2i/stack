@@ -24,9 +24,19 @@ differently, force the directory name on clone:
 `stack/` itself must be named `stack`: the compose project name derives from it,
 and therefore so do the `stack_influxdb2` and `stack_grafana` volume names.
 
-> **Unverified:** whether `config_files` is its own repo or a loose directory on
-> the lab machines. If it is not on GitHub it has to be put there before this
-> procedure can be followed as written. Check item 1 in section 7.
+The three repos, with the branches that actually carry what is needed:
+
+    git clone -b CAEN_PS_Integration https://github.com/cms-tedd-ip2i/stack.git stack
+    git clone -b dev --recurse-submodules https://github.com/ArnabPurohit/caen_hvps.git caen_hvps
+    git clone https://github.com/cms-tedd-ip2i/tracker_dcs_web.git tracker_dcs_web
+
+**Mind the branches.** `main` is the default branch of all three and is the
+wrong one for two of them: `stack`'s split-stack files are on
+`CAEN_PS_Integration`, and `caen_hvps`'s tracked CAEN library is on `dev`.
+Cloning either default gives a tree that cannot build. `--recurse-submodules`
+matters because `caen_hvps` carries `py-caen-libs` as a submodule.
+
+`config_files` is not a repo anywhere — see section 5.
 
 ## 2. Pre-flight checks
 
@@ -106,10 +116,10 @@ the client side.
 
 ## 4. Bring-up
 
-`--profile hw` builds `caen_hvps`, and that build needs the CAEN HV Wrapper
-library already in place (section 5). So the order is: clone all four
-directories → copy the CAEN library in → *then* bring up with `hw`. Starting
-the core services first and adding `hw` afterwards is perfectly fine.
+`--profile hw` builds `caen_hvps` from the clone, CAEN library included, with
+nothing to copy in first. Clone the three repos on the branches in section 1 and
+bring up. Starting the core services and adding `hw` afterwards is perfectly
+fine.
 
     docker compose -f docker-compose.services.yml --profile hw up -d
 
@@ -149,13 +159,23 @@ their sibling repos cloned and, for `caen_hvps`, the CAEN library.
 | InfluxDB measurements | lyovis12 / mu03 | `influx restore --bucket my-bucket` |
 | `grafana.db` | mu03 | file copy into the `grafana` volume |
 | `config_files/` | mu03 | see below — commit it instead |
-| CAEN HV Wrapper library | mu03 | approved exception, see below |
 
-**The CAEN HV Wrapper library is an approved exception.** CAEN does not licence
-it for redistribution, so it cannot go in a public GitHub repo and must be
-copied. This is a deliberate decision, not a gap in the procedure. Record where
-the copy came from and which version it is, because nothing else in this install
-will tell you later.
+**The CAEN HV Wrapper library is no longer copied — and never needed to be.**
+An earlier version of this page said CAEN does not licence it for
+redistribution. That was wrong. `CAEN_License_Agreement.txt` inside
+`CAENHVWrapper-6.3.tgz` grants a licence to use it "for any purpose, including
+commercial applications and redistribute it freely", provided its origin is not
+misrepresented, the software, its licence and its installer are not altered, the
+notice is not removed, and it is not resold. Shipping the vendor tarball
+unmodified satisfies every one of those, and the notice travels inside the
+archive.
+
+It is also not a new decision: the tarball has been tracked at
+`caen_hvps/caen_hvps/caenlib/CAENHVWrapper-6.3.tgz` since 2023. The actual
+defect was that `caen_hvps/Dockerfile` copied the *other* `./caenlib`, a
+gitignored top-level duplicate, so a clean clone could not build the image and
+somebody had to copy the library in by hand. Fixed in `caen_hvps` `ecb0ff3`,
+which builds from the tracked copy; a clone is now sufficient.
 
 **Restore the bucket, not the instance.** A full `influx restore` rewrites the
 KV store including the old tokens, which would replace the token you generated
