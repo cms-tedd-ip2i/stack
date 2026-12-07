@@ -34,6 +34,15 @@ services:
       # 56 of them totalling 5.9 GB had built up on lyovis12.
       core: 0
     volumes:
+      # The controller script, mounted over the copy baked into the image.
+      # ph2-acf-env:local was built in July 2026 and so predates the
+      # MQTT_BROKER/MQTT_PORT support that the split depends on; the image is
+      # ~8 GB and takes ~20 min to rebuild, and the only difference between
+      # this file and /opt/daq_lyon.py inside the image is that env-var support
+      # plus the connect-retry loop (verified by diff). Mounting it is
+      # therefore exactly equivalent to rebuilding, and keeps the DAQ script
+      # editable without a rebuild. Drop this line once the image is rebuilt.
+      - ./ph2_acf/ph2_acf/daq_lyon.py:/opt/daq_lyon.py:ro
       - ./ph2_acf/settings:/opt/Ph2_ACF/settings/
       # Read by daq_lyon.py as /opt/data/<name>, where <name> arrives over MQTT.
       # MQTT carries filenames only, so these files must exist HERE, on the
