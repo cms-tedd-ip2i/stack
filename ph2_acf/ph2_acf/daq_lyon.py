@@ -11,12 +11,27 @@ import threading
 import re
 import shlex
 import os
+import signal
 from os.path import exists, join, basename
 import paho.mqtt.client as mqtt
 import logging
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Colour sequences are kept in the text sent to Node-RED, so they have to be
+# stripped before output lines are compared against the markers below.
+ANSI_SGR_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+# Last line Ph2_ACF prints when a calibration has shut down cleanly:
+#   07.12.2026 18:45:22: |139674566692096|I| Halted
+# It is printed after "Run <n> stopped", the DQM ROOT file is closed and the
+# interfaces are destroyed - i.e. all output has been written - but the process
+# does not then exit. See _stream_command for what that costs if ignored.
+#
+# "monitoronly" is deliberately NOT special-cased: it is a continuous monitoring
+# mode that is meant to keep running, and it only prints this on shutdown too.
+CALIBRATION_DONE_MARKERS = ("Halted",)
 
 
 class Ph2ACFController:
@@ -118,8 +133,59 @@ class Ph2ACFController:
         setup = "/opt/Ph2_ACF/setup.sh"
         return f"source {shlex.quote(setup)} >/dev/null 2>&1 && {command}"
 
-    def _stream_command(self, fc7_id, command, title):
-        """Stream merged stdout/stderr one line at a time over MQTT."""
+    @staticmethod
+    def _is_completion_line(line, markers):
+        """True when this output line means the command has finished its work."""
+        # Markers are compared against the text only: the line still carries the
+        # ANSI SGR sequences that the Node-RED terminal renders as colour.
+        text = ANSI_SGR_RE.sub("", line).strip()
+        return any(text.endswith(marker) for marker in markers)
+
+    @staticmethod
+    def _terminate_process(process, grace=15):
+        """Stop a finished-but-unexiting command, and everything it spawned.
+
+        The whole process GROUP is signalled, not just `process`. The command
+        runs as `bash -c "source setup.sh && runCalibration ..."`, so bash is
+        the direct child and runCalibration is its child; killing bash alone
+        would orphan runCalibration, which keeps the FC7 held and leaves the
+        next run failing for a reason that is no longer visible anywhere.
+        """
+        if process.poll() is not None:
+            return
+        try:
+            pgid = os.getpgid(process.pid)
+        except ProcessLookupError:
+            return
+
+        try:
+            os.killpg(pgid, signal.SIGTERM)
+            process.wait(timeout=grace)
+            return
+        except subprocess.TimeoutExpired:
+            logger.warning("pid %s ignored SIGTERM after %ss; sending SIGKILL", process.pid, grace)
+        except ProcessLookupError:
+            return
+
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+            process.wait(timeout=5)
+        except Exception:
+            logger.exception("could not kill process group %s", pgid)
+
+    def _stream_command(self, fc7_id, command, title, completion_markers=()):
+        """Stream merged stdout/stderr one line at a time over MQTT.
+
+        `completion_markers` are output lines that mean the command has done its
+        work even though the process is still alive. Ph2_ACF's runCalibration
+        does exactly that: it prints its shutdown banner ending in "Halted" and
+        then never exits, so stdout stays open, the readline loop below never
+        reaches EOF, and the job thread never finishes. The FC7 then stays
+        registered in self._jobs for ever and every later command is refused
+        with "Another command is already running on <fc7>", which is only
+        recoverable by restarting the container. On seeing a marker we stop
+        reading and shut the process group down ourselves.
+        """
         wrapped_command = self._with_ph2_environment(command)
         self._publish_event(fc7_id, "start", title=title, command=command)
         logger.info("Running command: %s", wrapped_command)
@@ -133,14 +199,35 @@ class Ph2ACFController:
                 text=True,
                 bufsize=1,
                 executable="/bin/bash",
+                # Own session/process group, so _terminate_process can signal
+                # the command and its children together.
+                start_new_session=True,
             )
 
             assert process.stdout is not None
+            finished_early = False
             for line in iter(process.stdout.readline, ""):
                 # Preserve ANSI SGR colour sequences. JSON/MQTT transports ESC safely,
                 # and the Node-RED terminal converts those sequences to HTML spans.
                 output_line = line.rstrip("\n").rstrip("\r")
                 self._publish_event(fc7_id, "line", line=output_line)
+                if completion_markers and self._is_completion_line(output_line, completion_markers):
+                    finished_early = True
+                    break
+
+            if finished_early:
+                logger.info("completion marker seen; stopping %s", command)
+                self._publish_event(
+                    fc7_id,
+                    "line",
+                    line="Test finished - releasing the board so the next command can run.",
+                )
+                self._terminate_process(process)
+                process.stdout.close()
+                self._publish_event(
+                    fc7_id, "end", return_code=0, line="Command completed successfully."
+                )
+                return 0
 
             process.stdout.close()
             return_code = process.wait()
@@ -374,6 +461,7 @@ class Ph2ACFController:
             fc7_id,
             command,
             f"{calibration} test",
+            completion_markers=CALIBRATION_DONE_MARKERS,
         )
 
     def calib_fpgaid(self, fc7_id, xml_file):
