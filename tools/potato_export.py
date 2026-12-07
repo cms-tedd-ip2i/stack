@@ -247,6 +247,93 @@ def query_series(args, token, measurement, field_map, extra_filter=""):
     return out, seen
 
 
+def query_iv_points(args, token, hv_slot, hv_chan, env):
+    """Reconstruct the IV curve from what the CAEN status loop already recorded.
+
+    control_ps.py publishes every channel's VMon/IMon/V0Set to /SY4527/status
+    once a second, and telegraf writes all of it to InfluxDB.  An IV scan
+    therefore needs no data writer of its own: the samples are already there,
+    and the only thing to recover is which sample belongs to which rung of the
+    ladder.
+
+    `vset` (V0Set) is the giveaway -- it changes exactly once per rung and is
+    constant while the channel settles.  So group consecutive samples by vset
+    and keep the LAST one of each group, which is the most settled reading.
+    That mirrors GIPHT, which reads the supply only after its settling time.
+
+    Units: GIPHT's CAEN branch multiplies IMon by 1e3 to fill the IV file, i.e.
+    the SY4527 reports microampere and POTATO's IV files are in NANOampere
+    (POTATOGiphtFormatter then applies *1e-3 to plot microampere).  Note this
+    is a different unit from Monitor*.yml, whose HV currents are in ampere.
+    """
+    field_map = {"Voltages": "vreq", "Currents": "ireq", "Setpoints": "vset"}
+    series, _ = query_series(
+        args, token, "SY4527", field_map,
+        '  |> filter(fn: (r) => r.slot == %s and r.number == %s)\n'
+        % (flux_str(hv_slot), flux_str(hv_chan)))
+
+    rungs = group_rungs(series["Setpoints"])
+    env_index = build_env_index(env)
+    points = []
+    for i in rungs:
+        point = {
+            "Timestamp": series["Timestamps"][i],
+            "Voltage": float(series["Voltages"][i]),
+            # microampere -> nanoampere, the unit POTATO's IV files use
+            "Current": float(series["Currents"][i]) * 1e3,
+        }
+        nearest = nearest_env(env_index, point["Timestamp"])
+        if nearest:
+            point["Temperature"] = nearest["Temperatures"]
+            point["Relative Humidity"] = nearest["Humidities"]
+        points.append(point)
+    return points, len(rungs)
+
+
+def group_rungs(setpoints):
+    """Index of the LAST sample of each run of equal consecutive setpoints.
+
+    One rung of the ladder = one V0Set value held while the channel settles;
+    its last sample is the most settled reading.  A setpoint the ladder visits
+    twice non-consecutively yields two rungs, which is correct -- a ramp back
+    down is a separate measurement, not the same point.
+    """
+    rungs = []
+    previous = object()
+    for i, setpoint in enumerate(setpoints):
+        if setpoint == previous:
+            rungs[-1] = i
+        else:
+            rungs.append(i)
+            previous = setpoint
+    return rungs
+
+
+def build_env_index(env):
+    """[(datetime, {field: value}), ...] sorted, for nearest-in-time lookup."""
+    index = []
+    for i, stamp in enumerate(env.get("Timestamps", [])):
+        try:
+            when = dt.datetime.strptime(stamp, TIME_FORMAT)
+        except ValueError:
+            continue
+        index.append((when, {k: env[k][i] for k in ("Temperatures", "Humidities")
+                             if k in env and i < len(env[k])}))
+    index.sort(key=lambda row: row[0])
+    return index
+
+
+def nearest_env(index, stamp):
+    if not index:
+        return None
+    try:
+        when = dt.datetime.strptime(stamp, TIME_FORMAT)
+    except ValueError:
+        return None
+    best = min(index, key=lambda row: abs((row[0] - when).total_seconds()))
+    return best[1]
+
+
 def parse_rfc3339(value):
     """Parse InfluxDB's RFC3339 timestamps (nanosecond precision, UTC)."""
     cleaned = re.sub(r"\.(\d{6})\d*", r".\1", value.rstrip("Z"))
@@ -385,6 +472,27 @@ def write_via_container(container, container_path, text):
         raise SystemExit("writing through %s failed: %s" % (container, proc.stderr.strip()))
 
 
+def emit(args, run_dir, run_name, path, document):
+    """Write a sidecar, falling back to the container when the run directory is
+    root-owned (Ph2_ACF creates it from inside the container)."""
+    text = yaml.safe_dump(document, default_flow_style=False, allow_unicode=True)
+    try:
+        with open(path, "w") as fh:
+            fh.write(text)
+        log("wrote %s" % path)
+        return
+    except PermissionError:
+        pass
+    if os.path.dirname(os.path.abspath(path)) != os.path.abspath(run_dir):
+        raise SystemExit(
+            "cannot write %s and it is not inside --run-dir, so it cannot be "
+            "written through the container either" % path)
+    container_path = "%s/%s/%s" % (args.container_results.rstrip("/"),
+                                   run_name, os.path.basename(path))
+    write_via_container(args.container, container_path, text)
+    log("wrote %s (via %s, the run directory is root-owned)" % (path, args.container))
+
+
 def read_token(args):
     token = os.environ.get("TRACKER_DCS_INFLUXDB_TOKEN")
     if token:
@@ -446,6 +554,12 @@ def parse_args(argv):
                    help="SY4527 HV current -> ampere (uA in the Low imRange)")
     g.add_argument("--lv-current-scale", type=float, default=1.0)
     g.add_argument("--every", help="downsample with aggregateWindow, e.g. 5s")
+
+    g = p.add_argument_group("IV curve (written as IV_<module>_<run>.yml)")
+    g.add_argument("--iv-start", help="IV scan start, UTC 'YYYY-MM-DD HH:MM:SS'")
+    g.add_argument("--iv-stop", help="IV scan stop, UTC 'YYYY-MM-DD HH:MM:SS'")
+    g.add_argument("--iv-pad-seconds", type=float, default=30.0,
+                   help="widen the IV window either side")
 
     p.add_argument("--output", help="default: <run-dir>/Monitor_<module-id>_<run>.yml")
     p.add_argument("--dry-run", action="store_true", help="print a summary, write nothing")
@@ -536,6 +650,31 @@ def main(argv=None):
             "Stop": stop.strftime(TIME_FORMAT),
         })
 
+    # ---- IV curve ----------------------------------------------------------
+    # Separate window: the IV runs *before* the calibration, so it sits outside
+    # the Results.root window entirely.
+    iv_points = []
+    if bool(args.iv_start) != bool(args.iv_stop):
+        raise SystemExit("--iv-start and --iv-stop must be given together")
+    if args.iv_start:
+        iv_pad = dt.timedelta(seconds=args.iv_pad_seconds)
+        calib_window = (args.window_start, args.window_stop)
+        args.window_start = dt.datetime.strptime(args.iv_start, TIME_FORMAT) - iv_pad
+        args.window_stop = dt.datetime.strptime(args.iv_stop, TIME_FORMAT) + iv_pad
+        iv_env, n_iv_env = query_series(args, token, "labview", env_fields)
+        iv_points, n_rungs = query_iv_points(args, token, hv_slot, hv_chan, iv_env)
+        args.window_start, args.window_stop = calib_window
+        log("  IV: %d ladder rungs from %s to %s UTC (%d environment samples)"
+            % (n_rungs, args.iv_start, args.iv_stop, n_iv_env))
+        if n_rungs and len(iv_points) < 5:
+            log("  WARNING: only %d distinct HV setpoints in the IV window -- "
+                "either the scan did not run or it was aborted early" % len(iv_points))
+        if iv_points:
+            volts = [p["Voltage"] for p in iv_points]
+            amps = [p["Current"] for p in iv_points]
+            log("  IV: V %.1f -> %.1f V, I %.3g -> %.3g nA"
+                % (volts[0], volts[-1], amps[0], amps[-1]))
+
     out_path = args.output or os.path.join(
         run_dir, "Monitor_%s_%s.yml" % (args.module_id, run_number))
 
@@ -545,26 +684,31 @@ def main(argv=None):
         log("  Data.LV          %d rows" % len(lv["Timestamps"]))
         log("  Data.Environment %d rows" % len(env["Timestamps"]))
         log("  Summary          %d keys" % len(document["Summary"]))
+        if args.iv_start:
+            log("  IV               %d points -> IV_%s_%s.yml"
+                % (len(iv_points), args.module_id, run_number))
         return 0
 
-    text = yaml.safe_dump(document, default_flow_style=False, allow_unicode=True)
-    try:
-        with open(out_path, "w") as fh:
-            fh.write(text)
-        log("\nwrote %s" % out_path)
-    except PermissionError:
-        # Results/Run_<N>/ belongs to root because Ph2_ACF created it from
-        # inside the container; let the container write the file instead.
-        if os.path.dirname(os.path.abspath(out_path)) != os.path.abspath(run_dir):
-            raise SystemExit(
-                "cannot write %s and it is not inside --run-dir, so it cannot be "
-                "written through the container either" % out_path)
-        container_path = "%s/%s/%s" % (args.container_results.rstrip("/"),
-                                       run_name, os.path.basename(out_path))
-        log("  %s is root-owned (created by Ph2_ACF in the container);"
-            " writing through %s" % (run_dir, args.container))
-        write_via_container(args.container, container_path, text)
-        log("\nwrote %s (via the container)" % out_path)
+    if iv_points:
+        # The IV-related half of GIPHT's Summary, now that we have the scan.
+        first, last = iv_points[0], iv_points[-1]
+        document["Summary"]["HV Current at start of IV (A)"] = "%.6g" % (first["Current"] * 1e-9)
+        document["Summary"]["HV Current at stop of IV (A)"] = "%.6g" % (last["Current"] * 1e-9)
+        for key, label in (("Temperature", "T at %s of IV (T)"),
+                           ("Relative Humidity", "RH at %s of IV (%%)")):
+            if key in first:
+                document["Summary"][label % "start"] = first[key]
+                document["Summary"][label % "end"] = last[key]
+
+    emit(args, run_dir, run_name, out_path, document)
+
+    if iv_points:
+        iv_path = os.path.join(run_dir, "IV_%s_%s.yml" % (args.module_id, run_number))
+        # Note the shape difference from Monitor*.yml: POTATO reads IV with
+        # pd.DataFrame(data['Data']), so Data is a LIST OF DICTS here, whereas
+        # Monitor's Data.<section> is a dict of lists.
+        emit(args, run_dir, run_name, iv_path,
+             {"Data": iv_points, "Info": {"ID": args.module_id}, "Summary": {}})
 
     # The POTATO filename GIPHT would produce, for reference.
     if meta:
