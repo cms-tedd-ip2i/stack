@@ -12,3 +12,7 @@ drawSvg>=1.9,<2
 pandas>=2.0
 PyYAML>=6.0
 bidict>=0.22
+
+# Only for mqtt_listener.py, the Node-RED front end. Pinned to the 2.x line
+# because the listener uses CallbackAPIVersion.VERSION2, as daq_lyon.py does.
+paho-mqtt>=2.0,<3

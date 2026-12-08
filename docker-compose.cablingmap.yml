@@ -48,3 +48,56 @@ services:
       - PYTHONDONTWRITEBYTECODE=1
     # Shown when run with no arguments.
     command: ["--help"]
+
+  # MQTT front end, so the Node-RED dashboard can generate a sector's configs
+  # with one button instead of someone running docker compose by hand.
+  #
+  # This one IS a long-running service - it has to be, to listen - but it only
+  # ever runs the generator on demand, and the generator still writes nothing
+  # outside config_staging/. It is a sibling of the ph2_acf DAQ listener, which
+  # works the same way, and it is in its own profile so it is started
+  # deliberately:
+  #
+  #   docker compose -f docker-compose.cablingmap.yml --profile listener up -d
+  #
+  # `restart: unless-stopped` rather than `always`, so that stopping it by hand
+  # keeps it stopped across a docker daemon restart.
+  cablingmap_listener:
+    profiles: ["listener"]
+    build: ./cablingmap
+    image: cablingmap-gen:local
+    restart: unless-stopped
+    user: "1000:1000"
+    working_dir: /work
+    entrypoint: ["python", "/opt/cablingmap-gen/mqtt_listener.py"]
+    volumes:
+      - ./cablingmap:/opt/cablingmap-gen:ro
+      - ${CABLINGMAP_SRC:-/home/daqtedd/cablingmap_src/cablingmap-master}:/opt/cablingmap:ro
+      - ./config_staging:/work/staging
+    environment:
+      # The broker lives on the services host, as it does for ph2_acf.
+      - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - CABLINGMAP_SRC=/opt/cablingmap
+      - CABLINGMAP_STAGING=/work/staging
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      # NOT `pgrep -f`, the idiom the ph2_acf service uses: this image is
+      # python:3.11-slim, which ships no procps, so pgrep does not exist and
+      # the check would fail permanently while the listener ran fine.
+      # The listener touches a heartbeat file every 30 s but only while the
+      # broker connection is up, so a stale file means "not listening" rather
+      # than merely "process gone".
+      test: ["CMD", "python", "-c",
+             "import os,sys,time; p='/tmp/cablingmap_listener.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 90 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # Covers the 150 s worst case of the MQTT connect retry loop.
+      start_period: 180s

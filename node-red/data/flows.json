@@ -74122,5 +74122,561 @@
                 "a607dd6f218cf1fb"
             ]
         ]
+    },
+    {
+        "id": "64e471ea1c1b5857",
+        "type": "tab",
+        "label": "CablingMap Config Generation",
+        "disabled": false,
+        "info": "Generates config_files/dcs.yaml and the per-FC7 Ph2_ACF detector XMLs for one sector, by asking the cablingmap listener on lyocmsmu03 over MQTT.\n\nOutputs are STAGED, never promoted: see doc/cablingmap.md.",
+        "env": []
+    },
+    {
+        "id": "76e10928cab5cec5",
+        "type": "ui_tab",
+        "name": "Config Generation",
+        "icon": "dashboard",
+        "order": 20,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "fb8ab1e0a6ac4596",
+        "type": "ui_group",
+        "name": "Generate Configuration Files",
+        "tab": "76e10928cab5cec5",
+        "order": 1,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "bb82de489f48a60d",
+        "type": "ui_group",
+        "name": "Generator Output",
+        "tab": "76e10928cab5cec5",
+        "order": 2,
+        "disp": true,
+        "width": 12,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "180f52b0ce30e75e",
+        "type": "ui_dropdown",
+        "z": "64e471ea1c1b5857",
+        "name": "Double Disc",
+        "label": "Double Disc",
+        "tooltip": "",
+        "place": "Select",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "DD 1  (TEDD_1 layer 1)",
+                "value": "1",
+                "type": "str"
+            },
+            {
+                "label": "DD 2  (TEDD_1 layer 2)",
+                "value": "2",
+                "type": "str"
+            },
+            {
+                "label": "DD 3  (TEDD_2 layer 1)",
+                "value": "3",
+                "type": "str"
+            },
+            {
+                "label": "DD 4  (TEDD_2 layer 2)",
+                "value": "4",
+                "type": "str"
+            },
+            {
+                "label": "DD 5  (TEDD_2 layer 3)",
+                "value": "5",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "double_disc",
+        "topicType": "str",
+        "className": "",
+        "x": 220,
+        "y": 100,
+        "wires": [
+            [
+                "063652536f713419"
+            ]
+        ]
+    },
+    {
+        "id": "063652536f713419",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "store double_disc",
+        "func": "// Remember the operator's choice until the Generate button is pressed.\nflow.set(\"cmgen_double_disc\", msg.payload);\nreturn null;\n",
+        "outputs": 0,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "dd7ae9de7cab14f2",
+        "type": "ui_dropdown",
+        "z": "64e471ea1c1b5857",
+        "name": "Dee type",
+        "label": "Dee type",
+        "tooltip": "",
+        "place": "Select",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Odd  (surfaces 12)",
+                "value": "odd",
+                "type": "str"
+            },
+            {
+                "label": "Even (surfaces 34)",
+                "value": "even",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "dee_type",
+        "topicType": "str",
+        "className": "",
+        "x": 220,
+        "y": 160,
+        "wires": [
+            [
+                "57e3c9b202168b9b"
+            ]
+        ]
+    },
+    {
+        "id": "57e3c9b202168b9b",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "store dee_type",
+        "func": "// Remember the operator's choice until the Generate button is pressed.\nflow.set(\"cmgen_dee_type\", msg.payload);\nreturn null;\n",
+        "outputs": 0,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "e103aa48e8ecc3ec",
+        "type": "ui_dropdown",
+        "z": "64e471ea1c1b5857",
+        "name": "Side",
+        "label": "Side",
+        "tooltip": "",
+        "place": "Select",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Plus  (+)",
+                "value": "plus",
+                "type": "str"
+            },
+            {
+                "label": "Minus (-)",
+                "value": "minus",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "side",
+        "topicType": "str",
+        "className": "",
+        "x": 220,
+        "y": 220,
+        "wires": [
+            [
+                "1d955e1cda5bace8"
+            ]
+        ]
+    },
+    {
+        "id": "1d955e1cda5bace8",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "store side",
+        "func": "// Remember the operator's choice until the Generate button is pressed.\nflow.set(\"cmgen_side\", msg.payload);\nreturn null;\n",
+        "outputs": 0,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "8537fc1b396f56c1",
+        "type": "ui_dropdown",
+        "z": "64e471ea1c1b5857",
+        "name": "Dee Top/Bottom",
+        "label": "Dee Top/Bottom",
+        "tooltip": "",
+        "place": "Select",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "Top",
+                "value": "top",
+                "type": "str"
+            },
+            {
+                "label": "Bottom",
+                "value": "bottom",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "topbottom",
+        "topicType": "str",
+        "className": "",
+        "x": 220,
+        "y": 280,
+        "wires": [
+            [
+                "41d093f977cdb55b"
+            ]
+        ]
+    },
+    {
+        "id": "41d093f977cdb55b",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "store topbottom",
+        "func": "// Remember the operator's choice until the Generate button is pressed.\nflow.set(\"cmgen_topbottom\", msg.payload);\nreturn null;\n",
+        "outputs": 0,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "4caae87f520851aa",
+        "type": "ui_dropdown",
+        "z": "64e471ea1c1b5857",
+        "name": "Sector",
+        "label": "Sector",
+        "tooltip": "",
+        "place": "Select",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 5,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "1",
+                "value": "1",
+                "type": "str"
+            },
+            {
+                "label": "2",
+                "value": "2",
+                "type": "str"
+            },
+            {
+                "label": "3",
+                "value": "3",
+                "type": "str"
+            },
+            {
+                "label": "4",
+                "value": "4",
+                "type": "str"
+            },
+            {
+                "label": "5",
+                "value": "5",
+                "type": "str"
+            },
+            {
+                "label": "6",
+                "value": "6",
+                "type": "str"
+            }
+        ],
+        "payload": "",
+        "topic": "sector",
+        "topicType": "str",
+        "className": "",
+        "x": 220,
+        "y": 340,
+        "wires": [
+            [
+                "004851dc66483d3c"
+            ]
+        ]
+    },
+    {
+        "id": "004851dc66483d3c",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "store sector",
+        "func": "// Remember the operator's choice until the Generate button is pressed.\nflow.set(\"cmgen_sector\", msg.payload);\nreturn null;\n",
+        "outputs": 0,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 520,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "b9d1e609b94b2a0a",
+        "type": "ui_button",
+        "z": "64e471ea1c1b5857",
+        "name": "Generate configuration files",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Generate configuration files",
+        "tooltip": "Generate dcs.yaml and the per-FC7 2S/PS XMLs for the selected sector. Files are staged, not promoted.",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "build",
+        "payload": "generate",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 220,
+        "y": 440,
+        "wires": [
+            [
+                "cd4ecc42451bb304"
+            ]
+        ]
+    },
+    {
+        "id": "cd4ecc42451bb304",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "Build generate payload",
+        "func": "// Build the generate command for the cablingmap listener on mu03.\n//\n// All five parameters must be set. They are deliberately NOT defaulted:\n// dcs.yaml decides which SY4527 slot and channel powers which module, so\n// silently generating for a sector nobody selected is the one failure mode\n// worth being strict about.\nconst want = [\"double_disc\", \"dee_type\", \"side\", \"topbottom\", \"sector\"];\nconst spec = {};\nconst missing = [];\nfor (const k of want) {\n    const v = flow.get(\"cmgen_\" + k);\n    if (v === undefined || v === null || v === \"\") {\n        missing.push(k);\n    } else {\n        spec[k] = v;\n    }\n}\n\nif (missing.length) {\n    node.status({fill: \"red\", shape: \"ring\", text: \"missing: \" + missing.join(\",\")});\n    return [null, {payload: JSON.stringify({\n        event: \"error\",\n        timestamp: new Date().toISOString().slice(0, 19).replace(\"T\", \" \"),\n        line: \"Select all parameters first. Missing: \" + missing.join(\", \")\n    })}];\n}\n\nnode.status({fill: \"blue\", shape: \"dot\", text: JSON.stringify(spec)});\nreturn [\n    {topic: \"cablingmap/commands/generate\", payload: JSON.stringify(spec)},\n    null\n];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 440,
+        "wires": [
+            [
+                "20d895acc083cc77"
+            ],
+            [
+                "fd83ef4b76b08e3c"
+            ]
+        ]
+    },
+    {
+        "id": "20d895acc083cc77",
+        "type": "mqtt out",
+        "z": "64e471ea1c1b5857",
+        "name": "",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 860,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "20b4da717fc6a190",
+        "type": "mqtt in",
+        "z": "64e471ea1c1b5857",
+        "name": "cablingmap/output",
+        "topic": "cablingmap/output",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 220,
+        "y": 560,
+        "wires": [
+            [
+                "fd83ef4b76b08e3c"
+            ]
+        ]
+    },
+    {
+        "id": "fd83ef4b76b08e3c",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "Format event",
+        "func": "// Turn the listener's structured events into a scrollback for the dashboard.\nlet ev;\ntry {\n    ev = (typeof msg.payload === \"string\") ? JSON.parse(msg.payload) : msg.payload;\n} catch (e) {\n    ev = {event: \"line\", line: String(msg.payload)};\n}\n\nlet log = flow.get(\"cmgen_log\") || \"\";\n\nswitch (ev.event) {\n    case \"start\":\n        // Each run starts a fresh scrollback, so the pane always shows one run.\n        log = \"=== \" + (ev.timestamp || \"\") + \"  generating ===\\n\";\n        if (ev.spec) { log += \"spec: \" + JSON.stringify(ev.spec) + \"\\n\"; }\n        break;\n    case \"line\":\n        log += (ev.line || \"\") + \"\\n\";\n        break;\n    case \"files\":\n        log += \"\\nfiles : \" + (ev.dcs || \"-\") + \"   \" + ((ev.xml || []).join(\"   \")) + \"\\n\";\n        log += \"staging: \" + (ev.staging || \"-\") + \" (on mu03)\\n\";\n        break;\n    case \"end\":\n        log += \"\\n\" + (ev.line || \"\") + \"\\n\";\n        break;\n    default:\n        log += \"[\" + (ev.event || \"?\") + \"] \" + (ev.line || \"\") + \"\\n\";\n}\nflow.set(\"cmgen_log\", log);\n\nlet status;\nif (ev.event === \"end\") {\n    status = (ev.return_code === 0)\n        ? \"OK  \" + ((ev.xml || []).length) + \" XML + dcs.yaml staged on mu03\"\n        : \"FAILED (exit \" + ev.return_code + \")\";\n} else if (ev.event === \"error\") {\n    status = \"ERROR: \" + (ev.line || \"\");\n} else if (ev.event === \"busy\") {\n    status = \"busy - a generation is already running\";\n} else {\n    status = ev.line || ev.event || \"\";\n}\n\nreturn [{payload: log}, {payload: status}];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 560,
+        "wires": [
+            [
+                "d8c073d9ad8ae266"
+            ],
+            [
+                "7318a4aa7291c99d"
+            ]
+        ]
+    },
+    {
+        "id": "d8c073d9ad8ae266",
+        "type": "ui_template",
+        "z": "64e471ea1c1b5857",
+        "group": "bb82de489f48a60d",
+        "name": "generator log",
+        "order": 2,
+        "width": 12,
+        "height": 6,
+        "format": "<div style=\"height:300px;overflow-y:auto;background:#1e1e1e;color:#d4d4d4;\n            font-family:'SFMono-Regular',Consolas,monospace;font-size:11px;\n            white-space:pre-wrap;padding:8px;border-radius:4px;\"\n     ng-bind=\"msg.payload\"></div>\n",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 860,
+        "y": 560,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7318a4aa7291c99d",
+        "type": "ui_text",
+        "z": "64e471ea1c1b5857",
+        "group": "bb82de489f48a60d",
+        "order": 1,
+        "width": 12,
+        "height": 1,
+        "name": "status",
+        "label": "Status",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 860,
+        "y": 620,
+        "wires": []
+    },
+    {
+        "id": "9b4207a959c58d19",
+        "type": "mqtt in",
+        "z": "64e471ea1c1b5857",
+        "name": "cablingmap/output/dcs_yaml",
+        "topic": "cablingmap/output/dcs_yaml",
+        "qos": "0",
+        "datatype": "utf8",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 240,
+        "y": 700,
+        "wires": [
+            [
+                "83308b2194d80d5b"
+            ]
+        ]
+    },
+    {
+        "id": "83308b2194d80d5b",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "stage dcs.yaml on this host",
+        "func": "// The generated dcs.yaml arrives as text because the CAEN control path reads\n// it on THIS host, which has its own checkout of the repo.\n//\n// It is written to dcs_generated.yaml - never to dcs.yaml - so nothing that is\n// already in use can be clobbered by pressing a button. Promoting it is a\n// manual, diff-reviewed step; see doc/cablingmap.md.\nconst text = (typeof msg.payload === \"string\")\n    ? msg.payload : String(msg.payload);\nflow.set(\"cmgen_dcs_text\", text);\nnode.status({fill: \"green\", shape: \"dot\", text: text.length + \" bytes\"});\nreturn [\n    {filename: \"/usr/src/node-red/files/dcs_generated.yaml\", payload: text},\n    {payload: \"received dcs.yaml (\" + text.length +\n              \" bytes) -> config_files/dcs_generated.yaml on this host\"}\n];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 580,
+        "y": 700,
+        "wires": [
+            [
+                "176524e2c1e62e62"
+            ],
+            [
+                "7318a4aa7291c99d"
+            ]
+        ]
+    },
+    {
+        "id": "176524e2c1e62e62",
+        "type": "file",
+        "z": "64e471ea1c1b5857",
+        "name": "config_files/dcs_generated.yaml",
+        "filename": "filename",
+        "filenameType": "msg",
+        "appendNewline": false,
+        "createDir": false,
+        "overwriteFile": "true",
+        "encoding": "utf8",
+        "x": 920,
+        "y": 700,
+        "wires": [
+            []
+        ]
     }
 ]

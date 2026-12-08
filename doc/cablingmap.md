@@ -38,6 +38,74 @@ docker compose -f docker-compose.cablingmap.yml run --rm cablingmap \
 
 `--skip-dcs` / `--skip-xml` generate only one half.
 
+## 1b. From the Node-RED dashboard (the normal way)
+
+The dashboard has a **Config Generation** tab. Pick the five parameters and
+press **Generate configuration files**:
+
+| control | values |
+|---------|--------|
+| Double Disc | DD 1 … DD 5 |
+| Dee type | Odd / Even |
+| Side | Plus / Minus |
+| Dee Top/Bottom | Top / Bottom |
+| Sector | 1 … 6 |
+
+The *Generator Output* panel shows a status line and the generator's full log,
+including which template and which board address each FC7 file used.
+
+All five must be selected. They are deliberately not defaulted — generating for
+a sector nobody chose is the one mistake worth refusing — so the panel answers
+`Select all parameters first. Missing: …` instead of guessing.
+
+### How it is wired
+
+```
+dashboard (lyoilcdaq02)                       lyocmsmu03
+  5 ui_dropdown
+    -> flow vars
+  ui_button
+    -> mqtt out  cablingmap/commands/generate ---> cablingmap_listener
+                                                     runs generate_configs.py
+                                                     writes config_staging/
+  ui_template <- mqtt in cablingmap/output   <---   streamed log + manifest
+  file node   <- mqtt in cablingmap/output/dcs_yaml
+```
+
+The listener (`cablingmap/mqtt_listener.py`, compose service
+`cablingmap_listener`) is modelled on `ph2_acf/ph2_acf/daq_lyon.py`: same paho
+API version, same 30 × 5 s connect retry, same structured-event payloads. Start
+it with
+
+```bash
+docker compose -f docker-compose.cablingmap.yml --profile listener up -d
+```
+
+It is long-running, because it has to be to listen, but it only ever runs the
+generator on demand and still writes nothing outside `config_staging/`.
+
+**The XMLs stay on mu03** — which is where Ph2_ACF needs them, bind-mounted at
+`/opt/Ph2_ACF/settings/`. Only `dcs.yaml` is also sent back over MQTT as text,
+because the CAEN control path reads it on the services host, which has its own
+checkout. Node-RED writes it to **`config_files/dcs_generated.yaml`** there — a
+new filename, never `dcs.yaml` — so no button can overwrite a config in use.
+Promoting it is still the manual, diff-reviewed step in §8.
+
+### Deploying a change to the flow
+
+`node-red/data/flows.json` is tracked in git, and Node-RED runs on the services
+host from *its* checkout. Editing it here changes nothing until that host pulls
+and Node-RED reloads:
+
+```bash
+# on lyoilcdaq02, in ~/Tracker_DCS/stack
+git pull
+docker compose -f docker-compose.services.yml restart nodered
+```
+
+The flow was added with `driver/build_flow.py`-style deterministic node ids, so
+re-applying it replaces only its own 24 nodes and leaves the other 3198 alone.
+
 ## 2. Inputs
 
 | key | values |

@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""MQTT front end for the cablingmap config generator.
+
+Lets the Node-RED dashboard generate a sector's configs: the operator picks
+double disc / dee type / side / top-bottom / sector and presses one button,
+and this runs generate_configs.py and streams the result back.
+
+Deliberately modelled on ph2_acf/ph2_acf/daq_lyon.py -- same paho API version,
+same connect-retry reasoning, same structured-event payloads -- so the
+dashboard side is built the way the existing Ph2_ACF tab is built.
+
+Topics
+------
+in   cablingmap/commands/generate   {"double_disc":4,"dee_type":"even",
+                                     "side":"plus","topbottom":"bottom",
+                                     "sector":1}
+in   cablingmap/commands/status     (any payload) -> republish last result
+out  cablingmap/output              {"event":"start|line|end|error|files",...}
+out  cablingmap/output/dcs_yaml     the generated dcs.yaml, as text
+
+The generated files stay in the staging directory. Nothing here promotes a
+file into config_files/ or ph2_acf/settings/: dcs.yaml decides which SY4527
+channel powers which module, so replacing it stays a reviewed manual step.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import paho.mqtt.client as mqtt
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(message)s",
+)
+logger = logging.getLogger("cablingmap-listener")
+
+GENERATOR = Path(__file__).resolve().parent / "generate_configs.py"
+
+COMMAND_TOPIC = "cablingmap/commands/generate"
+STATUS_TOPIC = "cablingmap/commands/status"
+OUTPUT_TOPIC = "cablingmap/output"
+DCS_TOPIC = "cablingmap/output/dcs_yaml"
+
+# Touched only while the broker connection is up, so the compose healthcheck
+# can tell "process alive" from "actually listening".
+#
+# daq_lyon.py is healthchecked with `pgrep -f`, but that idiom cannot be
+# reused here: this image is python:3.11-slim, which ships no procps, so
+# pgrep does not exist. A heartbeat file needs no extra packages and says
+# something stronger than "the process exists".
+HEARTBEAT = "/tmp/cablingmap_listener.alive"
+HEARTBEAT_INTERVAL = 30
+
+
+class CablingMapListener:
+
+    def __init__(self, mqtt_host, mqtt_port=1883, staging="/work/staging",
+                 config=None, src=None, connect_retries=30, retry_delay=5):
+        self.mqtt_host = mqtt_host
+        self.mqtt_port = int(mqtt_port)
+        self.staging = Path(staging)
+        self.config = config
+        self.src = src
+        self._lock = threading.Lock()
+        self._busy = False
+        self._last = None
+
+        self._connected = False
+
+        self.mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+        self.mqtt_client.on_connect = self.on_connect
+        self.mqtt_client.on_disconnect = self.on_disconnect
+        self.mqtt_client.on_message = self.on_message
+        self._connect_with_retry(connect_retries, retry_delay)
+        self.mqtt_client.loop_start()
+
+        threading.Thread(target=self._heartbeat_loop, daemon=True).start()
+
+    def _heartbeat_loop(self):
+        """Touch the heartbeat file while connected; let it go stale if not."""
+        while True:
+            if self._connected:
+                try:
+                    Path(HEARTBEAT).touch()
+                except OSError as exc:
+                    logger.warning("could not touch heartbeat: %s", exc)
+            time.sleep(HEARTBEAT_INTERVAL)
+
+    def on_disconnect(self, client, userdata, *args, **kwargs):
+        self._connected = False
+        logger.warning("Disconnected from MQTT broker; paho will retry.")
+
+    # -- connection ------------------------------------------------------
+    def _connect_with_retry(self, retries, delay):
+        """Retry instead of crash-looping.
+
+        The broker is on the services host, not in this compose project, so
+        there is no `depends_on` guarantee that it is up: a reboot there, a
+        mosquitto restart or a network blip would otherwise kill this
+        container at startup. Same 30 x 5 s as daq_lyon.py.
+        """
+        for attempt in range(1, retries + 1):
+            try:
+                logger.info("Connecting to MQTT broker %s:%d (attempt %d/%d)...",
+                            self.mqtt_host, self.mqtt_port, attempt, retries)
+                self.mqtt_client.connect(self.mqtt_host, self.mqtt_port, 60)
+                logger.info("Connected to MQTT broker.")
+                return
+            except OSError as exc:
+                if attempt == retries:
+                    raise
+                logger.warning("MQTT connect failed (%s); retrying in %ds",
+                               exc, delay)
+                time.sleep(delay)
+
+    def on_connect(self, client, userdata, flags, rc, properties=None):
+        if rc == 0:
+            logger.info("Connected to MQTT Broker: %s", self.mqtt_host)
+            self._connected = True
+            try:
+                Path(HEARTBEAT).touch()
+            except OSError:
+                pass
+            client.subscribe("cablingmap/commands/#")
+        else:
+            logger.error("Failed to connect to MQTT Broker. Return code: %s", rc)
+            sys.exit(1)
+
+    # -- events ----------------------------------------------------------
+    def _publish_event(self, event, **fields):
+        payload = {
+            "event": event,
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+            **fields,
+        }
+        self.mqtt_client.publish(OUTPUT_TOPIC, json.dumps(payload),
+                                 qos=0, retain=False)
+
+    # -- dispatch --------------------------------------------------------
+    def on_message(self, client, userdata, msg):
+        try:
+            raw = msg.payload.decode(errors="replace")
+            logger.info("Received message on %s: %s", msg.topic, raw[:400])
+
+            if msg.topic == STATUS_TOPIC:
+                if self._last:
+                    self.mqtt_client.publish(OUTPUT_TOPIC,
+                                             json.dumps(self._last))
+                else:
+                    self._publish_event("idle", line="No run yet.")
+                return
+
+            if msg.topic != COMMAND_TOPIC:
+                return
+
+            try:
+                spec = json.loads(raw) if raw.strip() else {}
+            except json.JSONDecodeError as exc:
+                self._publish_event("error", line=f"Invalid JSON payload: {exc}")
+                return
+            if not isinstance(spec, dict):
+                self._publish_event("error",
+                                    line="Payload must be a JSON object.")
+                return
+
+            # One generation at a time. Two concurrent runs would write the
+            # same staging filenames and interleave their output.
+            with self._lock:
+                if self._busy:
+                    self._publish_event(
+                        "busy", line="A generation is already running.")
+                    return
+                self._busy = True
+
+            threading.Thread(target=self._run_guarded, args=(spec,),
+                             daemon=True).start()
+
+        except Exception as exc:  # never let the network thread die
+            logger.exception("Error in on_message")
+            self._publish_event("error", line=f"{type(exc).__name__}: {exc}")
+
+    def _run_guarded(self, spec):
+        try:
+            self._generate(spec)
+        except Exception as exc:
+            logger.exception("generation failed")
+            self._publish_event("error", line=f"{type(exc).__name__}: {exc}")
+        finally:
+            with self._lock:
+                self._busy = False
+
+    # -- the work --------------------------------------------------------
+    @staticmethod
+    def _argv_from_spec(spec, outdir, config, src):
+        """Map the dashboard payload onto generate_configs.py flags.
+
+        Accepts the operator-facing names the dashboard sends (double_disc,
+        dee_type) as well as the raw upstream ones, so either works.
+        """
+        argv = [sys.executable, str(GENERATOR), "--outdir", str(outdir)]
+        if config:
+            argv += ["--config", str(config)]
+        if src:
+            argv += ["--src", str(src)]
+
+        aliases = {
+            "double_disc": "--double-disc", "doubledisc": "--double-disc",
+            "dd": "--double-disc", "dee_type": "--dee-type",
+            "deetype": "--dee-type", "dee": "--dee-type",
+            "section": "--section", "layer": "--layer",
+            "surfaces": "--surfaces", "side": "--side",
+            "topbottom": "--topbottom", "top_bottom": "--topbottom",
+            "sector": "--sector",
+        }
+        unknown = []
+        for key, value in spec.items():
+            flag = aliases.get(str(key).strip().lower())
+            if flag is None:
+                unknown.append(key)
+                continue
+            if value is None or str(value).strip() == "":
+                continue
+            argv += [flag, str(value)]
+        return argv, unknown
+
+    def _generate(self, spec):
+        outdir = self.staging
+        argv, unknown = self._argv_from_spec(spec, outdir, self.config, self.src)
+        if unknown:
+            self._publish_event(
+                "error",
+                line=f"Unknown parameter(s) in payload: {', '.join(map(str, unknown))}")
+            return
+
+        self._publish_event("start", spec=spec,
+                            command=" ".join(argv[1:]),
+                            line="Generating configuration files...")
+
+        lines = []
+        proc = subprocess.Popen(
+            argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, bufsize=1,
+            # The generator chdir()s into the read-only upstream tree, so give
+            # it a cwd that definitely exists and that it does not write to.
+            cwd="/tmp",
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
+        )
+        for line in proc.stdout:
+            line = line.rstrip("\n")
+            if not line:
+                continue
+            lines.append(line)
+            self._publish_event("line", line=line)
+        rc = proc.wait()
+
+        if rc != 0:
+            result = {"event": "end", "return_code": rc,
+                      "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                      "line": f"Generation FAILED (exit {rc}).",
+                      "output": lines}
+            self._last = result
+            self.mqtt_client.publish(OUTPUT_TOPIC, json.dumps(result))
+            return
+
+        # Hand the dashboard the manifest, so it can list what was produced
+        # without reading the filesystem (it runs on the other host).
+        manifest = {}
+        manifest_path = outdir / "generated.json"
+        if manifest_path.is_file():
+            try:
+                manifest = json.loads(manifest_path.read_text())
+            except json.JSONDecodeError:
+                pass
+
+        xml_files = [x.get("file") for x in manifest.get("xml", [])]
+        dcs_file = (manifest.get("dcs") or {}).get("file")
+
+        self._publish_event(
+            "files", dcs=dcs_file, xml=xml_files, manifest=manifest,
+            staging=str(outdir),
+            line=f"Generated {dcs_file} and {len(xml_files)} XML file(s) "
+                 f"in {outdir} on this host.")
+
+        # The CAEN control path reads dcs.yaml on the services host, which has
+        # its own checkout, so publish the text too. The dashboard stages it
+        # there; it is NOT written into config_files/ by anything here.
+        if dcs_file:
+            dcs_path = outdir / dcs_file
+            if dcs_path.is_file():
+                self.mqtt_client.publish(DCS_TOPIC, dcs_path.read_text(),
+                                         qos=0, retain=False)
+
+        result = {"event": "end", "return_code": 0,
+                  "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                  "line": "Generation completed. Review the diff before "
+                          "promoting any file.",
+                  "dcs": dcs_file, "xml": xml_files, "output": lines}
+        self._last = result
+        self.mqtt_client.publish(OUTPUT_TOPIC, json.dumps(result))
+
+
+def main():
+    host = os.environ.get("MQTT_BROKER", "lyoilcdaq02.in2p3.fr")
+    port = os.environ.get("MQTT_PORT", "1883")
+    staging = os.environ.get("CABLINGMAP_STAGING", "/work/staging")
+    config = os.environ.get("CABLINGMAP_CONFIG") or None
+    src = os.environ.get("CABLINGMAP_SRC") or None
+
+    listener = CablingMapListener(host, port, staging=staging,
+                                  config=config, src=src)
+    logger.info("Listening on cablingmap/commands/# ; staging=%s", staging)
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        logger.info("Shutting down.")
+        listener.mqtt_client.loop_stop()
+
+
+if __name__ == "__main__":
+    main()
