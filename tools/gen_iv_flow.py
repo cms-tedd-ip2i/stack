@@ -198,7 +198,7 @@ PLOT_HTML = """
     <line x1="60" y1="20"  x2="60"  y2="280" stroke="#888" stroke-width="1"/>
     <text x="340" y="308" text-anchor="middle" fill="currentColor">Voltage [-V]</text>
     <text x="16" y="150" text-anchor="middle" fill="currentColor"
-          transform="rotate(-90 16 150)">Current [-uA]</text>
+          transform="rotate(-90 16 150)">{{ilabel}}</text>
     <!-- ticks -->
     <text x="56" y="284" text-anchor="end" fill="currentColor">0</text>
     <text x="56" y="26"  text-anchor="end" fill="currentColor">{{imaxLabel}}</text>
@@ -235,6 +235,7 @@ PLOT_HTML = """
   scope.series = [];
   scope.vmaxLabel = ''; scope.vmidLabel = ''; scope.imaxLabel = '';
   scope.status = ''; scope.bias = ''; scope.biasOk = true;
+  scope.ilabel = 'Current [-uA]';
 
   function redraw(){
     var vmax = 0, imax = 0, n = 0;
@@ -271,9 +272,19 @@ PLOT_HTML = """
     points.forEach(function(pt){
       var name = pt.module || (pt.slot + '/' + pt.channel);
       if (!data[name]) { data[name] = []; }
+      // Every channel's current monitor sits on its own stable DC offset, and
+      // the 0 V rung measures it.  Plot the pedestal-subtracted current, which
+      // is what makes the turn-on visible; current_na stays the raw reading
+      // for POTATO, which grades what GIPHT would have written.
+      var na = pt.current_na_corrected;
+      if (na === null || na === undefined) {
+        na = pt.current_na || 0;
+      } else {
+        scope.ilabel = 'Current [-uA], pedestal subtracted';
+      }
       data[name].push({
         v: Math.abs(pt.voltage || 0),
-        i: Math.abs(pt.current_na || 0) / 1000.0   // nA -> uA, as POTATO plots
+        i: Math.abs(na) / 1000.0                   // nA -> uA, as POTATO plots
       });
     });
   }

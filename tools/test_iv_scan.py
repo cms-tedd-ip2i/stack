@@ -56,10 +56,13 @@ class FakeDevice(object):
 
 
 def ps(device):
+    import threading
     obj = cp.PowerSupply.__new__(cp.PowerSupply)   # skip crate-map __init__
     obj.device = device
     obj.name = "SY4527"
     obj.client = None
+    obj._iv_thread = None
+    obj._iv_abort = threading.Event()
     return obj
 
 
@@ -99,6 +102,170 @@ class RampDown(unittest.TestCase):
         out = ps(dev)._wait_for_rampdown(SEL)
         self.assertLess(time.time() - t0, 2.0)
         self.assertFalse(any(e["settled"] for e in out))
+
+
+class Median(unittest.TestCase):
+    """A single IMon spike must not move the reported point."""
+
+    def test_odd_count_ignores_one_outlier(self):
+        self.assertEqual(cp.median([0.35, 0.37, 9.9]), 0.37)
+        self.assertEqual(cp.median([9.9, 0.37, 0.35]), 0.37)
+
+    def test_mean_would_have_been_dragged(self):
+        vals = [0.35, 0.37, 9.9]
+        mean = sum(vals) / len(vals)
+        self.assertGreater(mean, 3.0)                 # the old behaviour
+        self.assertLess(cp.median(vals), 0.4)         # the new one
+
+    def test_even_count_averages_the_middle_pair(self):
+        self.assertAlmostEqual(cp.median([1.0, 2.0, 3.0, 4.0]), 2.5)
+
+    def test_single_reading(self):
+        self.assertEqual(cp.median([0.42]), 0.42)
+
+
+class Arrival(unittest.TestCase):
+    """A rung must not be measured while the channel is still ramping."""
+
+    def setUp(self):
+        cp.IV_ARRIVAL_POLL_S = 0.01
+        cp.IV_ARRIVAL_TIMEOUT_S = 0.2
+
+    def test_waits_until_vmon_arrives(self):
+        class Ramping(object):
+            def __init__(self):
+                self.v = 0.0
+            def get_ch_param(self, slot, chans, param):
+                self.v = min(600.0, self.v + 150.0)
+                return [self.v]
+        dev = Ramping()
+        self.assertEqual(ps(dev)._wait_for_setpoint(SEL[:1], 600.0), [])
+        self.assertAlmostEqual(dev.v, 600.0)
+
+    def test_reports_a_channel_that_never_arrives(self):
+        class Stuck(object):
+            def get_ch_param(self, slot, chans, param):
+                return [120.0]
+        late = ps(Stuck())._wait_for_setpoint(SEL[:1], 600.0)
+        self.assertEqual(late, [(13, 4)])
+
+
+class RangeMeasurementGuards(unittest.TestCase):
+    """It writes a hardware setting, so the guards and the restore matter."""
+
+    class Crate(object):
+        def __init__(self, pw=0, vmon=0.0, imrange=0, i0set=500.0,
+                     fail_on=None):
+            self.state = {"Pw": pw, "VMon": vmon, "ImRange": imrange,
+                          "I0Set": i0set}
+            self.writes = []
+            self.fail_on = fail_on
+
+        def get_ch_param(self, slot, chans, name):
+            return [self.state.get(name, 0.0)]
+
+        def get_ch_param_prop(self, slot, channel, name):
+            low = self.state["ImRange"] == 1
+            class P(object):
+                minval = 0.0
+                maxval = 35.5 if low else 355.0
+                exp = -6
+            return P()
+
+        def set_ch_param(self, slot, chans, name, value):
+            if self.fail_on == name:
+                raise RuntimeError("CAENHV_SetChParam failed")
+            self.writes.append((name, value))
+            self.state[name] = value
+
+    def test_refuses_a_powered_channel(self):
+        crate = self.Crate(pw=1)
+        ps(crate).measure_im_range(13, 2)
+        self.assertEqual(crate.writes, [])
+
+    def test_refuses_a_biased_channel(self):
+        crate = self.Crate(pw=0, vmon=250.0)
+        ps(crate).measure_im_range(13, 2)
+        self.assertEqual(crate.writes, [])
+
+    def test_never_energises_unless_v0set_is_zero(self):
+        crate = self.Crate(pw=0, vmon=0.0, imrange=0, i0set=500.0)
+        crate.state["V0Set"] = 600.0        # refuse to switch this on
+        real_set = crate.set_ch_param
+        def guarded(slot, chans, name, value):
+            if name == "V0Set":             # pretend the write does not stick
+                crate.writes.append((name, value))
+                return
+            return real_set(slot, chans, name, value)
+        crate.set_ch_param = guarded
+        ps(crate).measure_im_range(13, 2)
+        self.assertNotIn("Pw", [n for n, v in crate.writes if v == 1])
+
+    def test_power_is_left_off(self):
+        crate = self.Crate(pw=0, vmon=0.0, imrange=0, i0set=500.0)
+        crate.state["V0Set"] = 0.0
+        ps(crate).measure_im_range(13, 2)
+        self.assertEqual(crate.state["Pw"], 0)
+        pw = [v for n, v in crate.writes if n == "Pw"]
+        self.assertEqual(pw[-1], 0)         # last word on Pw is "off"
+
+    def test_measures_both_states_and_restores(self):
+        crate = self.Crate(pw=0, vmon=0.0, imrange=0, i0set=500.0)
+        ps(crate).measure_im_range(13, 2)
+        ranges = [v for n, v in crate.writes if n == "ImRange"]
+        self.assertEqual(ranges, [0, 1, 0])          # High, Low, back to High
+        self.assertEqual(crate.state["ImRange"], 0)
+        self.assertAlmostEqual(crate.state["I0Set"], 500.0)
+
+    def test_restores_even_when_the_measurement_throws(self):
+        crate = self.Crate(pw=0, vmon=0.0, imrange=0, i0set=500.0)
+        ps(crate).get_ch_param_prop = None
+        crate.get_ch_param_prop = lambda *a: (_ for _ in ()).throw(
+            RuntimeError("boom"))
+        ps(crate).measure_im_range(13, 2)
+        self.assertEqual(crate.state["ImRange"], 0)
+        self.assertAlmostEqual(crate.state["I0Set"], 500.0)
+
+
+class Pedestal(unittest.TestCase):
+    """The 0 V rung is the channel's DC offset and must be subtracted
+    without disturbing the raw value POTATO grades."""
+
+    def test_zero_rung_becomes_the_pedestal(self):
+        import threading
+        published = []
+
+        class Crate(object):
+            def __init__(self):
+                self.v = 0.0
+            def set_ch_param(self, slot, chans, name, value):
+                if name == "V0Set":
+                    self.v = value
+            def get_ch_param(self, slot, chans, name):
+                if name == "VMon":
+                    return [self.v]
+                if name == "IMon":
+                    # a -0.33 uA offset plus 2 nA per volt of real leakage
+                    return [-0.33 + 0.002 * self.v]
+                return [0.0]
+
+        obj = ps(Crate())
+        obj._iv_publish = lambda suffix, payload: published.append((suffix, payload))
+        cp.IV_SETTLING_S = 0.0
+        cp.IV_ARRIVAL_POLL_S = 0.0
+        cp.IV_RAMPDOWN_POLL_S = 0.0
+        obj._iv_worker([{"slot": 13, "channel": 4, "module": "11-18"}],
+                       [0.0, 100.0, 200.0])
+        curve = [p for s, p in published if s == "curve"][0]["points"]
+        self.assertEqual(len(curve), 3)
+        self.assertAlmostEqual(curve[0]["pedestal_na"], -330.0, places=3)
+        # raw keeps the offset, as GIPHT writes it
+        self.assertAlmostEqual(curve[0]["current_na"], -330.0, places=3)
+        self.assertAlmostEqual(curve[2]["current_na"], 70.0, places=3)
+        # corrected removes it, so the real 2 nA/V shows through
+        self.assertAlmostEqual(curve[0]["current_na_corrected"], 0.0, places=3)
+        self.assertAlmostEqual(curve[1]["current_na_corrected"], 200.0, places=3)
+        self.assertAlmostEqual(curve[2]["current_na_corrected"], 400.0, places=3)
 
 
 class Ladder(unittest.TestCase):
