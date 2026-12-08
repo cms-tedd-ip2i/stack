@@ -94,6 +94,28 @@ Three behaviours are worth knowing, because each is a deliberate guard:
 promotion of §8, because it decides which SY4527 slot and channel powers which
 module.
 
+### 1b.2 The generated dcs.yaml on the Global View tab
+
+The generated file is written to `config_files/dcs_generated.yaml` on the
+services host, which the nodered service mounts at
+`/usr/src/node-red/files` (`docker-compose.services.yml:145`) — the same
+directory the Global View's config-file dropdown reads from. That dropdown now
+carries a fifth entry, **`dcs_generated`**, alongside `dcs_sector1`,
+`dcs_sector2`, `dcs_sector5` and `test`.
+
+> **Selecting an entry in that dropdown is not passive.** It runs
+> `file in` → `yaml` → `mqtt out /SY4527/cmd/setgrp`, with no confirm step, and
+> `control_ps.py:387` then walks every channel in the file and applies the
+> `global:` block to the real boards with `set_ch_param`. It does not energize
+> anything — that is `switch` / `switchall` and the per-channel buttons — but
+> it does write parameters to the crate.
+>
+> So `dcs_generated` is **one click from a crate write**, and it holds whatever
+> the last generation produced, reviewed or not. Read the file before picking
+> it. If this ever wants to be safer, the fix is to split the chain so that
+> selecting a file only loads it and a separate button does the `setgrp`
+> publish — which would also protect the four pre-existing entries.
+
 Because several sectors' configs can sit in `shared_ph2acf_files/` at once, the
 filenames carry the sector: `sector_test_s<SECTOR>_fc7_<N>_<TYPE>.xml`
 (`cablingmap.yaml: xml_filename`). A new sector can therefore never silently

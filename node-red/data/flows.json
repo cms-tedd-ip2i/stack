@@ -16150,6 +16150,11 @@
                 "label": "test",
                 "value": "/usr/src/node-red/files/dcs_test.yaml",
                 "type": "str"
+            },
+            {
+                "label": "dcs_generated",
+                "value": "/usr/src/node-red/files/dcs_generated.yaml",
+                "type": "str"
             }
         ],
         "payload": "",
