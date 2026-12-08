@@ -1,0 +1,113 @@
+# Tracker_DCS stack - DAQ host (lyocmsmu03), run log.
+#
+# One MongoDB document per Ph2_ACF run: when it ran, what was asked for, the
+# configuration it actually used, which modules were on it, the streamed log,
+# and where the output files are. Everything except Results.root is stored;
+# that one is recorded by path, size and sha256 (it is 53 MB for Run_197
+# against ~1 MB for the rest of the directory, and it is already on disk).
+#
+#   docker compose -f docker-compose.runlog.yml --profile log up -d
+#   docker compose -f docker-compose.runlog.yml run --rm backfill --dry-run
+#
+# See doc/runlog.md for the schema and the queries.
+#
+# The same three choices as docker-compose.cablingmap.yml, for the same
+# reasons - own project, profile-gated, uid 1000 - plus one more:
+#
+#   The logger is SUBSCRIBE-ONLY. It publishes to no topic, so it cannot
+#   start a test or touch the CAEN crate, and Results/ is mounted read-only.
+#   If Mongo or this container is down, runs are unaffected; the log is
+#   lossy, the DAQ is not.
+name: runlog
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+
+  mongo:
+    profiles: ["log"]
+    image: mongo:7
+    restart: unless-stopped
+    logging: *default-logging
+    # Published on loopback only. Nothing outside this host needs it yet; when
+    # the browse UI is built on the services host, widen this deliberately
+    # rather than by default.
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - mongo_config:/data/configdb
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  runlog:
+    profiles: ["log"]
+    build: ./runlog
+    image: runlog:local
+    restart: unless-stopped
+    logging: *default-logging
+    user: "1000:1000"
+    volumes:
+      - ./runlog:/opt/runlog:ro
+      # Read-only, and deliberately so: Run_* is root-owned because Ph2_ACF
+      # runs as root, and a bookkeeping service has no reason to write there.
+      - ./ph2_acf_persisted/Results:/data/Results:ro
+      # The XML Ph2_ACF was handed, and the dcs.yaml in force.
+      - ./ph2_acf/settings:/data/settings:ro
+      - ./config_files:/data/config_files:ro
+      - ./config_staging:/data/config_staging:ro
+    environment:
+      - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=tracker_dcs
+      - RESULTS_DIR=/data/Results
+      # Recorded in the document so `outputs.dir` is a path a human can use on
+      # mu03, not a path that only exists inside this container.
+      - RESULTS_HOST_PREFIX=/home/daqtedd/Arnab_Purohit/Tracker_DCS/stack/ph2_acf_persisted/Results
+      - PYTHONDONTWRITEBYTECODE=1
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      # Same idiom as cablingmap_listener: python:3.11-slim ships no procps,
+      # and a heartbeat touched only while the broker connection is up is a
+      # stronger signal than "the process exists".
+      test: ["CMD", "python", "-c",
+             "import os,sys,time; p='/tmp/runlog.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 90 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
+  # Run-on-demand, for historic runs. Behind its own profile so `--profile
+  # log up` never starts it.
+  backfill:
+    profiles: ["tools"]
+    build: ./runlog
+    image: runlog:local
+    user: "1000:1000"
+    volumes:
+      - ./runlog:/opt/runlog:ro
+      - ./ph2_acf_persisted/Results:/data/Results:ro
+    environment:
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=tracker_dcs
+      - RESULTS_DIR=/data/Results
+      - RESULTS_HOST_PREFIX=/home/daqtedd/Arnab_Purohit/Tracker_DCS/stack/ph2_acf_persisted/Results
+    entrypoint: ["python", "/opt/runlog/backfill.py"]
+    # Deliberately a dry run by default: ingesting 200 historic runs should be
+    # something you ask for, not something a bare `run` does.
+    command: ["--dry-run"]
+
+volumes:
+  mongo_data:
+  mongo_config:
