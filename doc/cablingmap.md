@@ -597,3 +597,76 @@ dropdown; see §1b.1 for why.
 
 Generation is single-flight: a second `generate` while one is running answers
 `busy` rather than queueing or running two at once.
+
+### 11.1 `fc7_detail`, and which firmware each board gets
+
+Both events also carry `fc7_detail`, keyed exactly like `fc7_map` but with a
+dictionary per board:
+
+```json
+"fc7_2": {
+  "fc7": 2,
+  "file": "sector_test_s5_fc7_2_PS10G.xml",
+  "ip": "192.168.1.104",
+  "groups": 8,
+  "types": {"PS10G": 8},
+  "type": "PS10G",
+  "firmware": "ps_8m_10g_cic2_l12octa_l8quad",
+  "firmware_present": false,
+  "firmware_reason": "ps_8m_10g_cic2_l12octa_l8quad.bin is not in /opt/data; copy it there before configuring this FC7"
+}
+```
+
+`fc7_map` is deliberately left alone. The Ph2_ACF tab's XML dropdown reads its
+values directly, so its `{id: filename}` shape is load-bearing; `fc7_detail`
+is the additive companion.
+
+This exists for the Global View sector panel, which configures every FC7 in a
+sector in one press and so cannot stop and ask which `.bin` each board wants.
+`type` is there for the same reason on the calibration side: it is the single
+module type when a board has one, which is what turns a generic test name into
+its PS or 2S variant.
+
+**Who decides what.** The *name* comes from the generator, which has the
+cabling map and the config in hand; `pick_firmware` in `generate_configs.py`
+reads the `firmware:` section of `cablingmap.yaml` and records the answer in
+`generated.json`. Change the rules in that config section, not in code. The
+*availability* is answered by the listener at event time, against `DAQ_DIR`
+(`shared_ph2acf_files/`, `/opt/data` in the containers) — because that is
+where `daq_lyon.py` resolves a firmware name from, because it can change after
+generation when someone copies an image across, and because what matters is
+whether the file is there now.
+
+Firmware names omit `.bin`. `daq_lyon.py` appends it, the same convention the
+manual firmware dropdown uses, so a stored name carrying the suffix would be
+loaded as `<name>.bin.bin`.
+
+Rules are keyed on the concrete `MFC_type` (`2S` / `PS5G` / `PS10G`), *not* on
+the template key. `module_type_map` deliberately collapses PS5G and PS10G onto
+one Ph2_ACF template, but they are not one firmware: the lpGBT line rate is
+baked into the image, and loading the 5G build on a 10G board trains at the
+wrong rate and fails a long way from the cause.
+
+**Exactly one of `firmware` and `firmware_reason` is ever set**, so a caller
+always has either an image to load or a sentence to show the operator. A board
+is reported unservable, rather than given a near-miss image, when its modules
+are of mixed type, when its type has no rule, or when its module count is
+outside every rule for that type. `firmware_present` is `true`, `false`, or
+`null` for "could not be checked" — `null` must be read as unknown, never as
+yes.
+
+**Known gap.** There is no 12-module 10G build upstream, so `PS10G` has no
+rule above 8 modules, and `channels_per_fc7` caps PS at 10 — a PS10G board
+with 9 or 10 modules is reported unservable by design. Separately,
+`ps_8m_10g_cic2_l12octa_l8quad.bin` exists only in `ph2_acf/settings/` and not
+in `shared_ph2acf_files/`, so in the current sector 5 fc7_2 derives a correct
+name that is not yet loadable (`firmware_present: false`). Copy the image
+across to close that.
+
+`tools/test_firmware_map.py` covers both halves — derivation against the
+shipped rules, and pass-through plus the presence check — with no MQTT and no
+hardware:
+
+```bash
+python3 tools/test_firmware_map.py
+```

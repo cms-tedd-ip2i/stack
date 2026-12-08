@@ -334,6 +334,45 @@ def write_xml(tree: ET.ElementTree, out_path: Path) -> None:
     out_path.write_bytes(text.encode("utf-8"))
 
 
+def pick_firmware(rules, types, groups):
+    """Choose the FC7 firmware image for one board.
+
+    `rules` is the config's `firmware` section, `types` the board's
+    {MFC_type: count} and `groups` its module count. Returns
+    (image, reason) with exactly one of the two truthy, so a caller always
+    has either something to load or a sentence to show the operator.
+
+    Done here, where the cabling map and the config are both in hand, so the
+    Global View sector panel can configure a whole sector without asking per
+    board. Keyed on the concrete MFC_type rather than the template key,
+    because module_type_map merges PS5G and PS10G onto one template while
+    their firmwares differ by lpGBT line rate.
+    """
+    present = sorted(t for t, n in (types or {}).items() if n)
+    if not present:
+        return None, "no modules on this FC7"
+    if len(present) > 1:
+        # generate_xmls refuses mixed template groups already, but 2S/PS is
+        # not the only way to mix: two PS line rates share a template and
+        # would reach here.
+        return None, (f"mixed module types ({', '.join(present)}); "
+                      f"no single firmware serves them")
+    kind = present[0]
+
+    if not rules:
+        return None, ("the generator config has no 'firmware' section, so no "
+                      "image can be derived; add one")
+    for rule in rules.get(kind) or []:
+        if groups <= int(rule["max_modules"]):
+            return str(rule["image"]), ""
+    if not rules.get(kind):
+        return None, (f"no firmware rule for module type '{kind}'; "
+                      f"add one to the generator config")
+    return None, (f"no {kind} firmware for {groups} modules; "
+                  f"the configured rules stop at "
+                  f"{max(int(r['max_modules']) for r in rules[kind])}")
+
+
 def generate_xmls(links, cfg, templates_dir: Path, outdir: Path,
                   spec: dict, name_template: str):
     by_fc7 = defaultdict(list)
@@ -398,9 +437,12 @@ def generate_xmls(links, cfg, templates_dir: Path, outdir: Path,
             surfaces=spec["surfaces"], topbottom=spec["topbottom"])
         out_path = outdir / fname
         write_xml(tree, out_path)
+        firmware, fw_reason = pick_firmware(
+            cfg.get("firmware") or {}, dict(types), len(group))
         results.append({"fc7": fc7, "path": out_path, "ip": ip,
                         "template": tpath.name, "tkey": tkey,
                         "groups": len(group), "types": dict(types),
+                        "firmware": firmware, "firmware_reason": fw_reason,
                         "channels": sorted(l["ch"] for l in group)})
     return results, problems
 
@@ -524,10 +566,13 @@ def main(argv=None):
             print(f"           template {r['template']}  target {r['ip']}")
             print(f"           {r['groups']} OpticalGroup(s) {r['types']} "
                   f"channels {r['channels']}")
+            print(f"           firmware {r['firmware'] or 'NONE: ' + r['firmware_reason']}")
         summary["xml"] = [
             {"fc7": r["fc7"], "file": r["path"].name, "ip": r["ip"],
              "template": r["template"], "groups": r["groups"],
-             "types": r["types"], "channels": r["channels"]} for r in results]
+             "types": r["types"], "firmware": r["firmware"],
+             "firmware_reason": r["firmware_reason"],
+             "channels": r["channels"]} for r in results]
         summary["omitted_links"] = len(empty)
         if problems:
             print()

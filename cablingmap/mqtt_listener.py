@@ -57,6 +57,68 @@ DCS_TOPIC = "cablingmap/output/dcs_yaml"
 # file only in ph2_acf/settings/ is not enough to make a test able to load it.
 DAQ_DIR = os.environ.get("CABLINGMAP_DAQ_DIR", "/opt/data")
 
+# ---------------------------------------------------------------------------
+# Per-FC7 detail for the Global View sector panel
+#
+# The panel configures every FC7 in a sector in one press, so it cannot stop
+# and ask which .bin each board wants. The generator derives that from the
+# cabling map and its own `firmware` config section and records it in the
+# manifest; this is the transport, plus the one question the generator cannot
+# answer - whether the named image is actually loadable right now.
+
+
+def fc7_detail(manifest, daq_dir=None):
+    """Per-FC7 facts the sector panel needs, keyed like fc7_map.
+
+    fc7_map stays {fc7_id: filename}: the Ph2_ACF tab's XML dropdown reads its
+    values directly, so its shape is load-bearing. This is the additive
+    companion - same keys, a dict per FC7.
+
+    `firmware_present` is checked against the DAQ's own directory, not
+    ph2_acf/settings/, because DAQ_DIR is where daq_lyon.py resolves a
+    firmware name from. An image that exists only in the repo is not
+    loadable, and the panel has to be able to say so before an operator
+    presses Configure. It is checked here rather than at generation time
+    because it can change afterwards - someone copies a .bin across - and
+    because what matters is whether it is there now.
+
+    `firmware_present` is None when it could not be checked (no DAQ_DIR, or no
+    image to look for), which the panel must treat as "unknown", not as "yes".
+    """
+    root = Path(daq_dir) if daq_dir else None
+    detail = {}
+    for entry in manifest.get("xml") or []:
+        types = entry.get("types") or {}
+        firmware = entry.get("firmware")
+        reason = entry.get("firmware_reason") or ""
+        if firmware is None and not reason:
+            # A manifest generated before firmware derivation existed. Say so
+            # instead of guessing, so the operator regenerates rather than
+            # wondering why every board looks unservable.
+            reason = ("this config was generated before firmware derivation; "
+                      "regenerate it to get one")
+        present = None
+        if firmware and root is not None:
+            present = (root / f"{firmware}.bin").is_file()
+            if not present:
+                reason = (f"{firmware}.bin is not in {root}; copy it there "
+                          f"before configuring this FC7")
+        detail[f"fc7_{entry.get('fc7')}"] = {
+            "fc7": entry.get("fc7"),
+            "file": entry.get("file"),
+            "ip": entry.get("ip"),
+            "groups": entry.get("groups"),
+            "types": types,
+            # The single module type when there is one, so the dashboard can
+            # resolve a generic calibration name ("QuickTest") to its PS or 2S
+            # variant without re-deriving anything.
+            "type": (sorted(types)[0] if len(types) == 1 else None),
+            "firmware": firmware,
+            "firmware_present": present,
+            "firmware_reason": reason,
+        }
+    return detail
+
 # Touched only while the broker connection is up, so the compose healthcheck
 # can tell "process alive" from "actually listening".
 #
@@ -261,6 +323,7 @@ class CablingMapListener:
                 "event": "published",
                 "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "line": line, "fc7_map": fc7_map, "spec": spec,
+                "fc7_detail": fc7_detail(manifest, daq),
                 "new": copied, "replaced": replaced, "daq_dir": str(daq),
             }
             self._last = result
@@ -364,7 +427,8 @@ class CablingMapListener:
 
         self._publish_event(
             "files", dcs=dcs_file, xml=xml_files, manifest=manifest,
-            fc7_map=fc7_map, staging=str(outdir),
+            fc7_map=fc7_map, fc7_detail=fc7_detail(manifest, DAQ_DIR),
+            staging=str(outdir),
             line=f"Generated {dcs_file} and {len(xml_files)} XML file(s) "
                  f"in {outdir}. Press 'Publish XMLs to DAQ' to make them "
                  f"loadable by Ph2_ACF.")

@@ -63,6 +63,52 @@ templates:
   2S: sector_test_fc7_2_2S.xml
   PS: sector_test_fc7_1_PS5G_2June.xml
 
+# ---------------------------------------------------------------------------
+# FC7 firmware
+# ---------------------------------------------------------------------------
+# Concrete MFC_type -> firmware image, chosen by how many modules hang off the
+# board. The first rule whose max_modules covers the FC7's module count wins,
+# so keep each list in ascending order.
+#
+# This exists so the Global View sector panel can configure every FC7 in one
+# press: it cannot stop and ask which .bin each board wants, and the answer is
+# already determined by the cabling map.
+#
+# Keyed on the CONCRETE type (2S / PS5G / PS10G), not on the template key
+# above. module_type_map deliberately collapses PS5G and PS10G onto one
+# Ph2_ACF template, but they are not one firmware - the lpGBT line rate is
+# baked into the image, and loading the 5G build on a 10G board trains at the
+# wrong rate and fails a long way from the cause.
+#
+# Names omit ".bin": daq_lyon.py appends it (the same convention the manual
+# firmware dropdown uses), so a name carrying the suffix would be loaded as
+# "<name>.bin.bin".
+#
+# There is deliberately NO PS10G rule above 8 modules. Upstream ships no
+# 12-module 10G build, so such an FC7 is reported unservable rather than
+# quietly handed a 5G image. channels_per_fc7 caps PS at 10, so the gap is
+# 9-10 modules. Add a rule here if that build ever appears.
+#
+# Availability is a separate question from naming, and is checked at run time
+# against the directory daq_lyon.py loads from (shared_ph2acf_files/, i.e.
+# /opt/data in the containers) - not against this file and not against
+# ph2_acf/settings/. Today only 2s_12m, ps_8m_5g and ps_12m_5g are there;
+# ps_8m_10g_cic2_l12octa_l8quad.bin exists only in ph2_acf/settings/ and has
+# to be copied across before any PS10G board can be configured. The dashboard
+# names the missing image rather than substituting another one.
+firmware:
+  2S:
+    - max_modules: 12
+      image: 2s_12m_cic2_l12octa_l8quad
+  PS5G:
+    - max_modules: 8
+      image: ps_8m_5g_cic2_l12octa_l8quad
+    - max_modules: 12
+      image: ps_12m_5g_cic2_l12octa_l8quad
+  PS10G:
+    - max_modules: 8
+      image: ps_8m_10g_cic2_l12octa_l8quad
+
 # {fc7} {type} {tkey} {section} {sector} {surfaces} {topbottom} substituted.
 # {type} is the concrete MFC_type (2S / PS5G / PS10G), so a PS10G board is
 # named PS10G even though it is built from the shared PS template.
