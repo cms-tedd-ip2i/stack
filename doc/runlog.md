@@ -152,6 +152,10 @@ started, ended   UTC; duration_s when both are known
 day              "2026-12-08", indexed — "what ran that day"
 request          the dashboard command: fc7_id, xml_file, calibration, ...
 sector           the cablingmap spec that generated the configs, if known
+operator         who was on shift when the run started   indexed, may be null
+station          which bench                             indexed, may be null
+location         the test centre, from SITE              indexed, may be null
+shift_set_at     when that shift was last declared
 modules          ["7-10", "7-12", ...]   indexed — "every test this module saw"
 module_detail    per module: type, ring, fc7, channel, fmc
 hardware         target_ip, target_port, event_type, optical_groups[{id, fmc}]
@@ -185,6 +189,49 @@ enabled and on which FMC, and the event type — enough to tell two runs apart.
 It is parsed with regexes rather than ElementTree deliberately, so a historic
 file of unknown vintage that is not well-formed still gets logged.
 
+### Who ran it, and where
+
+Three fields, from two different places on purpose.
+
+`location` is the **test centre**, and it comes from the `SITE` environment
+variable on the recorder (`IP2I Lyon`), not from anything anyone types. It is
+the same for every run recorded on this host, so making an operator retype it
+each shift would only create ways for it to be wrong. `backfill.py` takes the
+same `--site`, because the site is as true of a 2024 run as of today's.
+
+`operator` and `station` are the **bench and the person**, which genuinely
+vary, so those are dashboard fields. The Shift group at the top of the Global
+View tab publishes them as a **retained** message:
+
+```
+tracker_dcs/shift   retain=true
+{"operator": "A. Purohit", "station": "cold box", "since": "2026-12-08T22:35:59Z"}
+```
+
+Retained is the whole trick. The broker hands the last value to the recorder
+when it reconnects and to the dashboard when a browser reloads, so nobody
+retypes a name after a restart — and Node-RED's own `contextStorage` is
+commented out in `settings.js:315`, so flow context would not have survived one
+anyway.
+
+The shift is captured when the run **starts**, not when it finishes, so a long
+run is attributed to whoever launched it, and changing the field mid-run does
+not rewrite it.
+
+**The real failure mode is staleness, not blankness.** A retained value sticks
+forever, so the risk is yesterday's operator quietly attached to today's runs.
+Hence `SHIFT_MAX_AGE_H` (default 12): past that the recorder logs a warning and
+records the run with no operator, and the dashboard banner turns to
+`set 19 h ago - TOO OLD, runs are recorded unattributed`. An unattributed run
+is a correct record of a run nobody claimed. A confidently wrong one is not.
+
+**This is provenance, not authentication.** The dashboard has no login; the
+name is typed, and anyone can type anything. It answers "who do I ask about
+Run 203", which is what a logbook is for. It does not answer "who is
+accountable for Run 203". If this ever feeds the CMS construction database,
+that gap needs real auth on the dashboard, which is a much larger change than
+this one.
+
 ---
 
 ## 5. How a live run is captured
@@ -195,6 +242,7 @@ ph2_acf/output/<fc7>    start          -> open a record, snapshot Results/
                         line           -> append to the log
                         end | error    -> close, wait, match the directory
 cablingmap/output       start          -> remember the sector spec
+tracker_dcs/shift       retained       -> who is on shift, read at `start`
 ```
 
 The run directory is matched by diffing a snapshot of `Results/` taken at

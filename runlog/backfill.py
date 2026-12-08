@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--mongo-uri", default=os.environ.get(
         "MONGO_URI", "mongodb://mongo:27017"))
     ap.add_argument("--db", default=os.environ.get("MONGO_DB", "tracker_dcs"))
+    ap.add_argument("--site", default=os.environ.get("SITE") or None,
+                    help="test centre to record on these runs")
     ap.add_argument("--replace", action="store_true",
                     help="re-ingest runs already present")
     ap.add_argument("--limit", type=int, default=0)
@@ -72,10 +74,14 @@ def main():
 
         mtime = datetime.datetime.fromtimestamp(
             run_dir.stat().st_mtime, datetime.timezone.utc)
+        # location, but never an operator: the site is a property of this
+        # host and is as true of a 2024 run as of today's, while who pressed
+        # the button is exactly what a backfilled run cannot know.
         doc = build_document(
             run_dir, None if a.dry_run else fs,
             request={}, log_lines=[], started=None, ended=mtime,
-            status="unknown", host_prefix=a.host_prefix)
+            status="unknown", host_prefix=a.host_prefix,
+            shift=None, location=a.site)
         doc["source"] = "backfill"
         doc["note"] = ("reconstructed from the run directory; no MQTT history, "
                        "so no request, log or start time")

@@ -177,8 +177,15 @@ def run_number(run_dir: Path) -> int | None:
 def build_document(run_dir: Path, fs, *, request=None, log_lines=None,
                    started=None, ended=None, status=None,
                    xml_path=None, dcs_path=None, sector=None,
-                   host_prefix=None) -> dict:
-    """One run document, from whatever is known about the run."""
+                   host_prefix=None, shift=None, location=None) -> dict:
+    """One run document, from whatever is known about the run.
+
+    `shift` is who was on shift when the run started - {"operator", "station",
+    "since"} - and `location` is the test centre, which comes from the
+    recorder's own environment rather than from anything typed on the
+    dashboard. Both may be None: an unattributed run is a correct record of a
+    run nobody claimed, and is much better than a guessed one.
+    """
     outputs = ingest_run_dir(run_dir, fs, host_prefix) if run_dir else {}
 
     # Ph2_ACF writes the configuration it actually ran with into the run
@@ -209,6 +216,7 @@ def build_document(run_dir: Path, fs, *, request=None, log_lines=None,
             if hardware:
                 break
 
+    shift = shift or {}
     doc = {
         "run": run_number(run_dir) if run_dir else None,
         "status": status,
@@ -217,6 +225,13 @@ def build_document(run_dir: Path, fs, *, request=None, log_lines=None,
         "day": (started or ended or utcnow()).strftime("%Y-%m-%d"),
         "request": request or {},
         "sector": sector,
+        # Top level, not buried in `request`, because "every run this person
+        # took" and "every run on that bench" are questions the log should
+        # answer with an index rather than a scan.
+        "operator": shift.get("operator") or None,
+        "station": shift.get("station") or None,
+        "location": location or None,
+        "shift_set_at": shift.get("since") or None,
         "modules": [m["module"] for m in modules],
         "module_detail": modules,
         "hardware": hardware,
@@ -240,6 +255,9 @@ def ensure_indexes(coll):
     coll.create_index("started")
     coll.create_index("day")
     coll.create_index("modules")                       # every test a module saw
+    coll.create_index("operator")                      # every run one person took
+    coll.create_index("station")
+    coll.create_index("location")
     coll.create_index("request.calibration")
     coll.create_index("config.xml_used.sha256")        # same config, which runs
     coll.create_index("hardware.target_ip")

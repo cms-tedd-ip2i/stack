@@ -141,6 +141,9 @@ class Api:
             "started": started,
             "duration_s": d.get("duration_s"),
             "status": d.get("status") or "unknown",
+            "operator": d.get("operator") or "",
+            "station": d.get("station") or "",
+            "location": d.get("location") or "",
             "calibration": req.get("calibration") or "",
             "fc7": d.get("fc7_id") or hw.get("target_ip") or "",
             "modules": d.get("modules") or [],
@@ -157,6 +160,7 @@ class Api:
     # Only the fields _row needs, so a day with many runs stays a small reply.
     ROW_FIELDS = {
         "run": 1, "day": 1, "started": 1, "duration_s": 1, "status": 1,
+        "operator": 1, "station": 1, "location": 1,
         "request.calibration": 1, "fc7_id": 1, "hardware": 1, "modules": 1,
         "outputs.files.name": 1, "outputs.root.bytes": 1, "outputs.dir": 1,
         "log.lines": 1, "source": 1,
@@ -202,6 +206,7 @@ class Api:
             "row": self._row(d),
             "request": d.get("request") or {},
             "sector": d.get("sector"),
+            "shift_set_at": d.get("shift_set_at"),
             "hardware": d.get("hardware") or {},
             "module_detail": d.get("module_detail") or [],
             "config": cfg,

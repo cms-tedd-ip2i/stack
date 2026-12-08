@@ -73,6 +73,15 @@ services:
       # Recorded in the document so `outputs.dir` is a path a human can use on
       # mu03, not a path that only exists inside this container.
       - RESULTS_HOST_PREFIX=/home/daqtedd/Arnab_Purohit/Tracker_DCS/stack/ph2_acf_persisted/Results
+      # The test centre, stamped on every run. Configuration rather than a
+      # dashboard field: it is the same for every run recorded on this host,
+      # so asking an operator to retype it each shift would only create ways
+      # for it to be wrong. The bench within the site IS a dashboard field,
+      # because that one genuinely varies.
+      - SITE=${SITE:-IP2I Lyon}
+      # How long the retained tracker_dcs/shift message is believed. Past this
+      # a run is recorded with no operator rather than with a stale one.
+      - SHIFT_MAX_AGE_H=${SHIFT_MAX_AGE_H:-12}
       - PYTHONDONTWRITEBYTECODE=1
     depends_on:
       mongo:
@@ -177,6 +186,10 @@ services:
       - MONGO_DB=tracker_dcs
       - RESULTS_DIR=/data/Results
       - RESULTS_HOST_PREFIX=/home/daqtedd/Arnab_Purohit/Tracker_DCS/stack/ph2_acf_persisted/Results
+      # Historic runs get the site, which is as true of them as of today's.
+      # They never get an operator: who pressed the button is exactly what a
+      # reconstructed run cannot know, and guessing would poison the index.
+      - SITE=${SITE:-IP2I Lyon}
     entrypoint: ["python", "/opt/runlog/backfill.py"]
     # Deliberately a dry run by default: ingesting 200 historic runs should be
     # something you ask for, not something a bare `run` does.

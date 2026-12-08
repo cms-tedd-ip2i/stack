@@ -11,6 +11,18 @@ It learns about a run from the traffic that already exists:
     ph2_acf/commands/#      the request: fc7_id, xml_file, calibration
     ph2_acf/output/<fc7>    start / line / end / error  (daq_lyon.py:90)
     cablingmap/output       which sector spec produced the configs
+    tracker_dcs/shift       retained: who is on shift, and on which bench
+
+The shift topic is RETAINED, which is what makes it usable here: this service
+restarts, the dashboard restarts, and the broker hands whoever asks the last
+value either way. The recorder stamps the shift that was in force when the run
+STARTED, not when it finished, so a long run is attributed to the person who
+launched it.
+
+A retained value also goes stale silently, which is the real failure mode - not
+a blank operator, but yesterday's operator quietly attached to today's runs. So
+anything older than SHIFT_MAX_AGE_H is treated as unset. An unattributed run is
+a correct record; a confidently wrong one is not.
 
 Run directories are matched by snapshotting Results/ at `start` and taking
 whatever is new at `end`. daq_lyon's end event does not carry the run number -
@@ -18,6 +30,7 @@ and it hardcodes return_code=0 (daq_lyon.py:228) - so neither is trusted here.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import logging
 import os
@@ -56,6 +69,16 @@ SETTLE_SECONDS = float(os.environ.get("SETTLE_SECONDS", "10"))
 COMMAND_WILDCARD = "ph2_acf/commands/#"
 OUTPUT_WILDCARD = "ph2_acf/output/#"
 CABLINGMAP_OUTPUT = "cablingmap/output"
+SHIFT_TOPIC = "tracker_dcs/shift"
+
+# The test centre. Deliberately configuration and not a dashboard field: it is
+# the same for every run on this host, so making someone retype it per shift
+# would only create ways for it to be wrong.
+SITE = os.environ.get("SITE") or None
+
+# How long a retained shift message is believed. Past this the run is recorded
+# with no operator rather than with a stale one.
+SHIFT_MAX_AGE_H = float(os.environ.get("SHIFT_MAX_AGE_H", "12"))
 
 
 class RunLogger:
@@ -64,6 +87,7 @@ class RunLogger:
         self.pending_request = {}     # fc7_id -> last command payload
         self.open_runs = {}           # fc7_id -> in-flight record
         self.sector = None            # last cablingmap generation spec
+        self.shift = {}               # retained tracker_dcs/shift
         self.mongo = None
         self.coll = None
         self.fs = None
@@ -115,7 +139,7 @@ class RunLogger:
     def on_connect(self, client, userdata, flags, rc, properties=None):
         log.info("connected to broker rc=%s", rc)
         client.subscribe([(COMMAND_WILDCARD, 0), (OUTPUT_WILDCARD, 0),
-                          (CABLINGMAP_OUTPUT, 0)])
+                          (CABLINGMAP_OUTPUT, 0), (SHIFT_TOPIC, 0)])
 
     def on_message(self, client, userdata, msg):
         try:
@@ -128,6 +152,15 @@ class RunLogger:
         try:
             payload = json.loads(msg.payload.decode())
         except (ValueError, UnicodeDecodeError):
+            return
+
+        if topic == SHIFT_TOPIC:
+            if isinstance(payload, dict):
+                with self.lock:
+                    self.shift = payload
+                log.info("shift: operator=%r station=%r since=%r",
+                         payload.get("operator"), payload.get("station"),
+                         payload.get("since"))
             return
 
         if topic == CABLINGMAP_OUTPUT:
@@ -149,14 +182,17 @@ class RunLogger:
 
         if event == "start":
             with self.lock:
+                shift = self.current_shift()
                 self.open_runs[fc7] = {
                     "started": utcnow(),
                     "request": self.pending_request.pop(fc7, {}),
                     "sector": self.sector,
+                    "shift": shift,
                     "lines": [],
                     "before": self._snapshot(),
                 }
-            log.info("run opened on %s", fc7)
+            log.info("run opened on %s (operator=%r station=%r)", fc7,
+                     shift.get("operator"), shift.get("station"))
         elif event == "line":
             with self.lock:
                 rec = self.open_runs.get(fc7)
@@ -173,6 +209,43 @@ class RunLogger:
             rec["lines"].append(payload.get("line", ""))
             threading.Thread(target=self._finalise, args=(fc7, rec),
                              daemon=True).start()
+
+    # ---------------------------------------------------------------- shift
+    def current_shift(self):
+        """Who is on shift, or {} if nobody is or the answer is too old.
+
+        Callers hold self.lock. Returns a copy, so a run keeps the shift it
+        started under even if someone changes it mid-run.
+        """
+        shift = self.shift or {}
+        operator = (shift.get("operator") or "").strip()
+        station = (shift.get("station") or "").strip()
+        if not operator and not station:
+            return {}
+
+        since = shift.get("since")
+        if since:
+            try:
+                set_at = datetime.datetime.fromisoformat(
+                    str(since).replace("Z", "+00:00"))
+                if set_at.tzinfo is None:
+                    set_at = set_at.replace(tzinfo=datetime.timezone.utc)
+                age_h = (utcnow() - set_at).total_seconds() / 3600.0
+            except ValueError:
+                log.warning("shift has an unparseable timestamp %r; ignoring it",
+                            since)
+                return {}
+            if age_h > SHIFT_MAX_AGE_H:
+                log.warning("shift is %.1f h old (limit %.1f); recording this "
+                            "run with no operator", age_h, SHIFT_MAX_AGE_H)
+                return {}
+        else:
+            # No timestamp means there is no way to tell stale from current.
+            log.warning("shift carries no 'since'; ignoring it")
+            return {}
+
+        return {"operator": operator or None, "station": station or None,
+                "since": since}
 
     # ------------------------------------------------------------- finalise
     @staticmethod
@@ -214,7 +287,8 @@ class RunLogger:
             run_dir, self.fs, request=req, log_lines=rec["lines"],
             started=rec["started"], ended=rec["ended"], status=rec["status"],
             xml_path=xml_path, dcs_path=dcs_path, sector=rec["sector"],
-            host_prefix=RESULTS_HOST_PREFIX)
+            host_prefix=RESULTS_HOST_PREFIX,
+            shift=rec.get("shift"), location=SITE)
         doc["fc7_id"] = fc7
         self.store(doc)
 
