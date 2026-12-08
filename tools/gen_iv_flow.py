@@ -156,13 +156,21 @@ CONTROL_HTML = """
     }
     if (msg.topic.indexOf('/state') >= 0 && p.state) {
       scope.state = p.state;
-      scope.busy = (p.state === 'running');
+      // Still busy while the bias ramps down: the worker thread is alive, so
+      // a second Start would only be rejected by the controller.
+      scope.busy = (p.state === 'running' || p.state === 'rampdown');
       if (p.state === 'running') {
         scope.total = p.rungs; scope.index = 0; scope.percent = 0;
         scope.window = 'started ' + p.start + ' UTC';
-      } else if (p.state === 'done' || p.state === 'aborted') {
+        scope.note = '';
+      } else if (p.state === 'rampdown') {
+        scope.note = 'ramping bias back to 0 V, waiting for VMon to confirm\\u2026';
+      } else if (p.state === 'done' || p.state === 'aborted' || p.state === 'error') {
         // The two timestamps the exporter needs for --iv-start / --iv-stop.
         scope.window = 'IV window (UTC): ' + p.start + '  ->  ' + p.stop;
+        scope.note = (p.reason ? p.reason + ' - ' : '') +
+                     (p.bias_down ? 'bias confirmed back at 0 V'
+                                  : 'BIAS NOT CONFIRMED DOWN, check the HV tab');
       } else if (p.reason) {
         scope.note = p.reason;
       }
@@ -178,6 +186,9 @@ PLOT_HTML = """
 .ivplot svg { width: 100%; height: 320px; }
 .ivplot .ivlegend span { display: inline-block; margin-right: 10px; }
 .ivplot .ivswatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }
+.ivplot .ivstatus { margin-top: 4px; opacity: 0.85; }
+.ivplot .ivwarn { color: #d32f2f; font-weight: 600; }
+.ivplot .ivok { color: #388e3c; }
 </style>
 
 <div class="ivplot">
@@ -192,17 +203,25 @@ PLOT_HTML = """
     <text x="56" y="284" text-anchor="end" fill="currentColor">0</text>
     <text x="56" y="26"  text-anchor="end" fill="currentColor">{{imaxLabel}}</text>
     <text x="60" y="296" text-anchor="middle" fill="currentColor">0</text>
+    <text x="340" y="296" text-anchor="middle" fill="currentColor">{{vmidLabel}}</text>
     <text x="620" y="296" text-anchor="end" fill="currentColor">{{vmaxLabel}}</text>
-    <!-- curves -->
-    <polyline ng-repeat="s in series" ng-attr-points="{{s.points}}"
-              fill="none" ng-attr-stroke="{{s.colour}}" stroke-width="1.6"/>
+    <!-- curves, with a marker on every rung so a missing point is visible -->
+    <g ng-repeat="s in series">
+      <polyline ng-attr-points="{{s.points}}" fill="none"
+                ng-attr-stroke="{{s.colour}}" stroke-width="1.6"/>
+      <circle ng-repeat="m in s.marks" ng-attr-cx="{{m.x}}" ng-attr-cy="{{m.y}}"
+              r="2" ng-attr-fill="{{s.colour}}"/>
+    </g>
   </svg>
   <div class="ivlegend">
     <span ng-repeat="s in series">
       <i class="ivswatch" ng-style="{background: s.colour}"></i>{{s.module}}
+      ({{s.n}} pts)
     </span>
     <span ng-if="!series.length">waiting for IV points&hellip;</span>
   </div>
+  <div class="ivstatus" ng-if="status">{{status}}</div>
+  <div class="ivstatus" ng-if="bias" ng-class="biasOk ? 'ivok' : 'ivwarn'">{{bias}}</div>
 </div>
 
 <script>
@@ -212,40 +231,44 @@ PLOT_HTML = """
   var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',
                  '#c2185b','#5d4037','#455a64','#afb42b'];
   var data = {};          // module -> [{v, i}]
+  var target = 0;         // requested |vmax|, so the axis spans the full ramp
   scope.series = [];
-  scope.vmaxLabel = ''; scope.imaxLabel = '';
+  scope.vmaxLabel = ''; scope.vmidLabel = ''; scope.imaxLabel = '';
+  scope.status = ''; scope.bias = ''; scope.biasOk = true;
 
   function redraw(){
-    var vmax = 0, imax = 0;
+    var vmax = 0, imax = 0, n = 0;
     Object.keys(data).forEach(function(m){
       data[m].forEach(function(p){
         if (p.v > vmax) vmax = p.v;
         if (p.i > imax) imax = p.i;
+        n += 1;
       });
     });
+    // The axis runs to the voltage that was REQUESTED, not to the highest one
+    // measured.  VMon lags the setpoint by a few volts, so scaling to the
+    // measurement made the top rung land exactly on the frame and read as if
+    // it were missing.
+    if (target > vmax) { vmax = target; }
     if (vmax <= 0) vmax = 1;
     if (imax <= 0) imax = 1;
     scope.vmaxLabel = '-' + vmax.toFixed(0);
+    scope.vmidLabel = '-' + (vmax / 2).toFixed(0);
     scope.imaxLabel = imax.toPrecision(3);
     scope.series = Object.keys(data).sort().map(function(m, k){
-      var pts = data[m].map(function(p){
-        var x = 60 + 560 * (p.v / vmax);
-        var y = 280 - 260 * (p.i / imax);
-        return x.toFixed(1) + ',' + y.toFixed(1);
-      }).join(' ');
-      return { module: m, colour: COLOURS[k % COLOURS.length], points: pts };
+      var marks = data[m].map(function(p){
+        return { x: (60 + 560 * (p.v / vmax)).toFixed(1),
+                 y: (280 - 260 * (p.i / imax)).toFixed(1) };
+      });
+      return { module: m, colour: COLOURS[k % COLOURS.length],
+               n: data[m].length, marks: marks,
+               points: marks.map(function(p){ return p.x + ',' + p.y; }).join(' ') };
     });
+    return n;
   }
 
-  scope.$watch('msg', function(msg){
-    if (!msg || !msg.topic) { return; }
-    var p = msg.payload || {};
-    if (msg.topic.indexOf('/state') >= 0 && p.state === 'running') {
-      data = {}; scope.series = [];      // new scan, clear the plot
-      return;
-    }
-    if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }
-    p.points.forEach(function(pt){
+  function add(points){
+    points.forEach(function(pt){
       var name = pt.module || (pt.slot + '/' + pt.channel);
       if (!data[name]) { data[name] = []; }
       data[name].push({
@@ -253,6 +276,62 @@ PLOT_HTML = """
         i: Math.abs(pt.current_na || 0) / 1000.0   // nA -> uA, as POTATO plots
       });
     });
+  }
+
+  function biasText(p){
+    var worst = null;
+    (p.rampdown || []).forEach(function(e){
+      if (e.voltage === null || e.voltage === undefined) { return; }
+      if (worst === null || Math.abs(e.voltage) > Math.abs(worst)) { worst = e.voltage; }
+    });
+    if (p.bias_down) {
+      return 'Bias returned to 0 V (highest channel ' +
+             (worst === null ? '?' : Math.abs(worst).toFixed(1)) + ' V).';
+    }
+    return 'WARNING: bias NOT confirmed below ' + (p.safe_v || 10) +
+           ' V - highest channel still at ' +
+           (worst === null ? 'unknown' : Math.abs(worst).toFixed(1) + ' V') +
+           '. Check the HV tab.';
+  }
+
+  scope.$watch('msg', function(msg){
+    if (!msg || !msg.topic) { return; }
+    var p = msg.payload || {};
+
+    if (msg.topic.indexOf('/state') >= 0) {
+      if (p.state === 'running') {
+        data = {}; scope.series = [];      // new scan, clear the plot
+        target = Math.abs(p.vmax || 0);
+        scope.status = 'scanning to -' + target.toFixed(0) + ' V, ' +
+                       (p.rungs || '?') + ' rungs';
+        scope.bias = ''; scope.biasOk = true;
+      } else if (p.state === 'rampdown') {
+        scope.status = 'scan finished, ramping bias back to 0 V\u2026';
+        scope.bias = ''; scope.biasOk = true;
+      } else if (p.state === 'done' || p.state === 'aborted' || p.state === 'error') {
+        scope.status = 'scan ' + p.state + ': ' + (p.points || 0) + ' points over ' +
+                       (p.rungs || 0) + ' rungs' +
+                       (p.reason ? ' - ' + p.reason : '');
+        scope.biasOk = !!p.bias_down;
+        scope.bias = biasText(p);
+      }
+      return;
+    }
+
+    // The authoritative series, published once at the end of the scan.  It
+    // replaces whatever the live /point stream managed to deliver, so a point
+    // dropped by an Angular digest cannot leave a gap in the saved-looking
+    // curve on screen.
+    if (msg.topic.indexOf('/curve') >= 0 && p.points) {
+      data = {};
+      target = Math.abs(p.vmax || target);
+      add(p.points);
+      redraw();
+      return;
+    }
+
+    if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }
+    add(p.points);
     redraw();
   });
 })(scope);
