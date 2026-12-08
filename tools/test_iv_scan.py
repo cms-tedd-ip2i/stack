@@ -316,6 +316,19 @@ class Trip(unittest.TestCase):
         self.assertEqual(state["tripped"][0]["module"], "7-12")
         self.assertAlmostEqual(state["tripped"][0]["setpoint"], 300.0)
 
+        # The rung the trip happened on is read AFTER the crate killed the
+        # channel, so it comes back as 0 V / 0 uA.  Keeping it drew a line
+        # from the breakdown straight back to the origin.
+        curve = [p for s, p in published if s == "curve"][0]["points"]
+        self.assertTrue(curve, "no points at all")
+        setpoints = [pt["setpoint"] for pt in curve]
+        self.assertNotIn(300.0, setpoints, "the dead rung was kept: %s" % setpoints)
+        self.assertEqual(max(setpoints), 200.0)
+        # and nothing in the curve is a zero-voltage reading except the
+        # pedestal rung at the very start
+        zeros = [pt for pt in curve[1:] if abs(pt["voltage"]) < 1e-9]
+        self.assertEqual(zeros, [], "zero-voltage points after the start: %s" % zeros)
+
 
 class LvCableSwap(unittest.TestCase):
     """The LV cables are swapped in pairs; the mapping must not depend on

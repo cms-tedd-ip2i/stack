@@ -183,7 +183,7 @@ CONTROL_HTML = """
 PLOT_HTML = """
 <style>
 .ivplot { font-family: inherit; font-size: 12px; }
-.ivplot svg { width: 100%; height: 320px; }
+.ivplot svg { width: 100%; height: 360px; }
 .ivplot .ivlegend span { display: inline-block; margin-right: 10px; }
 .ivplot .ivswatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }
 .ivplot .ivstatus { margin-top: 4px; opacity: 0.85; }
@@ -192,19 +192,30 @@ PLOT_HTML = """
 </style>
 
 <div class="ivplot">
-  <svg viewBox="0 0 640 320" preserveAspectRatio="none">
+  <svg viewBox="0 0 700 360" preserveAspectRatio="none">
+    <!-- grid and tick labels -->
+    <g ng-repeat="t in yticks">
+      <line x1="70" ng-attr-y1="{{t.pos}}" x2="680" ng-attr-y2="{{t.pos}}"
+            stroke="currentColor" stroke-width="0.4" opacity="0.18"/>
+      <line x1="66" ng-attr-y1="{{t.pos}}" x2="70" ng-attr-y2="{{t.pos}}"
+            stroke="currentColor" stroke-width="1"/>
+      <text x="62" ng-attr-y="{{t.pos + 4}}" text-anchor="end"
+            fill="currentColor">{{t.label}}</text>
+    </g>
+    <g ng-repeat="t in xticks">
+      <line ng-attr-x1="{{t.pos}}" y1="20" ng-attr-x2="{{t.pos}}" y2="300"
+            stroke="currentColor" stroke-width="0.4" opacity="0.18"/>
+      <line ng-attr-x1="{{t.pos}}" y1="300" ng-attr-x2="{{t.pos}}" y2="305"
+            stroke="currentColor" stroke-width="1"/>
+      <text ng-attr-x="{{t.pos}}" y="320" text-anchor="middle"
+            fill="currentColor">{{t.label}}</text>
+    </g>
     <!-- axes -->
-    <line x1="60" y1="280" x2="620" y2="280" stroke="#888" stroke-width="1"/>
-    <line x1="60" y1="20"  x2="60"  y2="280" stroke="#888" stroke-width="1"/>
-    <text x="340" y="308" text-anchor="middle" fill="currentColor">Voltage [-V]</text>
-    <text x="16" y="150" text-anchor="middle" fill="currentColor"
-          transform="rotate(-90 16 150)">{{ilabel}}</text>
-    <!-- ticks -->
-    <text x="56" y="284" text-anchor="end" fill="currentColor">0</text>
-    <text x="56" y="26"  text-anchor="end" fill="currentColor">{{imaxLabel}}</text>
-    <text x="60" y="296" text-anchor="middle" fill="currentColor">0</text>
-    <text x="340" y="296" text-anchor="middle" fill="currentColor">{{vmidLabel}}</text>
-    <text x="620" y="296" text-anchor="end" fill="currentColor">{{vmaxLabel}}</text>
+    <line x1="70" y1="300" x2="680" y2="300" stroke="currentColor" stroke-width="1"/>
+    <line x1="70" y1="20"  x2="70"  y2="300" stroke="currentColor" stroke-width="1"/>
+    <text x="375" y="344" text-anchor="middle" fill="currentColor">Voltage [-V]</text>
+    <text x="16" y="160" text-anchor="middle" fill="currentColor"
+          transform="rotate(-90 16 160)">{{ilabel}}</text>
     <!-- curves, with a marker on every rung so a missing point is visible -->
     <g ng-repeat="s in series">
       <polyline ng-attr-points="{{s.points}}" fill="none"
@@ -230,21 +241,62 @@ PLOT_HTML = """
   // present in the node-red image for this to render.
   var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',
                  '#c2185b','#5d4037','#455a64','#afb42b'];
+  var X0 = 70, X1 = 680, Y0 = 300, Y1 = 20;   // plot frame
   var data = {};          // module -> [{v, i}]
   var runStart = null;    // start time of the scan on screen
   var target = 0;         // requested |vmax|, so the axis spans the full ramp
   scope.series = [];
-  scope.vmaxLabel = ''; scope.vmidLabel = ''; scope.imaxLabel = '';
+  scope.xticks = []; scope.yticks = [];
   scope.status = ''; scope.bias = ''; scope.biasOk = true;
   scope.ilabel = 'Current [-uA]';
 
+  // A round tick interval that gives roughly `count` divisions: 1, 2, 2.5 or
+  // 5 times a power of ten, so the labels read as numbers a person would
+  // choose rather than as fractions of whatever the maximum happened to be.
+  function niceStep(range, count){
+    if (!(range > 0)) { return 1; }
+    var raw = range / count;
+    var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var norm = raw / mag;
+    var step;
+    // Rounding breakpoints, not ceilings: picking the next step UP whenever
+    // norm just exceeded 1 chose 200 for a 509 uA range and left the axis
+    // with three labels.  1.5 / 3 / 7 round to the nearest nice number
+    // instead, which keeps five or six divisions across the range.
+    if (norm < 1.5)      { step = 1; }
+    else if (norm < 3)   { step = 2; }
+    else if (norm < 7)   { step = 5; }
+    else                 { step = 10; }
+    return step * mag;
+  }
+
+  function fmt(value, step){
+    if (step >= 1)    { return value.toFixed(0); }
+    if (step >= 0.1)  { return value.toFixed(1); }
+    if (step >= 0.01) { return value.toFixed(2); }
+    return value.toPrecision(2);
+  }
+
+  function ticks(max, count, lo, hi, negative){
+    var step = niceStep(max, count);
+    var out = [];
+    // 1e-9 guards the last tick against falling off through float error.
+    for (var v = 0; v <= max + 1e-9; v += step) {
+      out.push({
+        pos: (lo + (hi - lo) * (v / max)).toFixed(1),
+        label: (negative && v > 0 ? '-' : '') + fmt(v, step)
+      });
+      if (out.length > 40) { break; }
+    }
+    return out;
+  }
+
   function redraw(){
-    var vmax = 0, imax = 0, n = 0;
+    var vmax = 0, imax = 0;
     Object.keys(data).forEach(function(m){
       data[m].forEach(function(p){
         if (p.v > vmax) vmax = p.v;
         if (p.i > imax) imax = p.i;
-        n += 1;
       });
     });
     // The axis runs to the voltage that was REQUESTED, not to the highest one
@@ -254,23 +306,25 @@ PLOT_HTML = """
     if (target > vmax) { vmax = target; }
     if (vmax <= 0) vmax = 1;
     if (imax <= 0) imax = 1;
-    scope.vmaxLabel = '-' + vmax.toFixed(0);
-    scope.vmidLabel = '-' + (vmax / 2).toFixed(0);
-    scope.imaxLabel = imax.toPrecision(3);
+    scope.xticks = ticks(vmax, 6, X0, X1, true);
+    scope.yticks = ticks(imax, 5, Y0, Y1, false);
     scope.series = Object.keys(data).sort().map(function(m, k){
       var marks = data[m].map(function(p){
-        return { x: (60 + 560 * (p.v / vmax)).toFixed(1),
-                 y: (280 - 260 * (p.i / imax)).toFixed(1) };
+        return { x: (X0 + (X1 - X0) * (p.v / vmax)).toFixed(1),
+                 y: (Y0 - (Y0 - Y1) * (p.i / imax)).toFixed(1) };
       });
       return { module: m, colour: COLOURS[k % COLOURS.length],
                n: data[m].length, marks: marks,
                points: marks.map(function(p){ return p.x + ',' + p.y; }).join(' ') };
     });
-    return n;
   }
 
   function add(points){
     points.forEach(function(pt){
+      // A rung measured after the crate had already killed the channel is a
+      // zero from a dead channel, not a measurement.  The controller drops
+      // these now; this guards against an older one still sending them.
+      if (pt.tripped) { return; }
       var name = pt.module || (pt.slot + '/' + pt.channel);
       if (!data[name]) { data[name] = []; }
       // Every channel's current monitor sits on its own stable DC offset, and
