@@ -137,11 +137,13 @@ CONTROL_HTML = """
       .map(function(m){ return {slot: m.slot, channel: m.channel, module: m.module}; });
     if (!sel.length) { scope.note = "Select at least one module first."; return; }
     scope.note = "";
-    scope.send({ action: "start", vmax: parseFloat(scope.vmax), channels: sel });
+    // Must be wrapped in payload: scope.send() sends the object AS the
+    // message, so a bare {action:...} arrives with msg.payload undefined.
+    scope.send({ payload: { action: "start", vmax: parseFloat(scope.vmax), channels: sel } });
   };
   scope.abort = function(){
     scope.note = "";
-    scope.send({ action: "abort" });
+    scope.send({ payload: { action: "abort" } });
   };
 
   scope.$watch('msg', function(msg){
@@ -259,7 +261,9 @@ PLOT_HTML = """
 
 COMMAND_FUNC = """
 // Turn the dashboard action into the MQTT command control_ps.py expects.
-var p = msg.payload || {};
+// Accept the action either wrapped in payload or at the top level, so a
+// template that calls scope.send({action:...}) still works.
+var p = (msg.payload && msg.payload.action) ? msg.payload : msg;
 if (p.action === 'abort') {
     return { topic: '/SY4527/cmd/ivabort', payload: 'abort' };
 }
