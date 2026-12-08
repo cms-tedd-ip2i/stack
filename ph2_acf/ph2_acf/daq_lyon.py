@@ -33,8 +33,81 @@ ANSI_SGR_RE = re.compile(r"\x1b\[[0-9;]*m")
 # mode that is meant to keep running, and it only prints this on shutdown too.
 CALIBRATION_DONE_MARKERS = ("Halted",)
 
+# --------------------------------------------------------------------------
+# Which calibrations exist is Ph2_ACF's business, not ours. `runCalibration
+# --help` prints its own catalogue, so we read it at startup instead of
+# keeping a list here that silently goes stale: when a test is added
+# upstream, it appears in the dashboard with no edit on this side.
+#
+# Inside the -c block the catalogue is laid out purely by tab depth:
+#   1 tab   a category ("2S Module Calibrations"), and the ---- rules
+#   2 tabs  a suite ("2SfullTest")
+#   3 tabs  a calibration ("PedeNoise: Measure noise and Pedestal/pulse peak")
+# Both a suite name and a single calibration name are valid values for -c.
+#
+# Running --help starts nothing: it prints usage and exits before any
+# hardware is touched.
+# --------------------------------------------------------------------------
+CATALOGUE_CMD = "runCalibration --help"
+CATALOGUE_RULE_RE = re.compile(r"^-{10,}$")
+CATALOGUE_CALIB_RE = re.compile(r"^(?P<name>\S+?):\s*(?P<desc>.*)$")
+CATALOGUE_LOGPREFIX_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4} [\d:]+: \|\d+\|\w\| ")
+
+
+def _tab_depth(line):
+    n = 0
+    while n < len(line) and line[n] == "\t":
+        n += 1
+    return n
+
+
+def parse_calibration_catalogue(text):
+    """{"categories": {cat: {suite: [{name, desc}]}}, "all": [...]}."""
+    categories = {}
+    category = suite = None
+    started = False
+
+    for raw in text.splitlines():
+        line = CATALOGUE_LOGPREFIX_RE.sub("", ANSI_SGR_RE.sub("", raw)).rstrip()
+        if not started:
+            if line.startswith("-c <value>") or "--calibration" in line:
+                started = True
+            continue
+
+        body = line.strip()
+        if body and _tab_depth(line) == 0 and line.startswith("-"):
+            break                      # back at column 0: another option
+        if not body or CATALOGUE_RULE_RE.match(body):
+            continue
+
+        depth = _tab_depth(line)
+        if depth <= 1:
+            if body.endswith(":"):     # the option's own description line
+                continue
+            category = body
+            categories.setdefault(category, {})
+            suite = None
+        elif depth == 2 and category is not None:
+            suite = body
+            categories[category].setdefault(suite, [])
+        elif depth >= 3 and category is not None and suite is not None:
+            m = CATALOGUE_CALIB_RE.match(body)
+            name, desc = (m.group("name"), m.group("desc")) if m else (body, "")
+            categories[category][suite].append(
+                {"name": name, "desc": desc.strip()})
+
+    names = set()
+    for groups in categories.values():
+        for suite_name, members in groups.items():
+            names.add(suite_name)
+            names.update(c["name"] for c in members)
+
+    return {"categories": categories, "all": sorted(names)}
+
 
 class Ph2ACFController:
+    # Kept only as the floor if the catalogue cannot be read - see
+    # _discover_calibrations. The live list comes from Ph2_ACF itself.
     ALLOWED_CALIBRATIONS = {
         "LPGBTID",
         "MinimalTest",
@@ -52,6 +125,7 @@ class Ph2ACFController:
         self.args = args
         self.mqtt_host = mqtt_host
         self.mqtt_port = mqtt_port
+        self.calibration_catalogue = self._discover_calibrations()
         self.mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         self.mqtt_client.on_connect = self.on_connect
         self.mqtt_client.on_message = self.on_message
@@ -59,6 +133,42 @@ class Ph2ACFController:
         self.mqtt_client.loop_start()
         self._jobs = {}
         self._jobs_lock = threading.Lock()
+
+    def _discover_calibrations(self):
+        """Read the catalogue out of runCalibration --help, once, at startup.
+
+        Falls back to ALLOWED_CALIBRATIONS if that cannot be done, so a
+        change in the help layout degrades to the old behaviour instead of
+        leaving the DAQ unable to run anything.
+        """
+        try:
+            result = subprocess.run(
+                ["bash", "-lc",
+                 self._with_ph2_environment(f"{CATALOGUE_CMD} 2>&1")],
+                capture_output=True, text=True, timeout=120,
+            )
+            catalogue = parse_calibration_catalogue(result.stdout
+                                                    + result.stderr)
+            if catalogue["all"]:
+                logger.info(
+                    "Calibration catalogue: %d values in %d categories",
+                    len(catalogue["all"]), len(catalogue["categories"]),
+                )
+                return catalogue
+            logger.warning(
+                "runCalibration --help produced no catalogue; "
+                "falling back to the built-in list")
+        except Exception as exc:
+            logger.warning("Could not read the calibration catalogue (%s); "
+                           "falling back to the built-in list", exc)
+        return {"categories": {"Built-in": {"": [
+                    {"name": n, "desc": ""}
+                    for n in sorted(self.ALLOWED_CALIBRATIONS)]}},
+                "all": sorted(self.ALLOWED_CALIBRATIONS)}
+
+    def allowed_calibrations(self):
+        return set(self.calibration_catalogue.get("all")
+                   or self.ALLOWED_CALIBRATIONS)
 
     def _connect_with_retry(self, retries, delay):
         """Connect to the broker, retrying before giving up.
@@ -280,6 +390,15 @@ class Ph2ACFController:
                     logger.error(f"Invalid JSON payload: {e}")
                     self.mqtt_client.publish("ph2_acf/output", f"Invalid JSON payload: {e}")
 
+            # What tests exist is Ph2_ACF's answer to give, so the dashboard
+            # asks rather than carrying a copy of the list. Read-only.
+            if msg.topic == "ph2_acf/commands/list_calibrations":
+                self.mqtt_client.publish(
+                    "ph2_acf/output/calibrations",
+                    json.dumps(self.calibration_catalogue),
+                )
+                return
+
             if msg.topic in (
                 "ph2_acf/commands/lpgbt_id",
                 "ph2_acf/commands/run_calibration",
@@ -303,29 +422,61 @@ class Ph2ACFController:
                         )
                         return
 
-                    if not xml_file_path:
+                    # Rerun from a previous run: Ph2_ACF reuses the hardware
+                    # description saved in that run's result directory, so no
+                    # XML is copied and none is needed.
+                    run_number = payload.get("run_number")
+                    if run_number is not None:
+                        try:
+                            run_number = int(run_number)
+                        except (TypeError, ValueError):
+                            self._publish_event(
+                                fc7_id, "error",
+                                line=f"Invalid run number: {run_number!r}")
+                            return
+                        if run_number < 0:
+                            self._publish_event(
+                                fc7_id, "error",
+                                line=f"Invalid run number: {run_number}")
+                            return
+
+                    if run_number is None and not xml_file_path:
                         self._publish_event(
                             fc7_id,
                             "error",
-                            line="XML file path not provided.",
+                            line="Neither an XML file path nor a run number "
+                                 "was provided.",
                         )
                         return
 
-                    if calibration not in self.ALLOWED_CALIBRATIONS:
+                    allowed = self.allowed_calibrations()
+                    if calibration not in allowed:
                         self._publish_event(
                             fc7_id,
                             "error",
                             line=(
                                 f"Unsupported calibration '{calibration}'. "
-                                f"Allowed values: "
-                                f"{', '.join(sorted(self.ALLOWED_CALIBRATIONS))}"
+                                f"{len(allowed)} values are available; ask "
+                                f"ph2_acf/commands/list_calibrations for them."
                             ),
+                        )
+                        return
+
+                    job_name = f"calibration:{calibration}"
+                    if run_number is not None:
+                        self._start_job(
+                            fc7_id,
+                            job_name,
+                            self.run_calibration,
+                            fc7_id,
+                            None,
+                            calibration,
+                            run_number,
                         )
                         return
 
                     xml_file_dest = self.copy_xml_file(xml_file_path)
                     if xml_file_dest:
-                        job_name = f"calibration:{calibration}"
                         self._start_job(
                             fc7_id,
                             job_name,
@@ -441,11 +592,28 @@ class Ph2ACFController:
             logger.exception("Error in configure_fpga")
             self._publish_event(fc7_id, "error", line=f"Error: {exc}")
 
-    def run_calibration(self, fc7_id, xml_file, calibration):
-        if not xml_file:
+    def run_calibration(self, fc7_id, xml_file, calibration, run_number=None):
+        """Run a calibration from an XML file, or from a previous run.
+
+        With run_number set, Ph2_ACF is given -r instead of -f and reuses the
+        hardware description saved in that run's result directory. That is
+        only meaningful when the SAME modules are still connected: the saved
+        description names the modules the run was taken with, so reusing it
+        against different hardware tests the wrong thing. Nothing here can
+        verify that, so the caller must - see doc/runlog.md.
+        """
+        if run_number is None and not xml_file:
+            # Previously a silent -1, which left the dashboard showing a job
+            # that simply never produced anything.
+            self._publish_event(
+                fc7_id,
+                "error",
+                line="No hardware description: neither an XML file nor a "
+                     "run number to take one from.",
+            )
             return -1
 
-        if calibration not in self.ALLOWED_CALIBRATIONS:
+        if calibration not in self.allowed_calibrations():
             self._publish_event(
                 fc7_id,
                 "error",
@@ -453,10 +621,11 @@ class Ph2ACFController:
             )
             return -1
 
-        command = (
-            f"runCalibration -f {shlex.quote(xml_file)} "
-            f"-c {shlex.quote(calibration)}"
-        )
+        if run_number is not None:
+            source = f"-r {shlex.quote(str(run_number))}"
+        else:
+            source = f"-f {shlex.quote(xml_file)}"
+        command = f"runCalibration {source} -c {shlex.quote(calibration)}"
         return self._stream_command(
             fc7_id,
             command,
