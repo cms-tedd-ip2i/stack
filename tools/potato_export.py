@@ -453,10 +453,26 @@ def resolve_channels(args):
             )
 
     hv, lv = entry.get("hv", {}), entry.get("lv", {})
+    resolved = []
     for label, block in (("hv", hv), ("lv", lv)):
-        if "board" not in block or "channel" not in block:
+        channel = dcs_channel_of(block)
+        if "board" not in block or channel is None:
             raise SystemExit("incomplete %s mapping in %s" % (label, args.dcs_config))
-    return hv["board"], hv["channel"], lv["board"], lv["channel"]
+        resolved += [block["board"], channel]
+    return tuple(resolved)
+
+
+def dcs_channel_of(block):
+    """The channel number of an hv/lv block, whichever key spelling is used.
+
+    config_files/dcs.yaml and dcs_sector2.yaml spell it `channel`, while
+    dcs_sector5.yaml spells it `chan`. Accepting both avoids silently
+    dropping a whole sector's mapping.
+    """
+    for key in ("channel", "chan"):
+        if key in block:
+            return block[key]
+    return None
 
 
 # --------------------------------------------------------------------------- #
