@@ -74,12 +74,19 @@ services:
       - ./cablingmap:/opt/cablingmap-gen:ro
       - ${CABLINGMAP_SRC:-/home/daqtedd/cablingmap_src/cablingmap-master}:/opt/cablingmap:ro
       - ./config_staging:/work/staging
+      # Where daq_lyon.py looks for an XML (/opt/data/<name>, which it then
+      # copies into /opt/Ph2_ACF/settings/ itself). Writable, because the
+      # "Publish XMLs to DAQ" button copies the staged XMLs here. Only XMLs
+      # are ever written; dcs.yaml is not, and nothing here touches
+      # ph2_acf/settings/ directly.
+      - ./shared_ph2acf_files:/opt/data
     environment:
       # The broker lives on the services host, as it does for ph2_acf.
       - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
       - MQTT_PORT=${MQTT_PORT:-1883}
       - CABLINGMAP_SRC=/opt/cablingmap
       - CABLINGMAP_STAGING=/work/staging
+      - CABLINGMAP_DAQ_DIR=/opt/data
       - PYTHONDONTWRITEBYTECODE=1
       - PYTHONUNBUFFERED=1
     logging:

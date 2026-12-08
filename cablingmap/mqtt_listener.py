@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -45,9 +46,16 @@ logger = logging.getLogger("cablingmap-listener")
 GENERATOR = Path(__file__).resolve().parent / "generate_configs.py"
 
 COMMAND_TOPIC = "cablingmap/commands/generate"
+PUBLISH_TOPIC = "cablingmap/commands/publish"
 STATUS_TOPIC = "cablingmap/commands/status"
 OUTPUT_TOPIC = "cablingmap/output"
 DCS_TOPIC = "cablingmap/output/dcs_yaml"
+
+# Where daq_lyon.py looks for an XML. It resolves the name it is given as
+# /opt/data/<basename> and copies it to /opt/Ph2_ACF/settings/ itself
+# (daq_lyon.py:357), so THIS directory is the DAQ's source of truth - putting a
+# file only in ph2_acf/settings/ is not enough to make a test able to load it.
+DAQ_DIR = os.environ.get("CABLINGMAP_DAQ_DIR", "/opt/data")
 
 # Touched only while the broker connection is up, so the compose healthcheck
 # can tell "process alive" from "actually listening".
@@ -158,6 +166,11 @@ class CablingMapListener:
                     self._publish_event("idle", line="No run yet.")
                 return
 
+            if msg.topic == PUBLISH_TOPIC:
+                threading.Thread(target=self._publish_to_daq,
+                                 daemon=True).start()
+                return
+
             if msg.topic != COMMAND_TOPIC:
                 return
 
@@ -196,6 +209,67 @@ class CablingMapListener:
         finally:
             with self._lock:
                 self._busy = False
+
+    # -- publishing the XMLs to where the DAQ reads them ------------------
+    def _publish_to_daq(self):
+        """Copy the staged XMLs into the directory daq_lyon.py reads.
+
+        Separate from generation, and deliberately a second button: generating
+        is harmless, making a config loadable by the DAQ is not. Only the XMLs
+        move. dcs.yaml never does - it decides which SY4527 channel powers
+        which module, so it keeps its diff-reviewed manual promotion.
+        """
+        try:
+            manifest_path = self.staging / "generated.json"
+            if not manifest_path.is_file():
+                self._publish_event(
+                    "error", line="Nothing to publish: generate first.")
+                return
+            manifest = json.loads(manifest_path.read_text())
+            entries = manifest.get("xml") or []
+            if not entries:
+                self._publish_event("error",
+                                    line="Nothing to publish: no XMLs staged.")
+                return
+
+            daq = Path(DAQ_DIR)
+            if not daq.is_dir():
+                self._publish_event(
+                    "error",
+                    line=f"{daq} is not mounted; cannot publish to the DAQ.")
+                return
+
+            copied, replaced, fc7_map = [], [], {}
+            for entry in entries:
+                name = entry.get("file")
+                src = self.staging / name
+                if not src.is_file():
+                    self._publish_event("error",
+                                        line=f"staged file missing: {name}")
+                    return
+                dst = daq / name
+                existed = dst.exists()
+                shutil.copyfile(src, dst)
+                (replaced if existed else copied).append(name)
+                fc7_map[f"fc7_{entry.get('fc7')}"] = name
+
+            spec = manifest.get("spec") or {}
+            line = (f"Published {len(entries)} XML(s) to {daq}: "
+                    f"{len(copied)} new, {len(replaced)} replaced. "
+                    f"They are now selectable in the Ph2_ACF tab.")
+            result = {
+                "event": "published",
+                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "line": line, "fc7_map": fc7_map, "spec": spec,
+                "new": copied, "replaced": replaced, "daq_dir": str(daq),
+            }
+            self._last = result
+            self.mqtt_client.publish(OUTPUT_TOPIC, json.dumps(result))
+            logger.info(line)
+        except Exception as exc:
+            logger.exception("publish failed")
+            self._publish_event("error",
+                                line=f"Publish failed: {type(exc).__name__}: {exc}")
 
     # -- the work --------------------------------------------------------
     @staticmethod
@@ -283,11 +357,17 @@ class CablingMapListener:
         xml_files = [x.get("file") for x in manifest.get("xml", [])]
         dcs_file = (manifest.get("dcs") or {}).get("file")
 
+        # fc7 -> filename, so the dashboard can offer exactly the files just
+        # generated and preselect the one belonging to the chosen FC7.
+        fc7_map = {f"fc7_{x.get('fc7')}": x.get("file")
+                   for x in manifest.get("xml", [])}
+
         self._publish_event(
             "files", dcs=dcs_file, xml=xml_files, manifest=manifest,
-            staging=str(outdir),
+            fc7_map=fc7_map, staging=str(outdir),
             line=f"Generated {dcs_file} and {len(xml_files)} XML file(s) "
-                 f"in {outdir} on this host.")
+                 f"in {outdir}. Press 'Publish XMLs to DAQ' to make them "
+                 f"loadable by Ph2_ACF.")
 
         # The CAEN control path reads dcs.yaml on the services host, which has
         # its own checkout, so publish the text too. The dashboard stages it

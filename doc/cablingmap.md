@@ -58,19 +58,85 @@ All five must be selected. They are deliberately not defaulted — generating fo
 a sector nobody chose is the one mistake worth refusing — so the panel answers
 `Select all parameters first. Missing: …` instead of guessing.
 
+### 1b.1 Handing the XMLs to Ph2_ACF
+
+Generating only *stages* the files on mu03. To make them loadable by the DAQ,
+press **Publish XMLs to DAQ**. That copies the staged XMLs into
+`shared_ph2acf_files/`, which is the directory `daq_lyon.py:357` resolves an
+XML against (`/opt/data/<basename>`, which it then copies into
+`/opt/Ph2_ACF/settings/` itself). The log reports which files were new and
+which replaced an existing one.
+
+Publishing is a **separate press on purpose**. Generating is harmless; making a
+config loadable by the DAQ is not, so the two are not one button.
+
+After publishing, the operator's remaining work on the **Ph2_ACF** tab is:
+
+1. pick the FC7 — *Select xml file* is then filled in automatically with that
+   FC7's freshly generated config;
+2. pick a calibration (and HV setV if the test needs it);
+3. **Run Selected Test**.
+
+Three behaviours are worth knowing, because each is a deliberate guard:
+
+* **Before** a publish, the *Select xml file* dropdown is left exactly as it
+  was. Files that exist only in `config_staging/` are never offered, because
+  the DAQ could not read them.
+* Once published, the dropdown offers **only** the files just generated, so a
+  config from an earlier sector cannot be picked by accident.
+* Choosing an FC7 that this sector generated nothing for (it has no modules on
+  it) **clears** the selection rather than leaving the previous FC7's file
+  sitting there. `Build calibration command` then refuses with its existing
+  `Select an FC7 and XML file before running a test.` — the alternative would
+  be a test run against the wrong detector description.
+
+`dcs.yaml` is **not** moved by this button. It keeps the manual, diff-reviewed
+promotion of §8, because it decides which SY4527 slot and channel powers which
+module.
+
+Because several sectors' configs can sit in `shared_ph2acf_files/` at once, the
+filenames carry the sector: `sector_test_s<SECTOR>_fc7_<N>_<TYPE>.xml`
+(`cablingmap.yaml: xml_filename`). A new sector can therefore never silently
+overwrite another's config, and the filename itself records where it came from.
+
 ### How it is wired
 
 ```
-dashboard (lyoilcdaq02)                       lyocmsmu03
+dashboard (lyoilcdaq02)                        lyocmsmu03
   5 ui_dropdown
     -> flow vars
-  ui_button
-    -> mqtt out  cablingmap/commands/generate ---> cablingmap_listener
-                                                     runs generate_configs.py
-                                                     writes config_staging/
-  ui_template <- mqtt in cablingmap/output   <---   streamed log + manifest
+  ui_button "Generate"
+    -> mqtt out  cablingmap/commands/generate  ---> cablingmap_listener
+                                                      runs generate_configs.py
+                                                      writes config_staging/
+  ui_template <- mqtt in cablingmap/output     <---    streamed log + manifest
   file node   <- mqtt in cablingmap/output/dcs_yaml
+
+  ui_button "Publish XMLs to DAQ"
+    -> mqtt out  cablingmap/commands/publish   ---> copies config_staging/*.xml
+                                                      into shared_ph2acf_files/
+                                                      (= /opt/data, what
+                                                       daq_lyon.py reads)
+              <- "published" event with fc7_map <---
+
+  Ph2_ACF tab:
+    "offer generated XMLs"  -> ui_dropdown "Select xml file"  (msg.options)
+                            -> function   "Set Payload"       (flow.xml_file)
+    ui_dropdown "Select FC7" -> "preselect XML for chosen FC7"
 ```
+
+Two details of that last block are easy to get wrong if the flow is ever
+rebuilt by hand:
+
+* At runtime `ui_dropdown` takes `msg.options` as **plain strings** (or
+  `{label: value}` pairs) — *not* the `{label: …, value: …}` objects the editor
+  stores. Sending the editor's shape renders three rows reading `label` and
+  `value`.
+* The widget's `passthru` does **not** forward an empty payload, so clearing
+  the selection through the widget alone would leave `flow.xml_file` holding
+  the previous filename while the UI showed blank. Both functions therefore
+  also feed the tab's own `Set Payload` node directly, which keeps the widget
+  and the variable `Build calibration command` reads in step.
 
 The listener (`cablingmap/mqtt_listener.py`, compose service
 `cablingmap_listener`) is modelled on `ph2_acf/ph2_acf/daq_lyon.py`: same paho
@@ -94,17 +160,56 @@ Promoting it is still the manual, diff-reviewed step in §8.
 ### Deploying a change to the flow
 
 `node-red/data/flows.json` is tracked in git, and Node-RED runs on the services
-host from *its* checkout. Editing it here changes nothing until that host pulls
-and Node-RED reloads:
+host, lyoilcdaq02.
+
+**Build the patch on top of what is live, never on top of the tracked file.**
+On 2026-12-08 the two had drifted apart in both directions: the live dashboard
+had a whole `CAEN IV Scan` tab that had been built in the browser and never
+written back, and the tracked file had a cablingmap tab that had never been
+deployed. Pushing the tracked file as-is would have deleted the IV-scan panel,
+`SY4527 cmd` node and all.
+
+So the deploy sequence is: read the live flows, patch *those*, check that no
+live node is lost, push, then write the result back into the repo so the two
+agree again.
 
 ```bash
-# on lyoilcdaq02, in ~/Tracker_DCS/stack
-git pull
-docker compose -f docker-compose.services.yml restart nodered
+# from mu03 (lyoilcdaq02:1880 is reachable from there)
+curl -s http://lyoilcdaq02.in2p3.fr:1880/flows -o /tmp/live_flows.json
+python3 driver/build_flow.py --flows /tmp/live_flows.json --out /tmp/flows_deploy.json
+# the builder prints "existing nodes patched (wires only)"; confirm it is 1
 ```
 
-The flow was added with `driver/build_flow.py`-style deterministic node ids, so
-re-applying it replaces only its own 24 nodes and leaves the other 3198 alone.
+Then POST it back with the live `rev` for optimistic locking, so a concurrent
+edit is rejected rather than silently overwritten, and
+`Node-RED-Deployment-Type: full` to restart the flows:
+
+```bash
+curl -s -X POST http://lyoilcdaq02.in2p3.fr:1880/flows \
+     -H 'Content-Type: application/json' \
+     -H 'Node-RED-API-Version: v2' \
+     -H 'Node-RED-Deployment-Type: full' \
+     -d "{\"flows\": $(cat /tmp/flows_deploy.json), \"rev\": \"<rev from GET>\"}"
+```
+
+A full deploy stops and restarts every node. Before doing it, check what fires
+on startup — `inject` nodes with `once: true`. Today there is exactly one,
+`Initialize IV defaults`, and it feeds a single function node with no onward
+wires, so nothing is published to the SY4527. **Re-check this if an inject is
+ever added**; a restart that commands the HV crate would be a nasty surprise.
+The other three injects are the 1 s temperature/humidity/pressure simulators,
+which already run continuously.
+
+Keep a copy of the live flows before every deploy
+(`~/nodered_backups/flows_live_<timestamp>.json` on mu03), and afterwards write
+what is live back into `node-red/data/flows.json` and commit it, so the tracked
+file keeps describing what is actually running.
+
+The flow is added with deterministic node ids derived from node names
+(`driver/build_flow.py`), so re-applying it replaces only its own 28 nodes and
+touches exactly one foreign node: the `Select FC7` dropdown, whose existing
+wires are preserved and ours appended. With nothing generated, that tab behaves
+exactly as it did before.
 
 ## 2. Inputs
 
@@ -163,9 +268,12 @@ output. That is upstream behaviour, not a bug here.
   (ramp rates, trips, setV) comes from `cablingmap/templates/global.yml`.
   Boards follow upstream's `lvBoardsOffset=0`, `hvBoardsOffset=12`, i.e. LV
   from board 1 and HV from board 13.
-* `sector_test_fc7_<N>_<TYPE>.xml` — one Ph2_ACF config per FC7, with exactly
-  one `<OpticalGroup>` per **installed** module. Each group carries an XML
-  comment naming its module and ring, so the file is self-documenting.
+* `sector_test_s<SECTOR>_fc7_<N>_<TYPE>.xml` — one Ph2_ACF config per FC7, with
+  exactly one `<OpticalGroup>` per **installed** module. Each group carries an
+  XML comment naming its module and ring, so the file is self-documenting. The
+  sector is in the name (`cablingmap.yaml: xml_filename`) because published
+  files from several sectors share `shared_ph2acf_files/`; without it, a new
+  sector would quietly overwrite an earlier one's config.
 * `generated.json` — a machine-readable record of the run: the sector spec,
   every output file, the template and target IP used, and the channel list.
 
@@ -365,3 +473,34 @@ Ph2_ACF expects before promoting an XML**, since it selects a physical link.
   ```bash
   docker compose -f docker-compose.cablingmap.yml --profile tools build cablingmap
   ```
+
+* `cablingmap_listener` is the one long-running piece. Besides
+  `config_staging/` it mounts `shared_ph2acf_files/` at `/opt/data`
+  (`CABLINGMAP_DAQ_DIR`), which is the only writable path outside staging and
+  is written to **only** by the publish command. It is `restart:
+  unless-stopped` and sits behind the `listener` profile, so a bare
+  `docker compose up` still does not start it.
+* Its healthcheck is a heartbeat file (`/tmp/cablingmap_listener.alive`,
+  touched every 30 s and only while the broker connection is up, stale after
+  90 s), not `pgrep`. `python:3.11-slim` ships no procps, so the `pgrep -f`
+  check copied from the `ph2_acf` service reported `unhealthy` forever; the
+  heartbeat is also a stronger liveness signal, since a listener with a dead
+  broker connection is useless even though its process is alive.
+
+## 11. MQTT interface
+
+| direction | topic | payload |
+|-----------|-------|---------|
+| in | `cablingmap/commands/generate` | the five-key sector spec, as JSON |
+| in | `cablingmap/commands/publish` | empty; publishes the last staged run |
+| in | `cablingmap/commands/status` | empty; asks for a status event |
+| out | `cablingmap/output` | `start`, `line`, `files`, `end`, `published`, `busy`, `error` |
+| out | `cablingmap/output/dcs_yaml` | the generated `dcs.yaml` as text |
+
+The `files` and `published` events both carry `fc7_map`, a
+`{"fc7_<N>": "<filename>"}` dictionary — this is what lets the Ph2_ACF tab
+preselect the right XML for a chosen FC7. Only the `published` one feeds the
+dropdown; see §1b.1 for why.
+
+Generation is single-flight: a second `generate` while one is running answers
+`busy` rather than queueing or running two at once.

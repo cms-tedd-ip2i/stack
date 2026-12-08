@@ -102,6 +102,13 @@
         "env": []
     },
     {
+        "id": "112f462e84f670df",
+        "type": "tab",
+        "label": "CAEN IV Scan (dcs_sector5.yaml)",
+        "disabled": false,
+        "info": "IV curve for selected modules, driven by the ivscan command in control_ps.py. Step pattern and timing are fixed to GIPHT's values; only the maximum bias and the module selection are operator inputs."
+    },
+    {
         "id": "92cb434a46f1a14b",
         "type": "group",
         "z": "54d7ac08cec67bf3",
@@ -8686,17 +8693,6 @@
         "willPayload": ""
     },
     {
-        "id": "453b130aa9ddfbad",
-        "type": "ui_group",
-        "name": "HV Module 1",
-        "tab": "3b99eef0cb047a47",
-        "order": 1,
-        "disp": true,
-        "width": "30",
-        "collapse": true,
-        "className": "Module 1"
-    },
-    {
         "id": "48b344b7.f0736c",
         "type": "ui_tab",
         "name": "Global View",
@@ -8902,28 +8898,6 @@
         "tab": "48b344b7.f0736c",
         "order": 5,
         "disp": true,
-        "width": "30",
-        "collapse": false,
-        "className": ""
-    },
-    {
-        "id": "a2d9ac75438797b7",
-        "type": "ui_group",
-        "name": "CHART",
-        "tab": "0a734ef04f43c77a",
-        "order": 2,
-        "disp": false,
-        "width": "30",
-        "collapse": false,
-        "className": ""
-    },
-    {
-        "id": "3c4ffa4110cd59c8",
-        "type": "ui_group",
-        "name": "VARIABLES",
-        "tab": "0a734ef04f43c77a",
-        "order": 1,
-        "disp": false,
         "width": "30",
         "collapse": false,
         "className": ""
@@ -9294,46 +9268,6 @@
         "willPayload": ""
     },
     {
-        "id": "3dfefce29d358674",
-        "type": "ui_spacer",
-        "z": "f461e2b9c83e23ea",
-        "name": "spacer",
-        "group": "453b130aa9ddfbad",
-        "order": 129,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "d7a349aff5030fe4",
-        "type": "ui_spacer",
-        "z": "f461e2b9c83e23ea",
-        "name": "spacer",
-        "group": "453b130aa9ddfbad",
-        "order": 132,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "c855dd37daeccfd6",
-        "type": "ui_spacer",
-        "z": "f461e2b9c83e23ea",
-        "name": "spacer",
-        "group": "453b130aa9ddfbad",
-        "order": 135,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "3ca33fc922bb7db4",
-        "type": "ui_spacer",
-        "z": "f461e2b9c83e23ea",
-        "name": "spacer",
-        "group": "453b130aa9ddfbad",
-        "order": 137,
-        "width": 9,
-        "height": 1
-    },
-    {
         "id": "12d6407f043ae756",
         "type": "ui_spacer",
         "z": "f461e2b9c83e23ea",
@@ -9542,46 +9476,6 @@
         "hidden": false
     },
     {
-        "id": "mtrbobaheamidssp",
-        "type": "ui_spacer",
-        "z": "cjyqzjbtifgldkrt",
-        "name": "spacer",
-        "group": "xhxebyoizumsbydo",
-        "order": 129,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "aixpeehoujfbzhpg",
-        "type": "ui_spacer",
-        "z": "cjyqzjbtifgldkrt",
-        "name": "spacer",
-        "group": "xhxebyoizumsbydo",
-        "order": 132,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "ublcbhkdsyhspiah",
-        "type": "ui_spacer",
-        "z": "cjyqzjbtifgldkrt",
-        "name": "spacer",
-        "group": "xhxebyoizumsbydo",
-        "order": 135,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "brkjuvzbzgxflabt",
-        "type": "ui_spacer",
-        "z": "cjyqzjbtifgldkrt",
-        "name": "spacer",
-        "group": "xhxebyoizumsbydo",
-        "order": 137,
-        "width": 9,
-        "height": 1
-    },
-    {
         "id": "qtdnsnogybenmcjx",
         "type": "ui_spacer",
         "z": "cjyqzjbtifgldkrt",
@@ -9700,17 +9594,6 @@
         "order": 136,
         "width": 3,
         "height": 1
-    },
-    {
-        "id": "xhxebyoizumsbydo",
-        "type": "ui_group",
-        "name": "LV Module 1",
-        "tab": "wnyqehqhfiqjxlpi",
-        "order": 1,
-        "disp": true,
-        "width": "22",
-        "collapse": true,
-        "className": "Module 1"
     },
     {
         "id": "halbmakhjqznfqhg",
@@ -10446,46 +10329,6 @@
         "hidden": false
     },
     {
-        "id": "ibwpypnuwugtemfl",
-        "type": "ui_spacer",
-        "z": "kqxpgsiaaqgqjfyp",
-        "name": "spacer",
-        "group": "hijbfqbetmbiyyjt",
-        "order": 129,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "omumgzlgknzjgvst",
-        "type": "ui_spacer",
-        "z": "kqxpgsiaaqgqjfyp",
-        "name": "spacer",
-        "group": "hijbfqbetmbiyyjt",
-        "order": 132,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "kzgacivcazzccxur",
-        "type": "ui_spacer",
-        "z": "kqxpgsiaaqgqjfyp",
-        "name": "spacer",
-        "group": "hijbfqbetmbiyyjt",
-        "order": 135,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "vimqtqpwfofjvuop",
-        "type": "ui_spacer",
-        "z": "kqxpgsiaaqgqjfyp",
-        "name": "spacer",
-        "group": "hijbfqbetmbiyyjt",
-        "order": 137,
-        "width": 9,
-        "height": 1
-    },
-    {
         "id": "oppgjdirkqyjtwhv",
         "type": "ui_spacer",
         "z": "kqxpgsiaaqgqjfyp",
@@ -10648,46 +10491,6 @@
         "order": 2,
         "disabled": false,
         "hidden": false
-    },
-    {
-        "id": "bjcvwgxztuaafkaw",
-        "type": "ui_spacer",
-        "z": "lugpphcfymbryiev",
-        "name": "spacer",
-        "group": "bplpqofixeogrbld",
-        "order": 129,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "kietmdwzxkazbmib",
-        "type": "ui_spacer",
-        "z": "lugpphcfymbryiev",
-        "name": "spacer",
-        "group": "bplpqofixeogrbld",
-        "order": 132,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "kpvfzqwnwveqnemf",
-        "type": "ui_spacer",
-        "z": "lugpphcfymbryiev",
-        "name": "spacer",
-        "group": "bplpqofixeogrbld",
-        "order": 135,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "mfvvdedhblxlajog",
-        "type": "ui_spacer",
-        "z": "lugpphcfymbryiev",
-        "name": "spacer",
-        "group": "bplpqofixeogrbld",
-        "order": 137,
-        "width": 9,
-        "height": 1
     },
     {
         "id": "vbzbprwzmahjfhqz",
@@ -10854,46 +10657,6 @@
         "hidden": false
     },
     {
-        "id": "aoaggzjucersknwy",
-        "type": "ui_spacer",
-        "z": "qtplsodlppkanwwd",
-        "name": "spacer",
-        "group": "jedjilnppbbiiejv",
-        "order": 129,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "bgsyotcnldbidrdw",
-        "type": "ui_spacer",
-        "z": "qtplsodlppkanwwd",
-        "name": "spacer",
-        "group": "jedjilnppbbiiejv",
-        "order": 132,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "xtksdgrfmvzbnzik",
-        "type": "ui_spacer",
-        "z": "qtplsodlppkanwwd",
-        "name": "spacer",
-        "group": "jedjilnppbbiiejv",
-        "order": 135,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "udsawnrvivxnodgv",
-        "type": "ui_spacer",
-        "z": "qtplsodlppkanwwd",
-        "name": "spacer",
-        "group": "jedjilnppbbiiejv",
-        "order": 137,
-        "width": 9,
-        "height": 1
-    },
-    {
         "id": "viyxcahrsukhspui",
         "type": "ui_spacer",
         "z": "qtplsodlppkanwwd",
@@ -11056,46 +10819,6 @@
         "order": 2,
         "disabled": false,
         "hidden": false
-    },
-    {
-        "id": "ztommbngmzvfhzhc",
-        "type": "ui_spacer",
-        "z": "jsljfiroolynlspd",
-        "name": "spacer",
-        "group": "jdnkgxijfnlrrary",
-        "order": 129,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "zkmnunryetzdtoda",
-        "type": "ui_spacer",
-        "z": "jsljfiroolynlspd",
-        "name": "spacer",
-        "group": "jdnkgxijfnlrrary",
-        "order": 132,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "qwpjqpxsjeattund",
-        "type": "ui_spacer",
-        "z": "jsljfiroolynlspd",
-        "name": "spacer",
-        "group": "jdnkgxijfnlrrary",
-        "order": 135,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "wbizushrcjppdzpc",
-        "type": "ui_spacer",
-        "z": "jsljfiroolynlspd",
-        "name": "spacer",
-        "group": "jdnkgxijfnlrrary",
-        "order": 137,
-        "width": 9,
-        "height": 1
     },
     {
         "id": "nlucewmhqaqnitne",
@@ -11648,6 +11371,258 @@
         "sessionExpiry": ""
     },
     {
+        "id": "3e39985a.747374",
+        "type": "ui_tab",
+        "name": "Ph2_ACF",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "453b130aa9ddfbad",
+        "type": "ui_group",
+        "name": "HV Module 1",
+        "tab": "3b99eef0cb047a47",
+        "order": 1,
+        "disp": true,
+        "width": "30",
+        "collapse": true,
+        "className": "Module 1"
+    },
+    {
+        "id": "a2d9ac75438797b7",
+        "type": "ui_group",
+        "name": "CHART",
+        "tab": "0a734ef04f43c77a",
+        "order": 2,
+        "disp": false,
+        "width": "30",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "3c4ffa4110cd59c8",
+        "type": "ui_group",
+        "name": "VARIABLES",
+        "tab": "0a734ef04f43c77a",
+        "order": 1,
+        "disp": false,
+        "width": "30",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "3dfefce29d358674",
+        "type": "ui_spacer",
+        "z": "f461e2b9c83e23ea",
+        "name": "spacer",
+        "group": "453b130aa9ddfbad",
+        "order": 129,
+        "width": 30,
+        "height": 1
+    },
+    {
+        "id": "d7a349aff5030fe4",
+        "type": "ui_spacer",
+        "z": "f461e2b9c83e23ea",
+        "name": "spacer",
+        "group": "453b130aa9ddfbad",
+        "order": 132,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "c855dd37daeccfd6",
+        "type": "ui_spacer",
+        "z": "f461e2b9c83e23ea",
+        "name": "spacer",
+        "group": "453b130aa9ddfbad",
+        "order": 135,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "3ca33fc922bb7db4",
+        "type": "ui_spacer",
+        "z": "f461e2b9c83e23ea",
+        "name": "spacer",
+        "group": "453b130aa9ddfbad",
+        "order": 137,
+        "width": 9,
+        "height": 1
+    },
+    {
+        "id": "xhxebyoizumsbydo",
+        "type": "ui_group",
+        "name": "LV Module 1",
+        "tab": "wnyqehqhfiqjxlpi",
+        "order": 1,
+        "disp": true,
+        "width": "22",
+        "collapse": true,
+        "className": "Module 1"
+    },
+    {
+        "id": "ibwpypnuwugtemfl",
+        "type": "ui_spacer",
+        "z": "kqxpgsiaaqgqjfyp",
+        "name": "spacer",
+        "group": "hijbfqbetmbiyyjt",
+        "order": 129,
+        "width": 30,
+        "height": 1
+    },
+    {
+        "id": "omumgzlgknzjgvst",
+        "type": "ui_spacer",
+        "z": "kqxpgsiaaqgqjfyp",
+        "name": "spacer",
+        "group": "hijbfqbetmbiyyjt",
+        "order": 132,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "kzgacivcazzccxur",
+        "type": "ui_spacer",
+        "z": "kqxpgsiaaqgqjfyp",
+        "name": "spacer",
+        "group": "hijbfqbetmbiyyjt",
+        "order": 135,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "vimqtqpwfofjvuop",
+        "type": "ui_spacer",
+        "z": "kqxpgsiaaqgqjfyp",
+        "name": "spacer",
+        "group": "hijbfqbetmbiyyjt",
+        "order": 137,
+        "width": 9,
+        "height": 1
+    },
+    {
+        "id": "bjcvwgxztuaafkaw",
+        "type": "ui_spacer",
+        "z": "lugpphcfymbryiev",
+        "name": "spacer",
+        "group": "bplpqofixeogrbld",
+        "order": 129,
+        "width": 30,
+        "height": 1
+    },
+    {
+        "id": "kietmdwzxkazbmib",
+        "type": "ui_spacer",
+        "z": "lugpphcfymbryiev",
+        "name": "spacer",
+        "group": "bplpqofixeogrbld",
+        "order": 132,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "kpvfzqwnwveqnemf",
+        "type": "ui_spacer",
+        "z": "lugpphcfymbryiev",
+        "name": "spacer",
+        "group": "bplpqofixeogrbld",
+        "order": 135,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "mfvvdedhblxlajog",
+        "type": "ui_spacer",
+        "z": "lugpphcfymbryiev",
+        "name": "spacer",
+        "group": "bplpqofixeogrbld",
+        "order": 137,
+        "width": 9,
+        "height": 1
+    },
+    {
+        "id": "aoaggzjucersknwy",
+        "type": "ui_spacer",
+        "z": "qtplsodlppkanwwd",
+        "name": "spacer",
+        "group": "jedjilnppbbiiejv",
+        "order": 129,
+        "width": 30,
+        "height": 1
+    },
+    {
+        "id": "bgsyotcnldbidrdw",
+        "type": "ui_spacer",
+        "z": "qtplsodlppkanwwd",
+        "name": "spacer",
+        "group": "jedjilnppbbiiejv",
+        "order": 132,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "xtksdgrfmvzbnzik",
+        "type": "ui_spacer",
+        "z": "qtplsodlppkanwwd",
+        "name": "spacer",
+        "group": "jedjilnppbbiiejv",
+        "order": 135,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "udsawnrvivxnodgv",
+        "type": "ui_spacer",
+        "z": "qtplsodlppkanwwd",
+        "name": "spacer",
+        "group": "jedjilnppbbiiejv",
+        "order": 137,
+        "width": 9,
+        "height": 1
+    },
+    {
+        "id": "ztommbngmzvfhzhc",
+        "type": "ui_spacer",
+        "z": "jsljfiroolynlspd",
+        "name": "spacer",
+        "group": "jdnkgxijfnlrrary",
+        "order": 129,
+        "width": 30,
+        "height": 1
+    },
+    {
+        "id": "zkmnunryetzdtoda",
+        "type": "ui_spacer",
+        "z": "jsljfiroolynlspd",
+        "name": "spacer",
+        "group": "jdnkgxijfnlrrary",
+        "order": 132,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "qwpjqpxsjeattund",
+        "type": "ui_spacer",
+        "z": "jsljfiroolynlspd",
+        "name": "spacer",
+        "group": "jdnkgxijfnlrrary",
+        "order": 135,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "wbizushrcjppdzpc",
+        "type": "ui_spacer",
+        "z": "jsljfiroolynlspd",
+        "name": "spacer",
+        "group": "jdnkgxijfnlrrary",
+        "order": 137,
+        "width": 9,
+        "height": 1
+    },
+    {
         "id": "d412374a.34987",
         "type": "ui_group",
         "name": "Ph2_ACF Controls",
@@ -11657,14 +11632,6 @@
         "width": 30,
         "collapse": false,
         "className": ""
-    },
-    {
-        "id": "3e39985a.747374",
-        "type": "ui_tab",
-        "name": "Ph2_ACF",
-        "icon": "dashboard",
-        "disabled": false,
-        "hidden": false
     },
     {
         "id": "c2c8c339b1d7ac0c",
@@ -11765,6 +11732,77 @@
         "order": 7,
         "width": 6,
         "height": 1
+    },
+    {
+        "id": "mtrbobaheamidssp",
+        "type": "ui_spacer",
+        "z": "cjyqzjbtifgldkrt",
+        "name": "spacer",
+        "group": "xhxebyoizumsbydo",
+        "order": 129,
+        "width": 30,
+        "height": 1
+    },
+    {
+        "id": "aixpeehoujfbzhpg",
+        "type": "ui_spacer",
+        "z": "cjyqzjbtifgldkrt",
+        "name": "spacer",
+        "group": "xhxebyoizumsbydo",
+        "order": 132,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "ublcbhkdsyhspiah",
+        "type": "ui_spacer",
+        "z": "cjyqzjbtifgldkrt",
+        "name": "spacer",
+        "group": "xhxebyoizumsbydo",
+        "order": 135,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "brkjuvzbzgxflabt",
+        "type": "ui_spacer",
+        "z": "cjyqzjbtifgldkrt",
+        "name": "spacer",
+        "group": "xhxebyoizumsbydo",
+        "order": 137,
+        "width": 9,
+        "height": 1
+    },
+    {
+        "id": "ivscan0000000002",
+        "type": "ui_tab",
+        "name": "IV Scan",
+        "icon": "show_chart",
+        "order": 17,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "ivscan0000000003",
+        "type": "ui_group",
+        "name": "IV scan",
+        "tab": "ivscan0000000002",
+        "order": 1,
+        "disp": true,
+        "width": "24",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ivscan0000000004",
+        "type": "ui_group",
+        "name": "IV curve",
+        "tab": "ivscan0000000002",
+        "order": 2,
+        "disp": true,
+        "width": "24",
+        "collapse": false,
+        "className": ""
     },
     {
         "id": "3cc11d24.ff01a2",
@@ -72903,7 +72941,8 @@
         "wires": [
             [
                 "513c59ac80414fe3",
-                "f0e656cadf766060"
+                "f0e656cadf766060",
+                "bce5df49cfd660eb"
             ]
         ]
     },
@@ -74124,6 +74163,109 @@
         ]
     },
     {
+        "id": "80d4e15f24db872f",
+        "type": "ui_template",
+        "z": "112f462e84f670df",
+        "group": "ivscan0000000003",
+        "name": "IV scan controls",
+        "order": 1,
+        "width": "24",
+        "height": "11",
+        "format": "\n<style>\n.ivwrap { font-family: inherit; font-size: 13px; }\n.ivwrap .ivrow { margin-bottom: 10px; }\n.ivwrap .ivmods { max-height: 230px; overflow-y: auto; border: 1px solid #9993;\n                  border-radius: 4px; padding: 6px; }\n.ivwrap label.ivmod { display: inline-block; width: 160px; padding: 2px 0; }\n.ivwrap button { margin-right: 6px; padding: 5px 12px; border: 0; border-radius: 3px;\n                 cursor: pointer; font-size: 13px; }\n.ivwrap .ivgo   { background: #1976d2; color: #fff; }\n.ivwrap .ivstop { background: #c62828; color: #fff; }\n.ivwrap .ivsel  { background: #9993; }\n.ivwrap .ivstate { margin-top: 10px; padding: 6px 8px; border-radius: 3px; background: #9992; }\n.ivwrap .ivfixed { opacity: 0.7; font-size: 12px; }\n</style>\n\n<div class=\"ivwrap\">\n  <div class=\"ivrow\">\n    <b>Maximum bias</b>\n    <select ng-model=\"vmax\" ng-disabled=\"busy\">\n      <option value=\"-350\">-350 V (naked)</option>\n      <option value=\"-600\">-600 V</option>\n      <option value=\"-800\">-800 V (encapsulated)</option>\n    </select>\n    <span class=\"ivfixed\">\n      &nbsp;fixed as in GIPHT: -10&nbsp;V steps to -200&nbsp;V, then -20&nbsp;V;\n      1000&nbsp;ms settling, 3 readouts. Compliance and trip stay as the DCS config sets them.\n    </span>\n  </div>\n\n  <div class=\"ivrow ivfixed\">\n    mapping: <b>dcs_sector5.yaml - 8 modules</b>\n  </div>\n\n  <div class=\"ivrow\">\n    <button class=\"ivsel\" ng-click=\"selectAll(true)\"  ng-disabled=\"busy\">All</button>\n    <button class=\"ivsel\" ng-click=\"selectAll(false)\" ng-disabled=\"busy\">None</button>\n    <span>{{count()}} of {{modules.length}} modules selected</span>\n  </div>\n\n  <div class=\"ivmods\">\n    <label class=\"ivmod\" ng-repeat=\"m in modules\">\n      <input type=\"checkbox\" ng-model=\"m.on\" ng-disabled=\"busy\">\n      {{m.module}} <small>({{m.slot}}/{{m.channel}})</small>\n    </label>\n  </div>\n\n  <div class=\"ivrow\" style=\"margin-top:10px\">\n    <button class=\"ivgo\"   ng-click=\"start()\" ng-disabled=\"busy\">Start IV scan</button>\n    <button class=\"ivstop\" ng-click=\"abort()\">ABORT</button>\n  </div>\n\n  <div class=\"ivstate\">\n    <b>{{state}}</b>\n    <span ng-if=\"busy\"> &mdash; rung {{index}}/{{total}} ({{percent}}%), setpoint {{setpoint}} V</span>\n    <div ng-if=\"window\"><small>{{window}}</small></div>\n    <div ng-if=\"note\"><small>{{note}}</small></div>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  scope.modules = [{\"module\": \"7-10\", \"slot\": 12, \"channel\": 0, \"on\": false}, {\"module\": \"7-12\", \"slot\": 13, \"channel\": 0, \"on\": false}, {\"module\": \"9-14\", \"slot\": 13, \"channel\": 1, \"on\": false}, {\"module\": \"9-16\", \"slot\": 13, \"channel\": 3, \"on\": false}, {\"module\": \"11-18\", \"slot\": 13, \"channel\": 4, \"on\": false}, {\"module\": \"13-22\", \"slot\": 13, \"channel\": 6, \"on\": false}, {\"module\": \"15-26\", \"slot\": 13, \"channel\": 10, \"on\": false}, {\"module\": \"13-24\", \"slot\": 13, \"channel\": 11, \"on\": false}];\n  scope.vmax = \"-600\";\n  scope.state = \"idle\";\n  scope.busy = false;\n  scope.percent = 0; scope.index = 0; scope.total = 0; scope.setpoint = 0;\n  scope.window = \"\"; scope.note = \"\";\n\n  scope.count = function(){\n    return (scope.modules || []).filter(function(m){ return m.on; }).length;\n  };\n  scope.selectAll = function(v){\n    (scope.modules || []).forEach(function(m){ m.on = v; });\n  };\n  scope.start = function(){\n    var sel = (scope.modules || []).filter(function(m){ return m.on; })\n      .map(function(m){ return {slot: m.slot, channel: m.channel, module: m.module}; });\n    if (!sel.length) { scope.note = \"Select at least one module first.\"; return; }\n    scope.note = \"\";\n    // Must be wrapped in payload: scope.send() sends the object AS the\n    // message, so a bare {action:...} arrives with msg.payload undefined.\n    scope.send({ payload: { action: \"start\", vmax: parseFloat(scope.vmax), channels: sel } });\n  };\n  scope.abort = function(){\n    scope.note = \"\";\n    scope.send({ payload: { action: \"abort\" } });\n  };\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/progress') >= 0) {\n      scope.percent = p.percent; scope.index = (p.index || 0) + 1;\n      scope.total = p.total; scope.setpoint = p.setpoint;\n      return;\n    }\n    if (msg.topic.indexOf('/state') >= 0 && p.state) {\n      scope.state = p.state;\n      scope.busy = (p.state === 'running');\n      if (p.state === 'running') {\n        scope.total = p.rungs; scope.index = 0; scope.percent = 0;\n        scope.window = 'started ' + p.start + ' UTC';\n      } else if (p.state === 'done' || p.state === 'aborted') {\n        // The two timestamps the exporter needs for --iv-start / --iv-stop.\n        scope.window = 'IV window (UTC): ' + p.start + '  ->  ' + p.stop;\n      } else if (p.reason) {\n        scope.note = p.reason;\n      }\n    }\n  });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 200,
+        "y": 100,
+        "wires": [
+            [
+                "d1bc4498a4eed4e8"
+            ]
+        ]
+    },
+    {
+        "id": "d1bc4498a4eed4e8",
+        "type": "function",
+        "z": "112f462e84f670df",
+        "name": "build ivscan / ivabort",
+        "func": "\n// Turn the dashboard action into the MQTT command control_ps.py expects.\n// Accept the action either wrapped in payload or at the top level, so a\n// template that calls scope.send({action:...}) still works.\nvar p = (msg.payload && msg.payload.action) ? msg.payload : msg;\nif (p.action === 'abort') {\n    return { topic: '/SY4527/cmd/ivabort', payload: 'abort' };\n}\nif (p.action === 'start') {\n    if (!p.channels || !p.channels.length) {\n        node.warn('IV scan: no channels selected, nothing sent');\n        return null;\n    }\n    // vmax is validated again on the controller side, which refuses\n    // anything beyond -800 V.\n    return {\n        topic: '/SY4527/cmd/ivscan',\n        payload: JSON.stringify({ vmax: p.vmax, channels: p.channels })\n    };\n}\nreturn null;\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 100,
+        "wires": [
+            [
+                "2be4d3f70930b5db"
+            ]
+        ]
+    },
+    {
+        "id": "2be4d3f70930b5db",
+        "type": "mqtt out",
+        "z": "112f462e84f670df",
+        "name": "SY4527 cmd",
+        "topic": "",
+        "qos": "1",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 740,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "79b391225975fb80",
+        "type": "mqtt in",
+        "z": "112f462e84f670df",
+        "name": "SY4527 iv",
+        "topic": "/SY4527/iv/#",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 150,
+        "y": 220,
+        "wires": [
+            [
+                "80d4e15f24db872f",
+                "f9513d64dac2c42c"
+            ]
+        ]
+    },
+    {
+        "id": "f9513d64dac2c42c",
+        "type": "ui_template",
+        "z": "112f462e84f670df",
+        "group": "ivscan0000000004",
+        "name": "IV curve",
+        "order": 1,
+        "width": "24",
+        "height": "9",
+        "format": "\n<style>\n.ivplot { font-family: inherit; font-size: 12px; }\n.ivplot svg { width: 100%; height: 320px; }\n.ivplot .ivlegend span { display: inline-block; margin-right: 10px; }\n.ivplot .ivswatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }\n</style>\n\n<div class=\"ivplot\">\n  <svg viewBox=\"0 0 640 320\" preserveAspectRatio=\"none\">\n    <!-- axes -->\n    <line x1=\"60\" y1=\"280\" x2=\"620\" y2=\"280\" stroke=\"#888\" stroke-width=\"1\"/>\n    <line x1=\"60\" y1=\"20\"  x2=\"60\"  y2=\"280\" stroke=\"#888\" stroke-width=\"1\"/>\n    <text x=\"340\" y=\"308\" text-anchor=\"middle\" fill=\"currentColor\">Voltage [-V]</text>\n    <text x=\"16\" y=\"150\" text-anchor=\"middle\" fill=\"currentColor\"\n          transform=\"rotate(-90 16 150)\">Current [-uA]</text>\n    <!-- ticks -->\n    <text x=\"56\" y=\"284\" text-anchor=\"end\" fill=\"currentColor\">0</text>\n    <text x=\"56\" y=\"26\"  text-anchor=\"end\" fill=\"currentColor\">{{imaxLabel}}</text>\n    <text x=\"60\" y=\"296\" text-anchor=\"middle\" fill=\"currentColor\">0</text>\n    <text x=\"620\" y=\"296\" text-anchor=\"end\" fill=\"currentColor\">{{vmaxLabel}}</text>\n    <!-- curves -->\n    <polyline ng-repeat=\"s in series\" ng-attr-points=\"{{s.points}}\"\n              fill=\"none\" ng-attr-stroke=\"{{s.colour}}\" stroke-width=\"1.6\"/>\n  </svg>\n  <div class=\"ivlegend\">\n    <span ng-repeat=\"s in series\">\n      <i class=\"ivswatch\" ng-style=\"{background: s.colour}\"></i>{{s.module}}\n    </span>\n    <span ng-if=\"!series.length\">waiting for IV points&hellip;</span>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  // Self-contained SVG plot: no charting library, so nothing extra has to be\n  // present in the node-red image for this to render.\n  var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',\n                 '#c2185b','#5d4037','#455a64','#afb42b'];\n  var data = {};          // module -> [{v, i}]\n  scope.series = [];\n  scope.vmaxLabel = ''; scope.imaxLabel = '';\n\n  function redraw(){\n    var vmax = 0, imax = 0;\n    Object.keys(data).forEach(function(m){\n      data[m].forEach(function(p){\n        if (p.v > vmax) vmax = p.v;\n        if (p.i > imax) imax = p.i;\n      });\n    });\n    if (vmax <= 0) vmax = 1;\n    if (imax <= 0) imax = 1;\n    scope.vmaxLabel = '-' + vmax.toFixed(0);\n    scope.imaxLabel = imax.toPrecision(3);\n    scope.series = Object.keys(data).sort().map(function(m, k){\n      var pts = data[m].map(function(p){\n        var x = 60 + 560 * (p.v / vmax);\n        var y = 280 - 260 * (p.i / imax);\n        return x.toFixed(1) + ',' + y.toFixed(1);\n      }).join(' ');\n      return { module: m, colour: COLOURS[k % COLOURS.length], points: pts };\n    });\n  }\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/state') >= 0 && p.state === 'running') {\n      data = {}; scope.series = [];      // new scan, clear the plot\n      return;\n    }\n    if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }\n    p.points.forEach(function(pt){\n      var name = pt.module || (pt.slot + '/' + pt.channel);\n      if (!data[name]) { data[name] = []; }\n      data[name].push({\n        v: Math.abs(pt.voltage || 0),\n        i: Math.abs(pt.current_na || 0) / 1000.0   // nA -> uA, as POTATO plots\n      });\n    });\n    redraw();\n  });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "className": "",
+        "x": 460,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
         "id": "64e471ea1c1b5857",
         "type": "tab",
         "label": "CablingMap Config Generation",
@@ -74537,6 +74679,54 @@
         "wires": []
     },
     {
+        "id": "78f98e78d4e575f7",
+        "type": "ui_button",
+        "z": "64e471ea1c1b5857",
+        "name": "Publish XMLs to DAQ",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 7,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Publish XMLs to DAQ",
+        "tooltip": "Copy the generated XMLs to where Ph2_ACF reads them, and offer them in the Ph2_ACF tab. Does not touch dcs.yaml.",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "publish",
+        "payload": "publish",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 220,
+        "y": 500,
+        "wires": [
+            [
+                "88da8b8288dd72c8"
+            ]
+        ]
+    },
+    {
+        "id": "88da8b8288dd72c8",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "Ask listener to publish",
+        "func": "// Ask the listener to copy the staged XMLs into the directory daq_lyon.py\n// reads (/opt/data = shared_ph2acf_files). Generating is harmless; making a\n// config loadable by the DAQ is the step worth a separate, deliberate press.\nnode.status({fill: \"blue\", shape: \"dot\", text: \"publishing\"});\nreturn {topic: \"cablingmap/commands/publish\", payload: \"\"};\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 500,
+        "wires": [
+            [
+                "20d895acc083cc77"
+            ]
+        ]
+    },
+    {
         "id": "20b4da717fc6a190",
         "type": "mqtt in",
         "z": "64e471ea1c1b5857",
@@ -74553,7 +74743,31 @@
         "y": 560,
         "wires": [
             [
-                "fd83ef4b76b08e3c"
+                "fd83ef4b76b08e3c",
+                "250429b89f14dc95"
+            ]
+        ]
+    },
+    {
+        "id": "250429b89f14dc95",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "offer generated XMLs to Ph2_ACF tab",
+        "func": "// Remember which generated XML belongs to which FC7, and push it straight\n// into the Ph2_ACF tab's \"Select xml file\" dropdown.\nlet ev;\ntry {\n    ev = (typeof msg.payload === \"string\") ? JSON.parse(msg.payload) : msg.payload;\n} catch (e) {\n    return null;\n}\nif (!ev || !ev.fc7_map) { return null; }\n\nif (ev.event !== \"published\") {\n    // Generated but not yet published: the files exist only in staging on\n    // mu03, so daq_lyon.py could not load them. Offering them now would let\n    // a test be started against a file the DAQ cannot read, so the dropdown\n    // is left alone until the operator presses \"Publish XMLs to DAQ\".\n    node.status({fill: \"yellow\", shape: \"ring\",\n                 text: \"staged - press Publish to offer them\"});\n    return null;\n}\n\n// `flow` context is per-tab and the Ph2_ACF controls are on another tab,\n// so the map has to live in global context.\nglobal.set(\"cmgen_fc7_xml\", ev.fc7_map);\n\n// At runtime ui_dropdown wants msg.options as plain strings (or {label:value}\n// pairs) - NOT the {label:..., value:...} objects the editor stores. Here the\n// label and the value are both the filename, so strings are enough.\nconst files = Object.keys(ev.fc7_map).sort()\n    .map(k => ev.fc7_map[k]);\n\n// Offer only the files just published, and preselect the one for whichever\n// FC7 is currently chosen (if any).\nconst fc7 = global.get(\"cmgen_last_fc7\");\nconst sel = (fc7 && ev.fc7_map[fc7]) ? ev.fc7_map[fc7] : \"\";\n\nconst out = [{options: files}];\nif (sel) { out.push({payload: sel}); }\n\nnode.status({fill: \"green\", shape: \"dot\",\n             text: files.length + \" XML(s) offered\"});\n\n// Output 1 drives the widget; output 2 sets flow.xml_file on the Ph2_ACF tab\n// directly. The widget's passthru does NOT forward an empty payload, so the\n// selection and the variable the test command reads would otherwise drift\n// apart; writing both keeps them in step.\nreturn [out, sel ? {payload: sel} : null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 640,
+        "wires": [
+            [
+                "cc7d068af01f481f"
+            ],
+            [
+                "41305dbe093b18a2"
             ]
         ]
     },
@@ -74562,7 +74776,7 @@
         "type": "function",
         "z": "64e471ea1c1b5857",
         "name": "Format event",
-        "func": "// Turn the listener's structured events into a scrollback for the dashboard.\nlet ev;\ntry {\n    ev = (typeof msg.payload === \"string\") ? JSON.parse(msg.payload) : msg.payload;\n} catch (e) {\n    ev = {event: \"line\", line: String(msg.payload)};\n}\n\nlet log = flow.get(\"cmgen_log\") || \"\";\n\nswitch (ev.event) {\n    case \"start\":\n        // Each run starts a fresh scrollback, so the pane always shows one run.\n        log = \"=== \" + (ev.timestamp || \"\") + \"  generating ===\\n\";\n        if (ev.spec) { log += \"spec: \" + JSON.stringify(ev.spec) + \"\\n\"; }\n        break;\n    case \"line\":\n        log += (ev.line || \"\") + \"\\n\";\n        break;\n    case \"files\":\n        log += \"\\nfiles : \" + (ev.dcs || \"-\") + \"   \" + ((ev.xml || []).join(\"   \")) + \"\\n\";\n        log += \"staging: \" + (ev.staging || \"-\") + \" (on mu03)\\n\";\n        break;\n    case \"end\":\n        log += \"\\n\" + (ev.line || \"\") + \"\\n\";\n        break;\n    default:\n        log += \"[\" + (ev.event || \"?\") + \"] \" + (ev.line || \"\") + \"\\n\";\n}\nflow.set(\"cmgen_log\", log);\n\nlet status;\nif (ev.event === \"end\") {\n    status = (ev.return_code === 0)\n        ? \"OK  \" + ((ev.xml || []).length) + \" XML + dcs.yaml staged on mu03\"\n        : \"FAILED (exit \" + ev.return_code + \")\";\n} else if (ev.event === \"error\") {\n    status = \"ERROR: \" + (ev.line || \"\");\n} else if (ev.event === \"busy\") {\n    status = \"busy - a generation is already running\";\n} else {\n    status = ev.line || ev.event || \"\";\n}\n\nreturn [{payload: log}, {payload: status}];\n",
+        "func": "// Turn the listener's structured events into a scrollback for the dashboard.\nlet ev;\ntry {\n    ev = (typeof msg.payload === \"string\") ? JSON.parse(msg.payload) : msg.payload;\n} catch (e) {\n    ev = {event: \"line\", line: String(msg.payload)};\n}\n\nlet log = flow.get(\"cmgen_log\") || \"\";\n\nswitch (ev.event) {\n    case \"start\":\n        // Each run starts a fresh scrollback, so the pane always shows one run.\n        log = \"=== \" + (ev.timestamp || \"\") + \"  generating ===\\n\";\n        if (ev.spec) { log += \"spec: \" + JSON.stringify(ev.spec) + \"\\n\"; }\n        break;\n    case \"line\":\n        log += (ev.line || \"\") + \"\\n\";\n        break;\n    case \"files\":\n        log += \"\\nfiles : \" + (ev.dcs || \"-\") + \"   \" + ((ev.xml || []).join(\"   \")) + \"\\n\";\n        log += \"staging: \" + (ev.staging || \"-\") + \" (on mu03)\\n\";\n        break;\n    case \"end\":\n        log += \"\\n\" + (ev.line || \"\") + \"\\n\";\n        break;\n    case \"published\":\n        log += \"\\n=== published to the DAQ ===\\n\";\n        (ev.new || []).forEach(f => { log += \"  new      \" + f + \"\\n\"; });\n        (ev.replaced || []).forEach(f => { log += \"  replaced \" + f + \"\\n\"; });\n        log += \"These are now selectable in the Ph2_ACF tab.\\n\";\n        break;\n    default:\n        log += \"[\" + (ev.event || \"?\") + \"] \" + (ev.line || \"\") + \"\\n\";\n}\nflow.set(\"cmgen_log\", log);\n\nlet status;\nif (ev.event === \"end\") {\n    status = (ev.return_code === 0)\n        ? \"OK  \" + ((ev.xml || []).length) + \" XML + dcs.yaml staged on mu03\"\n        : \"FAILED (exit \" + ev.return_code + \")\";\n} else if (ev.event === \"error\") {\n    status = \"ERROR: \" + (ev.line || \"\");\n} else if (ev.event === \"published\") {\n    status = \"published \" + ((ev.new || []).length + (ev.replaced || []).length) +\n             \" XML(s) - now selectable in the Ph2_ACF tab\";\n} else if (ev.event === \"busy\") {\n    status = \"busy - a generation is already running\";\n} else {\n    status = ev.line || ev.event || \"\";\n}\n\nreturn [{payload: log}, {payload: status}];\n",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -74677,6 +74891,29 @@
         "y": 700,
         "wires": [
             []
+        ]
+    },
+    {
+        "id": "bce5df49cfd660eb",
+        "type": "function",
+        "z": "64e471ea1c1b5857",
+        "name": "preselect XML for chosen FC7",
+        "func": "// The operator picked an FC7 on the Ph2_ACF tab. If configs have been\n// generated, select that FC7's XML for them so they only have to choose a\n// calibration.\n//\n// This node is fed from the existing \"Select FC7\" dropdown; it does not\n// replace anything, it is an extra listener on the same output.\nconst fc7 = msg.payload;\nglobal.set(\"cmgen_last_fc7\", fc7);\n\nconst map = global.get(\"cmgen_fc7_xml\") || {};\nconst files = Object.keys(map).sort().map(k => map[k]);\nif (!files.length) {\n    // Nothing generated this session - leave the dropdown exactly as it was.\n    return null;\n}\n\nconst sel = map[fc7] || \"\";\nconst out = [{options: files}, {payload: sel}];\n\nif (sel) {\n    node.status({fill: \"green\", shape: \"dot\", text: fc7 + \" -> \" + sel});\n} else {\n    // This sector's generation produced nothing for this FC7 (it has no\n    // modules on it). Clear the selection rather than leave the PREVIOUS\n    // FC7's file sitting there, which would otherwise let a test run with\n    // the wrong detector description.\n    node.status({fill: \"yellow\", shape: \"ring\",\n                 text: \"no generated XML for \" + fc7 + \" - selection cleared\"});\n}\n\n// Output 1 drives the widget; output 2 sets flow.xml_file on the Ph2_ACF tab\n// directly, because the widget's passthru does not forward an empty payload\n// and the cleared selection has to reach the variable the test command reads.\nreturn [out, {payload: sel}];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 780,
+        "wires": [
+            [
+                "cc7d068af01f481f"
+            ],
+            [
+                "41305dbe093b18a2"
+            ]
         ]
     }
 ]
