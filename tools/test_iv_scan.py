@@ -317,6 +317,66 @@ class Trip(unittest.TestCase):
         self.assertAlmostEqual(state["tripped"][0]["setpoint"], 300.0)
 
 
+class LvCableSwap(unittest.TestCase):
+    """The LV cables are swapped in pairs; the mapping must not depend on
+    how many parameters the DCS config happens to define."""
+
+    def test_pairs_are_swapped(self):
+        self.assertEqual(
+            [cp.lv_cabled_channel(c) for c in range(8)],
+            [3, 2, 1, 0, 7, 6, 5, 4])
+
+    def test_mapping_is_its_own_inverse(self):
+        for c in range(8):
+            self.assertEqual(cp.lv_cabled_channel(cp.lv_cabled_channel(c)), c)
+
+    def test_applying_it_once_is_what_matters(self):
+        # The old code applied the swap once per LV global parameter from
+        # inside the write loop.  With an even count it cancelled out and
+        # every module's LV went to the channel the config named, unswapped.
+        def old_style(channel, n_params):
+            for _ in range(n_params):
+                channel = cp.lv_cabled_channel(channel)
+            return channel
+        self.assertEqual(old_style(0, 9), 3)     # nine globals: right by luck
+        self.assertEqual(old_style(0, 8), 0)     # eight: silently unswapped
+        self.assertEqual(old_style(0, 10), 0)
+        # the new code does not care how many parameters there are
+        self.assertEqual(cp.lv_cabled_channel(0), 3)
+
+    def test_unknown_and_missing_channels_pass_through(self):
+        self.assertIsNone(cp.lv_cabled_channel(None))
+        self.assertEqual(cp.lv_cabled_channel(11), 11)
+
+    def test_every_sector5_lv_channel_maps_into_the_same_bank(self):
+        import yaml, os
+        cfg = yaml.safe_load(open(os.path.join(
+            ROOT, "config_files", "dcs_sector5.yaml")))
+        seen = []
+        for entry in cfg.get("channels", {}).values():
+            lv = entry.get("lv") or {}
+            chan = lv.get("chan", lv.get("channel"))
+            if chan is None:
+                continue
+            mapped = cp.lv_cabled_channel(chan)
+            seen.append((chan, mapped))
+            # a swap must stay inside its bank of four
+            self.assertEqual(chan // 4, mapped // 4,
+                             "channel %s left its bank" % chan)
+        self.assertTrue(seen, "no LV channels found in dcs_sector5.yaml")
+        # and no two modules may land on the same physical LV channel
+        boards = {}
+        for entry in cfg.get("channels", {}).values():
+            lv = entry.get("lv") or {}
+            chan = lv.get("chan", lv.get("channel"))
+            if chan is None:
+                continue
+            key = (lv.get("board"), cp.lv_cabled_channel(chan))
+            self.assertNotIn(key, boards,
+                             "two modules map to LV %s" % (key,))
+            boards[key] = True
+
+
 class Ladder(unittest.TestCase):
     def test_600_ends_exactly_on_600(self):
         L = cp.iv_ladder(600)
