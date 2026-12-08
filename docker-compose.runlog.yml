@@ -88,6 +88,38 @@ services:
       retries: 5
       start_period: 180s
 
+  # Answers the dashboard's run-log queries over MQTT. Separate from `runlog`
+  # on purpose: that one publishes to no topic, which is what makes it
+  # trivially auditable as unable to start a test or touch the crate, and this
+  # one has to publish. READ-ONLY on Mongo (find/aggregate/distinct only), and
+  # it mounts no results directory at all - it serves what is already stored.
+  runlog_api:
+    profiles: ["log"]
+    build: ./runlog
+    image: runlog:local
+    restart: unless-stopped
+    logging: *default-logging
+    user: "1000:1000"
+    volumes:
+      - ./runlog:/opt/runlog:ro
+    environment:
+      - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=tracker_dcs
+      - PYTHONDONTWRITEBYTECODE=1
+    command: ["python", "/opt/runlog/api.py"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import os,sys,time; p='/tmp/runlog_api.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 90 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
   # Run-on-demand, for historic runs. Behind its own profile so `--profile
   # log up` never starts it.
   backfill:
