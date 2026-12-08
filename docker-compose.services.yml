@@ -190,6 +190,11 @@ services:
     stdin_open: true
     volumes:
       - ./caen_hvps/py-caen-libs/config.json:/usr/app/py-caen-libs/config.json
+      # The controller script, mounted over the copy baked into the image, so
+      # the IV scan can be changed with a container restart instead of a
+      # rebuild. Same arrangement as ph2_acf/daq_lyon.py in
+      # docker-compose.ph2acf.yml. Drop this line once the image is rebuilt.
+      - ./caen_hvps/py-caen-libs/control_ps.py:/usr/app/py-caen-libs/control_ps.py:ro
     depends_on:
       mosquitto:
         condition: service_healthy
