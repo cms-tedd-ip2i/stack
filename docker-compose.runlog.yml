@@ -120,6 +120,48 @@ services:
       retries: 5
       start_period: 180s
 
+  # Puts a run's files back on disk, so `runCalibration -r N` works again
+  # after a run directory has been cleaned up. -r opens exactly
+  # Results/Run_N/Configuration.xml, and the log still holds it.
+  #
+  # THIS IS THE ONLY PART OF THE RUN LOG THAT CAN WRITE TO Results/. The
+  # recorder and the query API both mount it read-only; keeping the one
+  # writer in its own container is what makes that claim checkable. It
+  # refuses to overwrite an existing run directory, writes through a
+  # temporary directory so Run_N is never half-written, and verifies every
+  # file's sha256 before renaming it into place. See doc/runlog.md.
+  runlog_restore:
+    profiles: ["log"]
+    build: ./runlog
+    image: runlog:local
+    restart: unless-stopped
+    logging: *default-logging
+    user: "1000:1000"
+    volumes:
+      - ./runlog:/opt/runlog:ro
+      # Read-WRITE, uniquely. Results/ is daqtedd-owned and group-writable,
+      # so a restored run directory is created as uid 1000; Ph2_ACF runs as
+      # root and reads it regardless.
+      - ./ph2_acf_persisted/Results:/data/Results
+    environment:
+      - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=tracker_dcs
+      - RESULTS_DIR=/data/Results
+      - PYTHONDONTWRITEBYTECODE=1
+    command: ["python", "/opt/runlog/restore.py", "--serve"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import os,sys,time; p='/tmp/runlog_restore.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 90 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+
   # Run-on-demand, for historic runs. Behind its own profile so `--profile
   # log up` never starts it.
   backfill:

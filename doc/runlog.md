@@ -24,11 +24,12 @@ log or a config out of any day in the history without having kept a notebook.
 | `runlog/runlog.py` | long-running service; listens to MQTT, writes one document per run |
 | `runlog/ingest.py` | shared: turns a `Run_N` directory into a document |
 | `runlog/api.py` | long-running service; answers the dashboard's queries over MQTT |
+| `runlog/restore.py` | the only writer: puts a run's files back on disk so `-r` works |
 | `runlog/backfill.py` | one-shot; ingests runs that happened before the service existed |
 | `runlog/query.py` | ad-hoc read-only look at the collection |
 | `runlog/apitest.py` | exercises every query op, including the error paths |
 | `runlog/uiprobe.py` | publishes synthetic replies, to render-test the dashboard tab |
-| `docker-compose.runlog.yml` | `mongo` + `runlog` + `runlog_api` (profile `log`), `backfill` (profile `tools`) |
+| `docker-compose.runlog.yml` | `mongo` + `runlog` + `runlog_api` + `runlog_restore` (profile `log`), `backfill` (profile `tools`) |
 | Node-RED tab "Run Log" | the browse UI; built by `driver/build_runlog_tab.py` |
 
 `ingest.py` is shared on purpose: a backfilled run and a live one come out the
@@ -354,7 +355,97 @@ To try changes without touching the live dashboard, `driver/deploy_harness.sh`
 pushes the tab into a throwaway Node-RED (`docker run … stack-nodered:latest`
 on port 1881) that contains this tab and nothing else.
 
-## 8. State as of 2026-12-08
+## 8. Putting a run back on disk, and rerunning it
+
+Ph2_ACF can repeat a test against a previous run's configuration:
+
+```bash
+runCalibration -r 33 -c pedenoise
+```
+
+It opens exactly one path to do it, and it is worth being precise about
+which, because everything here follows from it:
+
+```
+${PH2ACF_BASE_DIR}/Results/Run_<N>/Configuration.xml
+```
+
+(`src/runCalibration.cc:122`, `OUTPUT_CONFIGURATION_FILE` in
+`Parser/ParserDefinitions.h`, `getResultDirectoryName` in `Utils/Utilities.cc`.)
+
+So `-r` stops working the moment that directory is cleaned up — even though
+the run log still holds every byte of it. `runlog/restore.py` writes it back.
+
+```bash
+docker compose -f docker-compose.runlog.yml -p runlog run --rm runlog_restore python /opt/runlog/restore.py --disk 196
+```
+
+```bash
+docker compose -f docker-compose.runlog.yml -p runlog run --rm runlog_restore python /opt/runlog/restore.py --run 196
+```
+
+or over MQTT, which is what the dashboard uses:
+
+```
+in   runlog/commands/restore   {"id": "...", "op": "restore"|"disk", "run": 196}
+out  runlog/result             the same envelope api.py uses
+```
+
+`disk` answers whether a run is still on disk and whether `-r` could use it
+(`rerunnable`: is `Configuration.xml` there). `restore` writes the stored
+files back.
+
+### What it will not do
+
+**This is the only component of the run log that can write to `Results/`.**
+The recorder and the query API both mount it read-only; keeping the single
+writer in its own container is what makes that claim checkable.
+
+* **It will not overwrite.** If `Results/Run_N` exists it refuses outright. A
+  run directory on disk is real data, and this is not the thing that gets to
+  decide it is stale — move it aside yourself if you mean to replace it.
+* **It will not leave a half-restored run.** Files are written into
+  `Run_N.restoring.<pid>` and renamed into place only once every one is
+  written and its sha256 matches what was recorded. `Results/Run_N` therefore
+  either does not exist or is complete. A partially written
+  `Configuration.xml` that `-r` then read would be the worst outcome on offer.
+* **It will not write outside `Results/Run_<digits>`.** The run number goes
+  through `int()`, the destination's parent is checked against the results
+  root, and every filename is reduced to its basename.
+* **It does not bring back `Results.root`.** That was never stored (§3). A
+  restored run can be rerun and re-analysed; it does not get its old ROOT
+  file back. `Configuration.xml`, which is the file `-r` needs, is stored.
+
+`Results/` is `daqtedd`-owned and group-writable, so a restored directory is
+created as uid 1000. Existing run directories are root-owned because Ph2_ACF
+runs as root; it reads a uid-1000 directory perfectly well.
+
+### The driver side
+
+`daq_lyon.py` accepts `run_number` in a `ph2_acf/commands/run_calibration`
+payload and passes `-r` instead of `-f`. The run number is `int()`-cast at
+the MQTT boundary and shell-quoted after it. A payload with neither an XML
+file nor a run number is reported as an error rather than returning a silent
+`-1`.
+
+It also no longer carries its own list of calibrations. `runCalibration
+--help` prints the catalogue — 127 accepted `-c` values in six categories,
+against the nine that used to be hardcoded here, which did not include
+`pedenoise` — so the driver parses that at startup and validates against it.
+A new test added upstream appears with no edit on our side. The old nine
+remain as a fallback if the help layout ever changes.
+`ph2_acf/commands/list_calibrations` publishes the catalogue on
+`ph2_acf/output/calibrations`.
+
+Running `runCalibration --help` starts nothing: it prints usage and exits
+before any hardware is touched.
+
+> **`-r` only makes sense for the same modules.** The saved description names
+> the modules the run was taken with, so reusing it against different
+> hardware tests the wrong thing. Neither the driver nor the restore service
+> can check that, and neither pretends to.
+
+## 9. State as of 2026-12-08
 
 5 runs ingested (Run_195 … Run_199), 247 files in GridFS, 6.0 MB. Recorder
 and API are both connected to the broker and to Mongo, and the Run Log tab is
@@ -374,7 +465,7 @@ directories, i.e. runs that died before writing a configuration.
 
 ---
 
-## 9. Where this could go
+## 10. Where this could go
 
 Not built, in rough order of usefulness:
 
