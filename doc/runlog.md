@@ -327,8 +327,17 @@ i.e. on the questions above.
 
 Node-RED tab **"Run Log"** on the services host: day picker, run table,
 detail panel, and a viewer for the log and the configs. Built by
-`driver/build_runlog_tab.py`, whose node ids are md5-derived from stable
+`tools/build_runlog_tab.py`, whose node ids are md5-derived from stable
 names, so re-running it updates the tab rather than adding a second copy.
+
+The table carries **Operator** and **Station** beside the time, and the
+detail panel a **Taken by** line that adds the location. All three may be
+unset - every run taken before the shift fields existed has none - and the
+table then renders the cell **empty** rather than `-`: a dash in each of
+those columns would read as recorded data meaning "nobody", which is not
+what an old run means. The detail panel, which has room for a sentence, says
+`no shift recorded` instead. The API needs nothing for this; `_row` already
+returns all three, coalesced to `""`.
 
 ### Why it talks MQTT and not HTTP
 

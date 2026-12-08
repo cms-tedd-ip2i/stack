@@ -24,14 +24,16 @@ import sys
 import urllib.error
 import urllib.request
 
-BASE = "http://localhost:18800"
+# Was a local tunnel, which no longer exists; reachable from mu03
+# directly. A flag, so it is not a hardcoded assumption again.
+DEFAULT_BASE = "http://lyoilcdaq02.in2p3.fr:1880"
 OUR_TAB = "755bcfcdd0c6d38a"          # from build_runlog_tab.py
 ALLOWED_PUBLISH = {"runlog/query"}
 
 
-def api(path, data=None, headers=None):
+def api(path, data=None, headers=None, base=None):
     req = urllib.request.Request(
-        BASE + path, data=data,
+        (base or DEFAULT_BASE) + path, data=data,
         headers={"Content-Type": "application/json",
                  "Accept": "application/json", **(headers or {})},
         method="POST" if data else "GET")
@@ -45,13 +47,15 @@ def main():
     ap.add_argument("--nodes", default="runlog_tab_live.json")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--base", default=DEFAULT_BASE)
     a = ap.parse_args()
     if a.dry_run == a.apply:
         sys.exit("say which: --dry-run to preview, --apply to deploy")
 
     # v2, so we get a rev: another session is working on this same stack and
     # the rev is what stops us overwriting a deploy of theirs made since.
-    st, doc = api("/flows", headers={"Node-RED-API-Version": "v2"})
+    st, doc = api("/flows", headers={"Node-RED-API-Version": "v2"},
+                  base=a.base)
     live = doc["flows"] if isinstance(doc, dict) else doc
     rev = doc.get("rev") if isinstance(doc, dict) else None
     print(f"live: {len(live)} nodes, rev={rev}")
@@ -120,7 +124,8 @@ def main():
         st, res = api("/flows", body,
                       {"Node-RED-API-Version": "v2",
                        # only the changed tab is restarted
-                       "Node-RED-Deployment-Type": "flows"})
+                       "Node-RED-Deployment-Type": "flows"},
+                      base=a.base)
     except urllib.error.HTTPError as e:
         sys.exit(f"deploy failed {e.code}: {e.read().decode()[:400]}")
     print(f"deployed: http={st} rev={(res or {}).get('rev')}")

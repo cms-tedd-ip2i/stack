@@ -83,7 +83,8 @@ TABLE_FORMAT = r"""
   <table class="rl-t">
     <thead>
       <tr>
-        <th>Run</th><th>Time</th><th>Status</th><th>Calibration</th>
+        <th>Run</th><th>Time</th><th>Operator</th><th>Station</th>
+        <th>Status</th><th>Calibration</th>
         <th>FC7</th><th>OG</th><th>Event</th><th>Modules</th>
         <th>Files</th><th>ROOT</th><th>Log</th><th>Source</th>
       </tr>
@@ -93,6 +94,11 @@ TABLE_FORMAT = r"""
           ng-class="{'rl-sel': r.run === selected}">
         <td>{{r.run}}</td>
         <td>{{r.time || '-'}}</td>
+        <!-- Blank, not '-', when nobody was on shift: a run taken before the
+             shift fields existed is not the same as a run with no operator,
+             and a dash in every old row would read as data. -->
+        <td>{{r.operator}}</td>
+        <td>{{r.station}}</td>
         <td><span class="rl-pill" ng-class="pill(r.status)">{{r.status}}</span></td>
         <td>{{r.calibration || '-'}}</td>
         <td>{{r.fc7 || '-'}}</td>
@@ -193,6 +199,7 @@ DETAIL_FORMAT = r"""
       <b>Optical groups</b><span>{{ogs()}}</span>
       <b>Modules</b><span>{{d.row.n_modules ? d.row.modules.join(', ') : 'none recorded'}}</span>
       <b>Sector</b><span>{{sector()}}</span>
+      <b>Taken by</b><span>{{shift()}}</span>
       <b>Output directory</b><span class="rl-mono">{{d.outputs.dir}}</span>
       <b>Stored files</b><span>{{d.outputs.n_files}} in GridFS</span>
       <b ng-if="d.outputs.root">ROOT file</b>
@@ -277,6 +284,18 @@ DETAIL_FORMAT = r"""
             }
         }
         return bits.length ? bits.join(', ') : '-';
+    };
+
+    // Who took the run, where. Any of the three may be unset - on runs from
+    // before the shift was recorded, all three are - so say that plainly
+    // rather than printing a row of dashes that looks like recorded data.
+    scope.shift = function() {
+        var r = (scope.d && scope.d.row) || {};
+        var who = [];
+        if (r.operator) { who.push(r.operator); }
+        if (r.station) { who.push('at ' + r.station); }
+        if (r.location) { who.push('(' + r.location + ')'); }
+        return who.length ? who.join(' ') : 'no shift recorded';
     };
 
     scope.has = function(k) {
