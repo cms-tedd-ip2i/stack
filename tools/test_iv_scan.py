@@ -247,6 +247,8 @@ class Pedestal(unittest.TestCase):
                 if name == "IMon":
                     # a -0.33 uA offset plus 2 nA per volt of real leakage
                     return [-0.33 + 0.002 * self.v]
+                if name == "Pw":
+                    return [1]          # stays powered: no trip
                 return [0.0]
 
         obj = ps(Crate())
@@ -266,6 +268,53 @@ class Pedestal(unittest.TestCase):
         self.assertAlmostEqual(curve[0]["current_na_corrected"], 0.0, places=3)
         self.assertAlmostEqual(curve[1]["current_na_corrected"], 200.0, places=3)
         self.assertAlmostEqual(curve[2]["current_na_corrected"], 400.0, places=3)
+
+
+class Trip(unittest.TestCase):
+    """A tripped channel must stop being stepped."""
+
+    class Crate(object):
+        def __init__(self, trip_above):
+            self.v = 0.0
+            self.trip_above = trip_above
+            self.setpoints = []
+        def set_ch_param(self, slot, chans, name, value):
+            if name == "V0Set":
+                self.v = value
+                if value > 0:
+                    self.setpoints.append(value)
+        def get_ch_param(self, slot, chans, name):
+            if name == "VMon":
+                return [0.0 if self.v > self.trip_above else self.v]
+            if name == "IMon":
+                return [0.0 if self.v > self.trip_above else 0.001 * self.v]
+            if name == "Pw":
+                return [0 if self.v > self.trip_above else 1]
+            if name == "Status":
+                return [8]
+            return [0.0]
+
+    def test_scan_stops_stepping_after_a_trip(self):
+        crate = self.Crate(trip_above=200.0)
+        published = []
+        obj = ps(crate)
+        obj._iv_publish = lambda suffix, payload: published.append((suffix, payload))
+        cp.IV_SETTLING_S = 0.0
+        cp.IV_ARRIVAL_POLL_S = 0.0
+        cp.IV_ARRIVAL_TIMEOUT_S = 0.05
+        cp.IV_STABLE_POLL_S = 0.0
+        cp.IV_STABLE_MAX_S = 0.05
+        cp.IV_RAMPDOWN_POLL_S = 0.0
+        obj._iv_worker([{"slot": 13, "channel": 0, "module": "7-12"}],
+                       [0.0, 100.0, 200.0, 300.0, 400.0, 500.0])
+        # 300 V trips it; 400 and 500 must never be written
+        self.assertIn(300.0, crate.setpoints)
+        self.assertNotIn(400.0, crate.setpoints)
+        self.assertNotIn(500.0, crate.setpoints)
+        state = [p for s, p in published if s == "state"][-1]
+        self.assertEqual(len(state["tripped"]), 1)
+        self.assertEqual(state["tripped"][0]["module"], "7-12")
+        self.assertAlmostEqual(state["tripped"][0]["setpoint"], 300.0)
 
 
 class Ladder(unittest.TestCase):

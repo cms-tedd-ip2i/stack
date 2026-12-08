@@ -231,6 +231,7 @@ PLOT_HTML = """
   var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',
                  '#c2185b','#5d4037','#455a64','#afb42b'];
   var data = {};          // module -> [{v, i}]
+  var runStart = null;    // start time of the scan on screen
   var target = 0;         // requested |vmax|, so the axis spans the full ramp
   scope.series = [];
   scope.vmaxLabel = ''; scope.vmidLabel = ''; scope.imaxLabel = '';
@@ -312,6 +313,7 @@ PLOT_HTML = """
     if (msg.topic.indexOf('/state') >= 0) {
       if (p.state === 'running') {
         data = {}; scope.series = [];      // new scan, clear the plot
+        runStart = p.start || null;
         target = Math.abs(p.vmax || 0);
         scope.status = 'scanning to -' + target.toFixed(0) + ' V, ' +
                        (p.rungs || '?') + ' rungs';
@@ -320,9 +322,13 @@ PLOT_HTML = """
         scope.status = 'scan finished, ramping bias back to 0 V\u2026';
         scope.bias = ''; scope.biasOk = true;
       } else if (p.state === 'done' || p.state === 'aborted' || p.state === 'error') {
+        var trips = (p.tripped || []).map(function(t){
+          return t.module + ' at -' + Math.abs(t.setpoint).toFixed(0) + ' V';
+        });
         scope.status = 'scan ' + p.state + ': ' + (p.points || 0) + ' points over ' +
                        (p.rungs || 0) + ' rungs' +
-                       (p.reason ? ' - ' + p.reason : '');
+                       (p.reason ? ' - ' + p.reason : '') +
+                       (trips.length ? ' - TRIPPED: ' + trips.join(', ') : '');
         scope.biasOk = !!p.bias_down;
         scope.bias = biasText(p);
       }
@@ -342,6 +348,15 @@ PLOT_HTML = """
     }
 
     if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }
+    // Reset on the first rung of a scan, and on any change of start time.
+    // Keying the reset off the 'running' state message alone was not enough:
+    // that message can be coalesced away by a digest, and then a second scan
+    // appended to the first, so the polyline ran back from the end of one
+    // curve to the origin of the next and drew a stray diagonal.
+    if (p.index === 0 || (p.start && p.start !== runStart)) {
+      data = {}; scope.series = [];
+    }
+    if (p.start) { runStart = p.start; }
     add(p.points);
     redraw();
   });
