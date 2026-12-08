@@ -1,0 +1,114 @@
+# cablingmap generator configuration
+#
+# Edit this file, not the generator, to change which template a module type
+# uses or which uTCA board an FC7 number refers to.
+
+# Cabling map inside the upstream source tree. Only cablingMap.json ships;
+# SectorTest.ipynb cell 1 refers to cablingMapIntegrationExercise.json, which
+# does not exist in the release tarball.
+cabling_file: cablingMap.json
+
+# Fallback sector spec, overridden by --sector-file / individual flags.
+# Valid sectors are 1-6. The notebook's shipped default of 7 produces an
+# EMPTY config, so it is deliberately not the default here.
+sector_defaults:
+  section: TEDD_2
+  layer: 2
+  surfaces: 34
+  side: "+"
+  topbottom: bottom
+  sector: 1
+
+# ---------------------------------------------------------------------------
+# dcs.yaml
+# ---------------------------------------------------------------------------
+# Supplies the `global:` block (HV/LV ramp rates, trip settings, setV...).
+# Upstream SectorTest.ipynb passes template="global.yml" but that file is not
+# in the repo; this one was reconstructed from the live config_files/dcs.yaml.
+dcs_global_template: templates/global.yml
+
+# {section} {sector} {surfaces} {topbottom} {layer} {side} are substituted.
+dcs_filename: dcs.yaml
+
+# ---------------------------------------------------------------------------
+# Ph2_ACF detector XMLs
+# ---------------------------------------------------------------------------
+templates_dir: templates
+
+# MFC_type (as it appears in cablingMap.json) -> template key below.
+# cablingMap.json contains exactly three: 2S, PS5G, PS10G.
+# PS5G and PS10G share one PS template by decision; if the lpGBT line rate
+# ever needs to differ, split this into PS5G/PS10G keys and add a template.
+module_type_map:
+  2S: 2S
+  PS5G: PS
+  PS10G: PS
+
+# Template key -> file in templates_dir.
+#
+# These are copies of real, hand-curated configs from ph2_acf/settings/:
+#   2S <- sector_test_fc7_2_2S.xml
+#   PS <- sector_test_fc7_1_PS5G_2June.xml
+#
+# They are NOT interchangeable. 2S hybrids carry 8x CBC + CIC2_2S.txt with
+# lpGBT_v1_2S.txt; PS hybrids carry 8x SSA2 + 8x MPA2 + CIC2_PS.txt with
+# lpGBT_v2_PS.txt, a <Global> element, invertClock, and a second VTRx+ NTC.
+# The BeBoard attributes differ too (2S eventType="VR2S"; PS eventType="VR"
+# plus enableSparsification="1").
+#
+# WARNING: ph2_acf/settings/sector_test_fc7_1_PS5G.xml and
+# sector_test_fc7_3_PS5G.xml are named PS but contain only CBC chips -- they
+# are 2S configs under PS filenames. Do not use them as PS templates.
+templates:
+  2S: sector_test_fc7_2_2S.xml
+  PS: sector_test_fc7_1_PS5G_2June.xml
+
+# {fc7} {type} {tkey} {section} {sector} {surfaces} {topbottom} substituted.
+# {type} is the concrete MFC_type (2S / PS5G / PS10G), so a PS10G board is
+# named PS10G even though it is built from the shared PS template.
+xml_filename: sector_test_fc7_{fc7}_{type}.xml
+
+# ---------------------------------------------------------------------------
+# Optical channel -> FMC
+# ---------------------------------------------------------------------------
+# The cablingmap package has NO concept of an FMC: a grep for fmc/quad/octa/
+# L8/L12 across its sources returns nothing. It only hands out link labels
+# "<fc7>.<channel>" (deeTestCabling.py:477). So the FMC has to be assigned
+# here, and this table is the assignment.
+#
+# L8 is a quad FMC (4 links), L12 an octa (8 links) -- cf. the firmware name
+# ps_8m_5g_cic2_l12octa_l8quad.bin. 4 + 8 = 12, which is exactly the 2S
+# channel count below.
+#
+# ASSUMPTION, derived from the two real templates rather than from a document:
+# both put their first four optical groups on L8 and the rest on L12
+# (sector_test_fc7_2_2S.xml has groups 0-3 on L8 and 4-8 on L12;
+# sector_test_fc7_1_PS5G_2June.xml has 1,2,3 on L8 and 5 on L12). cablingmap
+# numbers channels from 1, so that becomes 1-4 on L8 and 5-12 on L12.
+# A channel not listed here is an error, not a silent default.
+# If the crate is cabled differently, fix it HERE -- a wrong FMC makes the
+# link fail to come up; it does not damage anything.
+fmc_assignment:
+  L8: [1, 2, 3, 4]
+  L12: [5, 6, 7, 8, 9, 10, 11, 12]
+
+# Channels an FC7 offers per module type, from deeTestCabling.py:477
+#   range(1, 13 if '2S' in mfctype else 11)
+# i.e. 12 for 2S, 10 for PS5G/PS10G. Used to range-check the generated
+# channel numbers.
+channels_per_fc7:
+  2S: 12
+  PS5G: 10
+  PS10G: 10
+
+# FC7 number -> uTCA board address on the local 192.168.1.0/16 network
+# (reachable from mu03 only via the USB NIC enp0s20f0u1).
+#
+# Seeded from the target= values in the existing settings XMLs. There is NO
+# arithmetic rule -- fc7_1 appears as both .101 and .104 across files -- so
+# this table is authoritative and must be checked against the crate.
+fc7_address:
+  1: 192.168.1.101
+  2: 192.168.1.104
+  3: 192.168.1.105
+  4: 192.168.1.107

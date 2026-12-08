@@ -1,0 +1,50 @@
+# Tracker_DCS stack - DAQ host (lyocmsmu03), cablingmap config generator.
+#
+# Generates config_files/dcs.yaml and the per-FC7 Ph2_ACF detector XMLs for a
+# given sector BEFORE a test is started or any CAEN channel is switched on.
+#
+#   docker compose -f docker-compose.cablingmap.yml run --rm cablingmap \
+#       --sector-file /opt/cablingmap-gen/sector.yaml --outdir /work/staging
+#
+# See doc/cablingmap.md for the full operator procedure.
+#
+# Three deliberate choices:
+#
+#  1. Its own compose project (`name: cablingmap`), separate from `ph2acf`.
+#     Nothing here can stop, recreate or orphan ph2acf-ph2_acf-1, and a
+#     `docker compose ... down --remove-orphans` in either project leaves the
+#     other alone.
+#
+#  2. No `restart:` policy and a `tools` profile. This is a run-on-demand tool,
+#     not a daemon: a bare `docker compose up` does NOT start it, because the
+#     service is only selected with `--profile tools` or by naming it in
+#     `run`/`up <service>`.
+#
+#  3. `user: "1000:1000"` (daqtedd). Everything it writes stays host-editable.
+name: cablingmap
+
+services:
+
+  cablingmap:
+    profiles: ["tools"]
+    build: ./cablingmap
+    image: cablingmap-gen:local
+    user: "1000:1000"
+    working_dir: /work
+    volumes:
+      # The generator, its config and the 2S/PS templates. Mounted rather than
+      # baked in so they can be edited and re-run without a rebuild.
+      - ./cablingmap:/opt/cablingmap-gen:ro
+      # Upstream cablingmap sources. Read-only: upstream is never modified, and
+      # its to_xml() is a stub we deliberately do not patch. Kept OUTSIDE this
+      # repo - override with CABLINGMAP_SRC in my.env.
+      - ${CABLINGMAP_SRC:-/home/daqtedd/cablingmap_src/cablingmap-master}:/opt/cablingmap:ro
+      # Staging output. The generator NEVER writes to config_files/ or
+      # ph2_acf/settings/; promoting a file from here is a separate, explicit
+      # operator step after reviewing the diff.
+      - ./config_staging:/work/staging
+    environment:
+      - CABLINGMAP_SRC=/opt/cablingmap
+      - PYTHONDONTWRITEBYTECODE=1
+    # Shown when run with no arguments.
+    command: ["--help"]

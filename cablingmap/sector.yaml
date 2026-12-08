@@ -1,0 +1,27 @@
+# Which sector test to generate configs for.
+#
+# Same keys as the upstream cablingmap sector.yaml, so this file can also be
+# fed to the notebook via `papermill --prepare-only SectorTest.ipynb -f`.
+#
+# section   : TEDD_1 | TEDD_2
+# layer     : TEDD_1 -> 1..2, TEDD_2 -> 1..3
+#             (layer -> dee: TEDD_1 l1=DD1 l2=DD2; TEDD_2 l1=DD3 l2=DD4 l3=DD5)
+# surfaces  : 12 (odd dee) | 34 (even dee)
+# side      : "+" | "-"
+# topbottom : top | bottom
+# sector    : 1..6
+#
+# NOTE the electrical PP1 is degenerate in layer and side - every TEDD_2
+# layer/side gives the same module set - so several specs map to one output.
+#
+# NOTE sector 7, the value shipped in upstream SectorTest.ipynb cell 1, yields
+# zero modules and an empty config. The generator rejects it rather than
+# writing an empty dcs.yaml.
+#
+# This default reproduces the current committed config_files/dcs.yaml exactly.
+section: TEDD_2
+layer: 2
+surfaces: 34
+side: "+"
+topbottom: bottom
+sector: 1

@@ -1,0 +1,14 @@
+# Runtime deps of the upstream cablingmap sources, from the union of their imports.
+#
+# drawSvg MUST be the 1.x line: the code does `import drawSvg as draw`, and the
+# 2.x release renamed the package to `drawsvg` with a different API. It is
+# imported at module scope by CablingDisplay/ElectricalPP1/OpticalPP1, so it is
+# required even though we only produce YAML and XML.
+#
+# drawSvg pulls in cairoSVG/cairocffi, which want libcairo at import time. We
+# deliberately do NOT install libcairo: without it drawSvg warns and disables
+# PNG raster output only, which this generator never uses.
+drawSvg>=1.9,<2
+pandas>=2.0
+PyYAML>=6.0
+bidict>=0.22

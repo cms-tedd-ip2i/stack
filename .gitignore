@@ -171,3 +171,6 @@ node-red/data/node_modules/
 *.bak
 *.bak.*
 *~
+
+# --- cablingmap generator staging output (scratch, never committed) ---
+config_staging/
