@@ -377,6 +377,47 @@ class LvCableSwap(unittest.TestCase):
             boards[key] = True
 
 
+class ConfigChannelKey(unittest.TestCase):
+    """dcs.yaml says `channel`, dcs_sector5.yaml and the cablingmap
+    generator say `chan`.  Reading one spelling made the other load as an
+    empty config, which looks like success."""
+
+    def test_both_spellings(self):
+        self.assertEqual(cp.config_channel({"chan": 4}), 4)
+        self.assertEqual(cp.config_channel({"channel": 4}), 4)
+
+    def test_chan_wins_if_a_file_somehow_has_both(self):
+        self.assertEqual(cp.config_channel({"chan": 4, "channel": 9}), 4)
+
+    def test_missing_and_empty(self):
+        self.assertIsNone(cp.config_channel({}))
+        self.assertIsNone(cp.config_channel(None))
+        self.assertIsNone(cp.config_channel({"board": 13}))
+
+    def test_channel_zero_is_not_mistaken_for_absent(self):
+        self.assertEqual(cp.config_channel({"chan": 0}), 0)
+        self.assertEqual(cp.config_channel({"channel": 0}), 0)
+
+    def test_every_real_dcs_config_resolves(self):
+        import glob, os, yaml
+        files = sorted(glob.glob(os.path.join(ROOT, "config_files", "dcs*.yaml")))
+        self.assertTrue(files, "no dcs config files found")
+        for path in files:
+            cfg = yaml.safe_load(open(path)) or {}
+            channels = cfg.get("channels") or {}
+            if not channels:
+                continue
+            resolved = 0
+            for entry in channels.values():
+                hv = cp.config_channel(entry.get("hv") or {})
+                lv = cp.config_channel(entry.get("lv") or {})
+                if hv is not None or lv is not None:
+                    resolved += 1
+            self.assertEqual(resolved, len(channels),
+                             "%s: only %d of %d channels resolved"
+                             % (os.path.basename(path), resolved, len(channels)))
+
+
 class Ladder(unittest.TestCase):
     def test_600_ends_exactly_on_600(self):
         L = cp.iv_ladder(600)
