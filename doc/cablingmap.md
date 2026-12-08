@@ -40,8 +40,11 @@ docker compose -f docker-compose.cablingmap.yml run --rm cablingmap \
 
 ## 1b. From the Node-RED dashboard (the normal way)
 
-The dashboard has a **Config Generation** tab. Pick the five parameters and
-press **Generate configuration files**:
+Generation lives on the **Global View** tab, in the *Generate Configuration
+Files* group. It had a tab of its own until 2026-12-09; it is on Global View
+now so that generating a sector's configs, loading them into the crate,
+powering up and testing it are one page in that order. Pick the five
+parameters and press **Generate configuration files**:
 
 | control | values |
 |---------|--------|
