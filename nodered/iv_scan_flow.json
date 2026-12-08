@@ -1,0 +1,143 @@
+[
+  {
+    "id": "ivscan0000000001",
+    "type": "tab",
+    "label": "CAEN IV Scan",
+    "disabled": false,
+    "info": "IV curve for selected modules, driven by the ivscan command in control_ps.py. Step pattern and timing are fixed to GIPHT's values; only the maximum bias and the module selection are operator inputs."
+  },
+  {
+    "id": "ivscan0000000002",
+    "type": "ui_tab",
+    "name": "IV Scan",
+    "icon": "show_chart",
+    "order": 17,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "ivscan0000000003",
+    "type": "ui_group",
+    "name": "IV scan",
+    "tab": "ivscan0000000002",
+    "order": 1,
+    "disp": true,
+    "width": "24",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ivscan0000000004",
+    "type": "ui_group",
+    "name": "IV curve",
+    "tab": "ivscan0000000002",
+    "order": 2,
+    "disp": true,
+    "width": "24",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ivscan0000000010",
+    "type": "ui_template",
+    "z": "ivscan0000000001",
+    "group": "ivscan0000000003",
+    "name": "IV scan controls",
+    "order": 1,
+    "width": "24",
+    "height": "11",
+    "format": "\n<style>\n.ivwrap { font-family: inherit; font-size: 13px; }\n.ivwrap .ivrow { margin-bottom: 10px; }\n.ivwrap .ivmods { max-height: 230px; overflow-y: auto; border: 1px solid #9993;\n                  border-radius: 4px; padding: 6px; }\n.ivwrap label.ivmod { display: inline-block; width: 160px; padding: 2px 0; }\n.ivwrap button { margin-right: 6px; padding: 5px 12px; border: 0; border-radius: 3px;\n                 cursor: pointer; font-size: 13px; }\n.ivwrap .ivgo   { background: #1976d2; color: #fff; }\n.ivwrap .ivstop { background: #c62828; color: #fff; }\n.ivwrap .ivsel  { background: #9993; }\n.ivwrap .ivstate { margin-top: 10px; padding: 6px 8px; border-radius: 3px; background: #9992; }\n.ivwrap .ivfixed { opacity: 0.7; font-size: 12px; }\n</style>\n\n<div class=\"ivwrap\">\n  <div class=\"ivrow\">\n    <b>Maximum bias</b>\n    <select ng-model=\"vmax\" ng-disabled=\"busy\">\n      <option value=\"-350\">-350 V (naked)</option>\n      <option value=\"-600\">-600 V</option>\n      <option value=\"-800\">-800 V (encapsulated)</option>\n    </select>\n    <span class=\"ivfixed\">\n      &nbsp;fixed as in GIPHT: -10&nbsp;V steps to -200&nbsp;V, then -20&nbsp;V;\n      1000&nbsp;ms settling, 3 readouts. Compliance and trip stay as dcs.yaml sets them.\n    </span>\n  </div>\n\n  <div class=\"ivrow\">\n    <button class=\"ivsel\" ng-click=\"selectAll(true)\"  ng-disabled=\"busy\">All</button>\n    <button class=\"ivsel\" ng-click=\"selectAll(false)\" ng-disabled=\"busy\">None</button>\n    <span>{{count()}} of {{modules.length}} modules selected</span>\n  </div>\n\n  <div class=\"ivmods\">\n    <label class=\"ivmod\" ng-repeat=\"m in modules\">\n      <input type=\"checkbox\" ng-model=\"m.on\" ng-disabled=\"busy\">\n      {{m.module}} <small>({{m.slot}}/{{m.channel}})</small>\n    </label>\n  </div>\n\n  <div class=\"ivrow\" style=\"margin-top:10px\">\n    <button class=\"ivgo\"   ng-click=\"start()\" ng-disabled=\"busy\">Start IV scan</button>\n    <button class=\"ivstop\" ng-click=\"abort()\">ABORT</button>\n  </div>\n\n  <div class=\"ivstate\">\n    <b>{{state}}</b>\n    <span ng-if=\"busy\"> &mdash; rung {{index}}/{{total}} ({{percent}}%), setpoint {{setpoint}} V</span>\n    <div ng-if=\"window\"><small>{{window}}</small></div>\n    <div ng-if=\"note\"><small>{{note}}</small></div>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  scope.modules = [{\"module\": \"14-35\", \"slot\": 13, \"channel\": 0, \"on\": false}, {\"module\": \"12-29\", \"slot\": 13, \"channel\": 2, \"on\": false}, {\"module\": \"6-17\", \"slot\": 13, \"channel\": 6, \"on\": false}, {\"module\": \"6-18\", \"slot\": 13, \"channel\": 7, \"on\": false}, {\"module\": \"4-16\", \"slot\": 13, \"channel\": 8, \"on\": false}, {\"module\": \"4-15\", \"slot\": 13, \"channel\": 9, \"on\": false}, {\"module\": \"10-27\", \"slot\": 14, \"channel\": 0, \"on\": false}, {\"module\": \"10-26\", \"slot\": 14, \"channel\": 4, \"on\": false}, {\"module\": \"10-25\", \"slot\": 14, \"channel\": 5, \"on\": false}, {\"module\": \"8-22\", \"slot\": 14, \"channel\": 6, \"on\": false}, {\"module\": \"8-21\", \"slot\": 14, \"channel\": 7, \"on\": false}, {\"module\": \"14-40\", \"slot\": 14, \"channel\": 8, \"on\": false}, {\"module\": \"14-39\", \"slot\": 14, \"channel\": 9, \"on\": false}, {\"module\": \"12-33\", \"slot\": 14, \"channel\": 10, \"on\": false}, {\"module\": \"12-32\", \"slot\": 14, \"channel\": 11, \"on\": false}, {\"module\": \"14-43\", \"slot\": 15, \"channel\": 0, \"on\": false}, {\"module\": \"14-42\", \"slot\": 15, \"channel\": 4, \"on\": false}, {\"module\": \"14-41\", \"slot\": 15, \"channel\": 5, \"on\": false}, {\"module\": \"12-35\", \"slot\": 15, \"channel\": 6, \"on\": false}, {\"module\": \"12-34\", \"slot\": 15, \"channel\": 7, \"on\": false}, {\"module\": \"6-20\", \"slot\": 15, \"channel\": 8, \"on\": false}, {\"module\": \"6-21\", \"slot\": 15, \"channel\": 9, \"on\": false}, {\"module\": \"6-19\", \"slot\": 16, \"channel\": 0, \"on\": false}, {\"module\": \"4-19\", \"slot\": 16, \"channel\": 1, \"on\": false}, {\"module\": \"4-18\", \"slot\": 16, \"channel\": 2, \"on\": false}, {\"module\": \"4-17\", \"slot\": 16, \"channel\": 3, \"on\": false}];\n  scope.vmax = \"-600\";\n  scope.state = \"idle\";\n  scope.busy = false;\n  scope.percent = 0; scope.index = 0; scope.total = 0; scope.setpoint = 0;\n  scope.window = \"\"; scope.note = \"\";\n\n  scope.count = function(){\n    return (scope.modules || []).filter(function(m){ return m.on; }).length;\n  };\n  scope.selectAll = function(v){\n    (scope.modules || []).forEach(function(m){ m.on = v; });\n  };\n  scope.start = function(){\n    var sel = (scope.modules || []).filter(function(m){ return m.on; })\n      .map(function(m){ return {slot: m.slot, channel: m.channel, module: m.module}; });\n    if (!sel.length) { scope.note = \"Select at least one module first.\"; return; }\n    scope.note = \"\";\n    scope.send({ action: \"start\", vmax: parseFloat(scope.vmax), channels: sel });\n  };\n  scope.abort = function(){\n    scope.note = \"\";\n    scope.send({ action: \"abort\" });\n  };\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/progress') >= 0) {\n      scope.percent = p.percent; scope.index = (p.index || 0) + 1;\n      scope.total = p.total; scope.setpoint = p.setpoint;\n      return;\n    }\n    if (msg.topic.indexOf('/state') >= 0 && p.state) {\n      scope.state = p.state;\n      scope.busy = (p.state === 'running');\n      if (p.state === 'running') {\n        scope.total = p.rungs; scope.index = 0; scope.percent = 0;\n        scope.window = 'started ' + p.start + ' UTC';\n      } else if (p.state === 'done' || p.state === 'aborted') {\n        // The two timestamps the exporter needs for --iv-start / --iv-stop.\n        scope.window = 'IV window (UTC): ' + p.start + '  ->  ' + p.stop;\n      } else if (p.reason) {\n        scope.note = p.reason;\n      }\n    }\n  });\n})(scope);\n</script>\n",
+    "storeOutMessages": false,
+    "fwdInMessages": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 200,
+    "y": 100,
+    "wires": [
+      [
+        "ivscan0000000011"
+      ]
+    ]
+  },
+  {
+    "id": "ivscan0000000011",
+    "type": "function",
+    "z": "ivscan0000000001",
+    "name": "build ivscan / ivabort",
+    "func": "\n// Turn the dashboard action into the MQTT command control_ps.py expects.\nvar p = msg.payload || {};\nif (p.action === 'abort') {\n    return { topic: '/SY4527/cmd/ivabort', payload: 'abort' };\n}\nif (p.action === 'start') {\n    if (!p.channels || !p.channels.length) {\n        node.warn('IV scan: no channels selected, nothing sent');\n        return null;\n    }\n    // vmax is validated again on the controller side, which refuses\n    // anything beyond -800 V.\n    return {\n        topic: '/SY4527/cmd/ivscan',\n        payload: JSON.stringify({ vmax: p.vmax, channels: p.channels })\n    };\n}\nreturn null;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 100,
+    "wires": [
+      [
+        "ivscan0000000012"
+      ]
+    ]
+  },
+  {
+    "id": "ivscan0000000012",
+    "type": "mqtt out",
+    "z": "ivscan0000000001",
+    "name": "SY4527 cmd",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "f5b1ac36.5f63b",
+    "x": 740,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "ivscan0000000013",
+    "type": "mqtt in",
+    "z": "ivscan0000000001",
+    "name": "SY4527 iv",
+    "topic": "/SY4527/iv/#",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "f5b1ac36.5f63b",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 220,
+    "wires": [
+      [
+        "ivscan0000000010",
+        "ivscan0000000014"
+      ]
+    ]
+  },
+  {
+    "id": "ivscan0000000014",
+    "type": "ui_template",
+    "z": "ivscan0000000001",
+    "group": "ivscan0000000004",
+    "name": "IV curve",
+    "order": 1,
+    "width": "24",
+    "height": "9",
+    "format": "\n<style>\n.ivplot { font-family: inherit; font-size: 12px; }\n.ivplot svg { width: 100%; height: 320px; }\n.ivplot .ivlegend span { display: inline-block; margin-right: 10px; }\n.ivplot .ivswatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }\n</style>\n\n<div class=\"ivplot\">\n  <svg viewBox=\"0 0 640 320\" preserveAspectRatio=\"none\">\n    <!-- axes -->\n    <line x1=\"60\" y1=\"280\" x2=\"620\" y2=\"280\" stroke=\"#888\" stroke-width=\"1\"/>\n    <line x1=\"60\" y1=\"20\"  x2=\"60\"  y2=\"280\" stroke=\"#888\" stroke-width=\"1\"/>\n    <text x=\"340\" y=\"308\" text-anchor=\"middle\" fill=\"currentColor\">Voltage [-V]</text>\n    <text x=\"16\" y=\"150\" text-anchor=\"middle\" fill=\"currentColor\"\n          transform=\"rotate(-90 16 150)\">Current [-uA]</text>\n    <!-- ticks -->\n    <text x=\"56\" y=\"284\" text-anchor=\"end\" fill=\"currentColor\">0</text>\n    <text x=\"56\" y=\"26\"  text-anchor=\"end\" fill=\"currentColor\">{{imaxLabel}}</text>\n    <text x=\"60\" y=\"296\" text-anchor=\"middle\" fill=\"currentColor\">0</text>\n    <text x=\"620\" y=\"296\" text-anchor=\"end\" fill=\"currentColor\">{{vmaxLabel}}</text>\n    <!-- curves -->\n    <polyline ng-repeat=\"s in series\" ng-attr-points=\"{{s.points}}\"\n              fill=\"none\" ng-attr-stroke=\"{{s.colour}}\" stroke-width=\"1.6\"/>\n  </svg>\n  <div class=\"ivlegend\">\n    <span ng-repeat=\"s in series\">\n      <i class=\"ivswatch\" ng-style=\"{background: s.colour}\"></i>{{s.module}}\n    </span>\n    <span ng-if=\"!series.length\">waiting for IV points&hellip;</span>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  // Self-contained SVG plot: no charting library, so nothing extra has to be\n  // present in the node-red image for this to render.\n  var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',\n                 '#c2185b','#5d4037','#455a64','#afb42b'];\n  var data = {};          // module -> [{v, i}]\n  scope.series = [];\n  scope.vmaxLabel = ''; scope.imaxLabel = '';\n\n  function redraw(){\n    var vmax = 0, imax = 0;\n    Object.keys(data).forEach(function(m){\n      data[m].forEach(function(p){\n        if (p.v > vmax) vmax = p.v;\n        if (p.i > imax) imax = p.i;\n      });\n    });\n    if (vmax <= 0) vmax = 1;\n    if (imax <= 0) imax = 1;\n    scope.vmaxLabel = '-' + vmax.toFixed(0);\n    scope.imaxLabel = imax.toPrecision(3);\n    scope.series = Object.keys(data).sort().map(function(m, k){\n      var pts = data[m].map(function(p){\n        var x = 60 + 560 * (p.v / vmax);\n        var y = 280 - 260 * (p.i / imax);\n        return x.toFixed(1) + ',' + y.toFixed(1);\n      }).join(' ');\n      return { module: m, colour: COLOURS[k % COLOURS.length], points: pts };\n    });\n  }\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/state') >= 0 && p.state === 'running') {\n      data = {}; scope.series = [];      // new scan, clear the plot\n      return;\n    }\n    if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }\n    p.points.forEach(function(pt){\n      var name = pt.module || (pt.slot + '/' + pt.channel);\n      if (!data[name]) { data[name] = []; }\n      data[name].push({\n        v: Math.abs(pt.voltage || 0),\n        i: Math.abs(pt.current_na || 0) / 1000.0   // nA -> uA, as POTATO plots\n      });\n    });\n    redraw();\n  });\n})(scope);\n</script>\n",
+    "storeOutMessages": false,
+    "fwdInMessages": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 460,
+    "y": 220,
+    "wires": [
+      []
+    ]
+  }
+]

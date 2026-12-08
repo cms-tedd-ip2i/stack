@@ -290,6 +290,62 @@ def query_iv_points(args, token, hv_slot, hv_chan, env):
     return points, len(rungs)
 
 
+IV_PNG_MACRO = r"""
+void potato_iv_png(){
+  const int n = %(n)d;
+  double v[%(n)d] = {%(volts)s};
+  double i[%(n)d] = {%(amps)s};
+  TCanvas c("c", "IV", 900, 650);
+  c.SetGrid();
+  c.SetLeftMargin(0.13);
+  TGraph g(n, v, i);
+  g.SetTitle("IV Curve - %(module)s (run %(run)s);Voltage [-V];Current [-uA]");
+  g.SetMarkerStyle(20);
+  g.SetMarkerSize(0.8);
+  g.SetMarkerColor(kBlue+1);
+  g.SetLineColor(kBlue+1);
+  g.Draw("ALP");
+  c.SaveAs("%(out)s");
+}
+"""
+
+
+def write_iv_png(args, run_name, module_id, run_number, points, host_path):
+    """Save the IV curve as a PNG beside the YAML, the way GIPHT does.
+
+    Drawn through ROOT in the Ph2_ACF container: it is already used to read
+    Results.root, so this needs no plotting library on the host.  Signs are
+    flipped to positive and current converted to microampere, matching the
+    axis convention POTATO itself uses ("Voltage [-V]", "Current [-uA]").
+    """
+    volts = [abs(p["Voltage"]) for p in points]
+    amps = [abs(p["Current"]) * 1e-3 for p in points]   # nA -> uA
+    container_png = "%s/%s/%s" % (args.container_results.rstrip("/"),
+                                  run_name, os.path.basename(host_path))
+    macro = IV_PNG_MACRO % {
+        "n": len(points),
+        "volts": ", ".join("%.6g" % v for v in volts),
+        "amps": ", ".join("%.6g" % a for a in amps),
+        "module": module_id,
+        "run": run_number,
+        "out": container_png,
+    }
+    script = ("cat > /tmp/potato_iv_png.C <<'POTATO_EOF'\n%s\nPOTATO_EOF\n"
+              "root -l -b -q /tmp/potato_iv_png.C" % macro)
+    try:
+        proc = subprocess.run(["docker", "exec", args.container, "bash", "-lc", script],
+                              capture_output=True, text=True, timeout=180)
+    except (FileNotFoundError, subprocess.TimeoutExpired) as exc:
+        log("  could not draw the IV png: %s" % exc)
+        return
+    # ROOT announces the file on stderr, not stdout.
+    output = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode != 0 or "has been created" not in output:
+        log("  could not draw the IV png: %s" % output.strip()[:300])
+        return
+    log("wrote %s" % host_path)
+
+
 def group_rungs(setpoints):
     """Index of the LAST sample of each run of equal consecutive setpoints.
 
@@ -560,6 +616,9 @@ def parse_args(argv):
     g.add_argument("--iv-stop", help="IV scan stop, UTC 'YYYY-MM-DD HH:MM:SS'")
     g.add_argument("--iv-pad-seconds", type=float, default=30.0,
                    help="widen the IV window either side")
+    g.add_argument("--no-iv-png", dest="iv_png", action="store_false",
+                   help="skip the IV_<module>_<run>.png drawn next to the YAML")
+    g.set_defaults(iv_png=True)
 
     p.add_argument("--output", help="default: <run-dir>/Monitor_<module-id>_<run>.yml")
     p.add_argument("--dry-run", action="store_true", help="print a summary, write nothing")
@@ -709,6 +768,10 @@ def main(argv=None):
         # Monitor's Data.<section> is a dict of lists.
         emit(args, run_dir, run_name, iv_path,
              {"Data": iv_points, "Info": {"ID": args.module_id}, "Summary": {}})
+        if args.iv_png:
+            write_iv_png(args, run_name, args.module_id, run_number, iv_points,
+                         os.path.join(run_dir, "IV_%s_%s.png"
+                                      % (args.module_id, run_number)))
 
     # The POTATO filename GIPHT would produce, for reference.
     if meta:
