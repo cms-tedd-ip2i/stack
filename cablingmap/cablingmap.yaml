@@ -119,3 +119,22 @@ fc7_address:
   2: 192.168.1.104
   3: 192.168.1.105
   4: 192.168.1.107
+
+# Shape of the generated dcs.yaml.
+#
+# Pinned here rather than inherited from upstream's ElectricalPP1.to_yaml,
+# which hard-codes `channel` and a +1 in the board arithmetic. Upstream has
+# since changed convention, and the authority on what is current is the live
+# config_files/dcs_sector5.yaml together with control_ps.py's setgrp handler,
+# which reads `chan` and nothing else. The older files in config_files/
+# (dcs.yaml, dcs_sector2.yaml, dcs_test.yaml) still use `channel` and boards
+# one higher; they predate the change.
+#
+#   board   = position // channels_per_board + board_offset
+#   channel = position %  channels_per_board
+dcs_format:
+  channel_key: chan        # `chan` is what setgrp reads; `channel` is the old spelling
+  lv_board_offset: 0
+  hv_board_offset: 12
+  lv_channels_per_board: 8
+  hv_channels_per_board: 12

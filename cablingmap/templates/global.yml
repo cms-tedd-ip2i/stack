@@ -1,24 +1,33 @@
 # `global:` block merged into the generated dcs.yaml.
 #
 # Upstream SectorTest.ipynb calls to_yaml(..., template="global.yml") but that
-# file is not in the cablingmap repo. These values were taken from the live
-# config_files/dcs.yaml on lyocmsmu03 so that regenerating reproduces it
-# byte-for-byte. Change them here, not in a generated file.
+# file is not in the cablingmap repo, so these values live here.
+#
+# They are taken from config_files/dcs_sector5.yaml, the current hand-checked
+# file for the sector under test. They are NOT the values in the older
+# config_files/dcs.yaml, which this generator used to reproduce byte-for-byte:
+# that file predates the format change and carries hv setV 20.0.
+#
+# hv setV is deliberately 0.0. The generated file can be applied to the crate
+# from the Global View tab, and a generated config should never arrive with a
+# bias voltage already in it - raising HV is a separate, deliberate act.
+#
+# Change them here, not in a generated file.
 global:
   hv:
-    imRange: Low
-    maxI: 100.0
+    imRange: High
+    maxI: 500.0
     rampDwnSpeed: 50.0
     rampUpSpeed: 50.0
-    setV: 20.0
+    setV: 0.0
     tripMode: Kill
     tripTime: 10.0
   lv:
-    maxI: 1.0
-    ovVThr: 15.0
+    maxI: 1.8
+    ovVThr: 12.0
     rampDwnTime: 100.0
     rampUpTime: 100.0
-    setV: 12.0
+    setV: 10.5
     tripExt: 17
     tripInt: 0
     tripTime: 10.0

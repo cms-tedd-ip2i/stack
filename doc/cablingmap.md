@@ -116,6 +116,18 @@ carries a fifth entry, **`dcs_generated`**, alongside `dcs_sector1`,
 > selecting a file only loads it and a separate button does the `setgrp`
 > publish — which would also protect the four pre-existing entries.
 
+Two things make that write do what it says, both of them recent:
+
+* The generated file spells the channel key **`chan`**, which is the only
+  spelling `setgrp` reads (§4b). The four pre-existing entries are not all
+  like this: `dcs.yaml`, `dcs_sector2.yaml` and `dcs_test.yaml` use `channel`,
+  so selecting one of those gives `set_ch_param` a `None` channel.
+  `dcs_sector5.yaml` is the one old entry that works.
+* The `global:` block ships **`hv setV: 0.0`** (`templates/global.yml`), not
+  the `20.0` inherited from the older `dcs.yaml`. A generated config should
+  never arrive with a bias voltage already in it; raising HV stays a separate,
+  deliberate act.
+
 Because several sectors' configs can sit in `shared_ph2acf_files/` at once, the
 filenames carry the sector: `sector_test_s<SECTOR>_fc7_<N>_<TYPE>.xml`
 (`cablingmap.yaml: xml_filename`). A new sector can therefore never silently
@@ -286,10 +298,18 @@ output. That is upstream behaviour, not a bug here.
 ## 3. What comes out
 
 * `dcs.yaml` — the CAEN channel map. `channels:` maps a position to an
-  SY4527 `hv`/`lv` board and channel plus the module name; the `global:` block
+  SY4527 `hv`/`lv` board and `chan` plus the module name; the `global:` block
   (ramp rates, trips, setV) comes from `cablingmap/templates/global.yml`.
-  Boards follow upstream's `lvBoardsOffset=0`, `hvBoardsOffset=12`, i.e. LV
-  from board 1 and HV from board 13.
+  The arithmetic is
+
+  ```
+  board = position // channels_per_board + board_offset
+  chan  = position %  channels_per_board
+  ```
+
+  with LV 8 channels per board from board 0, and HV 12 per board from board
+  12 — all five numbers set in `cablingmap.yaml: dcs_format`. This is **not**
+  upstream's `ElectricalPP1.to_yaml`, which is bypassed; see §5b.
 * `sector_test_s<SECTOR>_fc7_<N>_<TYPE>.xml` — one Ph2_ACF config per FC7, with
   exactly one `<OpticalGroup>` per **installed** module. Each group carries an
   XML comment naming its module and ring, so the file is self-documenting. The
@@ -326,6 +346,30 @@ It is not a git submodule because it did not arrive as a clone; if it is ever
 switched to one, note that upstream has no `setup.py`/`pyproject.toml` and no
 `setuptools_scm`, so the `fallback_version` problem that bit
 `tracker_dcs_web` does not apply.
+
+## 4b. Both writers are ours; upstream is only read for the cabling
+
+Neither output file is written by upstream any more, for different reasons.
+
+* **The XMLs**, because `OpticalPP1FromCabling.to_xml()` is an unimplemented
+  stub — see §5.
+* **`dcs.yaml`**, because `ElectricalPP1.to_yaml()` hard-codes two things that
+  have since changed: the key name (`channel`) and a `+1` in the board
+  arithmetic. The tarball at `/opt/cablingmap` is **not** the latest upstream;
+  the current convention is `chan` and boards without the `+1`, which is what
+  `config_files/dcs_sector5.yaml` holds and, decisively, what
+  `control_ps.py`'s `setgrp` handler reads — it looks up `chan` and nothing
+  else, so a file using `channel` yields a `None` channel there.
+
+So `generate_configs.py: dcs_channel_map()` builds the channel map itself and
+every number it uses lives in `cablingmap.yaml: dcs_format`. The point is that
+the output stops depending on which vintage of the cablingmap source happens
+to be mounted. If upstream changes convention again, edit `dcs_format`; the
+generator does not need to follow upstream's source to stay correct.
+
+Upstream is still the authority on the thing it is good at — which module sits
+at which position, and which optical link it uses. None of that is reimplemented
+here.
 
 ## 5. The templates — read this before changing them
 
@@ -455,13 +499,40 @@ invisible to git.
 ## 9. Validation
 
 The generator reproduces current practice, which is why it can be trusted with
-`dcs.yaml`:
+`dcs.yaml`.
 
-* The live `config_files/dcs.yaml` was identified as
-  **TEDD_2 / surfaces 34 / bottom / sector 1** (26 of 26 modules matching), and
-  regenerating that spec produces a file **identical** to the committed one.
-* For that sector the optical side gives three FC7s, each homogeneous in module
-  type — FC7 1: 5×PS5G, FC7 2: 11×2S, FC7 3: 10×PS10G — so no board ever needs
+**The anchor is `config_files/dcs_sector5.yaml`**, the current hand-checked
+file for the sector under test. It was identified as
+
+| control | value |
+|---------|-------|
+| Double Disc | DD 3 (TEDD_2 layer 1) |
+| Dee type | Odd (surfaces 12) |
+| Side | Plus |
+| Dee Top/Bottom | Top |
+| Sector | 5 |
+
+found by scanning every (section, side, layer, surfaces, top/bottom, sector)
+and matching **position and module together** — the module names alone are not
+enough, since `TEDD_2 −` holds the same eight modules at different positions,
+and the position is what picks the SY4527 board and channel.
+
+That dee holds 22 modules while the file lists 8, because only 8 are currently
+connected and the rest were removed by hand. Trim the generated file to those
+8 positions and it is **byte-for-byte** `dcs_sector5.yaml` — same modules, same
+boards, same channels, same `global:` block.
+
+Layers 1, 2 and 3 of `TEDD_2` give the same CAEN map, so DD 3, 4 and 5 cannot
+be told apart from the dcs file alone; they do differ on the optical side.
+
+* The older `config_files/dcs.yaml` is **no longer reproduced**, and that is
+  deliberate. It predates the format change: it spells the key `channel` and
+  numbers both boards one higher. The same goes for `dcs_sector2.yaml` and
+  `dcs_test.yaml`. It was identified as TEDD_2 / surfaces 34 / bottom /
+  sector 1 (26 of 26 modules) and was reproduced exactly under the old format,
+  so the module and position logic is unchanged — only the encoding moved.
+* For sector 5 the optical side gives three FC7s, each homogeneous in module
+  type — FC7 1: 8×PS5G, FC7 2: 12×2S, FC7 3: 2×2S — so no board ever needs
   two templates. The generator refuses a mixed FC7 rather than guessing.
 
 One difference to be aware of when promoting the XMLs: the generator numbers

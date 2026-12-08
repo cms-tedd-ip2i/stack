@@ -145,7 +145,47 @@ def build_dee(Dee, spec: dict):
 # --------------------------------------------------------------------------
 # dcs.yaml
 # --------------------------------------------------------------------------
-def generate_dcs(CablingDisplay, dee, spec, cabling, template, out_path):
+DCS_FORMAT_DEFAULTS = {
+    "channel_key": "chan",
+    "lv_board_offset": 0,
+    "hv_board_offset": 12,
+    "lv_channels_per_board": 8,
+    "hv_channels_per_board": 12,
+}
+
+
+def dcs_channel_map(modules, fmt: dict) -> dict:
+    """position -> {hv, lv, module}, the body of dcs.yaml.
+
+    This deliberately does NOT call upstream's ElectricalPP1.to_yaml. That
+    method hard-codes both the key name ("channel") and a +1 in the board
+    arithmetic, and upstream has since changed the convention: the live
+    config_files/dcs_sector5.yaml, and control_ps.py's setgrp handler, both
+    use "chan" and boards without the +1. Pinning the format here means the
+    output no longer depends on which vintage of the cablingmap source
+    happens to be mounted at /opt/cablingmap.
+
+    Everything that varies lives in cablingmap.yaml: dcs_format.
+    """
+    key = fmt["channel_key"]
+    lv_per = fmt["lv_channels_per_board"]
+    hv_per = fmt["hv_channels_per_board"]
+    out = {}
+    for pos, module in enumerate(modules):
+        if module is None:
+            continue
+        out[str(pos)] = {
+            "lv": {"board": pos // lv_per + fmt["lv_board_offset"],
+                   key: pos % lv_per},
+            "hv": {"board": pos // hv_per + fmt["hv_board_offset"],
+                   key: pos % hv_per},
+            "module": module["assembly_position"],
+        }
+    return out
+
+
+def generate_dcs(CablingDisplay, dee, spec, cabling, template, out_path,
+                 fmt=None):
     pp = CablingDisplay.ElectricalPP1FromCabling(
         dee, spec["sector"], cablingfilename=cabling, numberPins=True)
     n_mod = sum(1 for m in pp.pp1object.modules if m is not None)
@@ -155,9 +195,22 @@ def generate_dcs(CablingDisplay, dee, spec, cabling, template, out_path):
             f"refusing to write an empty dcs.yaml: 0 of {n_slots} slots hold a "
             f"module for {dee} sector {spec['sector']}. Valid sectors are 1-6; "
             f"check the sector spec.")
-    data = pp.to_yaml(str(out_path), template=str(template) if template else None)
+
+    fmt = {**DCS_FORMAT_DEFAULTS, **(fmt or {})}
+    data = {"channels": dcs_channel_map(pp.pp1object.modules, fmt)}
+
+    if template is not None:
+        with open(template) as fh:
+            template_data = yaml.safe_load(fh)
+        if not isinstance(template_data, dict):
+            raise TypeError(f"{template}: the global template must be a mapping")
+        data.update(template_data)
+
+    with open(out_path, "w") as fh:
+        yaml.dump(data, fh)
+
     return {"path": out_path, "channels": len(data.get("channels", {})),
-            "modules": n_mod, "slots": n_slots}
+            "modules": n_mod, "slots": n_slots, "channel_key": fmt["channel_key"]}
 
 
 # --------------------------------------------------------------------------
@@ -449,11 +502,13 @@ def main(argv=None):
                 raise SystemExit(f"dcs_global_template not found: {tmpl_path}")
         dcs_name = cfg.get("dcs_filename", "dcs.yaml").format(**spec)
         res = generate_dcs(CablingDisplay, dee, spec, cabling, tmpl_path,
-                           outdir / dcs_name)
+                           outdir / dcs_name, fmt=cfg.get("dcs_format"))
         print(f"dcs.yaml : {res['path'].name}  "
-              f"{res['channels']} channels ({res['modules']}/{res['slots']} slots)")
+              f"{res['channels']} channels ({res['modules']}/{res['slots']} slots)"
+              f"  [{res['channel_key']} keys]")
         summary["dcs"] = {"file": res["path"].name, "channels": res["channels"],
-                          "modules": res["modules"], "slots": res["slots"]}
+                          "modules": res["modules"], "slots": res["slots"],
+                          "channel_key": res["channel_key"]}
 
     if not a.skip_xml:
         links, empty = optical_links(CablingDisplay, dee, spec, cabling)
