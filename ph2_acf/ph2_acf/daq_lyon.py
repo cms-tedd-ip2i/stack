@@ -48,6 +48,13 @@ CALIBRATION_DONE_MARKERS = ("Halted",)
 # Running --help starts nothing: it prints usage and exits before any
 # hardware is touched.
 # --------------------------------------------------------------------------
+# Ph2_ACF allocates run numbers here, with an unlocked read-then-append.
+# See _open_run_number_gate for what that costs when a whole sector starts
+# at once, and what is done about it.
+RUN_NUMBERS_FILE = os.environ.get(
+    "RUN_NUMBERS_FILE", "/opt/Ph2_ACF/RunNumbers.dat")
+RUN_NUMBER_GATE_TIMEOUT = float(os.environ.get("RUN_NUMBER_GATE_TIMEOUT", "180"))
+
 CATALOGUE_CMD = "runCalibration --help"
 CATALOGUE_RULE_RE = re.compile(r"^-{10,}$")
 CATALOGUE_CALIB_RE = re.compile(r"^(?P<name>\S+?):\s*(?P<desc>.*)$")
@@ -133,6 +140,10 @@ class Ph2ACFController:
         self.mqtt_client.loop_start()
         self._jobs = {}
         self._jobs_lock = threading.Lock()
+        # Held from launching a calibration until it has taken its run
+        # number, so a sector started in one go cannot hand two FC7s the
+        # same one. Not held for the run itself.
+        self._run_number_gate = threading.Lock()
 
     def _discover_calibrations(self):
         """Read the catalogue out of runCalibration --help, once, at startup.
@@ -283,7 +294,47 @@ class Ph2ACFController:
         except Exception:
             logger.exception("could not kill process group %s", pgid)
 
-    def _stream_command(self, fc7_id, command, title, completion_markers=()):
+    def _run_number_lines(self):
+        try:
+            with open(RUN_NUMBERS_FILE) as fh:
+                return sum(1 for line in fh if line.strip())
+        except OSError:
+            return None
+
+    def _open_run_number_gate(self, before):
+        """Release the gate once this calibration has taken its run number.
+
+        Ph2_ACF allocates with an unlocked read-then-append
+        (Utils/Utilities.cc, returnAndIncreaseRunNumber), so two calibrations
+        started together both read N, both claim N+1, and both write into
+        Results/Run_N+1 - the second silently overwriting the first's
+        Configuration.xml and Results.root. Modelled with four threads, that
+        collides in most attempts, which is exactly the "start the whole
+        sector at once" case.
+
+        So the gate is held from launching a calibration until RunNumbers.dat
+        has grown by a line, and then released: allocation is serialised, and
+        the calibrations themselves still run in parallel. It is released on
+        a timeout as well - a sector that will not start is worse than a
+        small chance of the race it is guarding against, and the timeout is
+        logged loudly.
+
+        This only covers calibrations started through here. A runCalibration
+        launched by hand at the same moment still races.
+        """
+        deadline = time.time() + RUN_NUMBER_GATE_TIMEOUT
+        while time.time() < deadline:
+            now = self._run_number_lines()
+            if before is None or (now is not None and now > before):
+                return
+            time.sleep(0.1)
+        logger.warning(
+            "Run number not allocated within %ss; releasing the gate anyway. "
+            "If another calibration is starting now they may collide.",
+            RUN_NUMBER_GATE_TIMEOUT)
+
+    def _stream_command(self, fc7_id, command, title, completion_markers=(),
+                        serialise_run_number=False):
         """Stream merged stdout/stderr one line at a time over MQTT.
 
         `completion_markers` are output lines that mean the command has done its
@@ -300,6 +351,13 @@ class Ph2ACFController:
         self._publish_event(fc7_id, "start", title=title, command=command)
         logger.info("Running command: %s", wrapped_command)
 
+        # Only the launch is serialised, never the run itself.
+        gate = self._run_number_gate if serialise_run_number else None
+        if gate is not None:
+            gate.acquire()
+        gate_open = False
+        lines_before = self._run_number_lines() if gate is not None else None
+
         try:
             process = subprocess.Popen(
                 wrapped_command,
@@ -313,6 +371,11 @@ class Ph2ACFController:
                 # the command and its children together.
                 start_new_session=True,
             )
+
+            if gate is not None:
+                self._open_run_number_gate(lines_before)
+                gate.release()
+                gate_open = True
 
             assert process.stdout is not None
             finished_early = False
@@ -356,6 +419,11 @@ class Ph2ACFController:
             logger.exception("Error while running %s", command)
             self._publish_event(fc7_id, "error", line=f"{type(exc).__name__}: {exc}")
             return -1
+        finally:
+            # A launch that threw before the gate opened must not strand it,
+            # or the rest of the sector never starts.
+            if gate is not None and not gate_open:
+                gate.release()
 
     def on_connect(self, client, userdata, flags, rc, properties=None):
         if rc == 0:
@@ -631,6 +699,9 @@ class Ph2ACFController:
             command,
             f"{calibration} test",
             completion_markers=CALIBRATION_DONE_MARKERS,
+            # Every calibration takes a run number; FC7s started together
+            # would otherwise collide on it.
+            serialise_run_number=True,
         )
 
     def calib_fpgaid(self, fc7_id, xml_file):

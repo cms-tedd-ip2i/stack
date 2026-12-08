@@ -32,8 +32,10 @@ class Stub:
     def _publish_event(self, fc7_id, kind, line=None):
         self.events.append((kind, line))
 
-    def _stream_command(self, fc7_id, command, label, completion_markers=None):
+    def _stream_command(self, fc7_id, command, label, completion_markers=None,
+                        serialise_run_number=False):
         self.command = command
+        self.serialised = serialise_run_number
         return 0
 
 
