@@ -230,10 +230,6 @@
 		<Setting name="OTPhysics_SaveRawData">1</Setting>
 		<Setting name="OTPhysics_UserTriggerRate">5</Setting>
 		<Setting name="OTPhysics_InjectionType">5</Setting>
-		<Setting name="MQTTBrokerHost">mosquitto</Setting>
-   		<Setting name="MQTTBrokerPort">1883</Setting>
-    		<Setting name="MQTTTopic">/ph2acf/data</Setting>
-    		<Setting name="MQTTEnabled">0</Setting>
 	</Settings>
 	<MonitoringSettings>
 		<Monitoring type="PS" enable="0">

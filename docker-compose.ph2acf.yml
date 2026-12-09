@@ -56,6 +56,32 @@ services:
       - ./ph2_acf_persisted/MonitorResults:/opt/Ph2_ACF/MonitorResults
       - ./ph2_acf_persisted/logs:/opt/Ph2_ACF/logs
       - ./ph2_acf_persisted/RunNumbers.dat:/opt/Ph2_ACF/RunNumbers.dat
+    # How MonitorOnly reaches the broker, and the one piece the split missed.
+    #
+    # daq_lyon.py takes MQTT_BROKER from the environment below, but MonitorOnly
+    # is C++ and takes its broker from a compiled-in default, "mosquitto"
+    # (MonitorOnly.cc:76) - a name that only ever resolved when the broker was
+    # a container beside this one. Since the hosts were split it resolves
+    # nowhere, so the monitoring data went into a socket that never connected
+    # and /ph2acf/data stayed silent.
+    #
+    # It cannot be fixed in the detector XML. FileParser::parseSettings keeps
+    # an allow-list, listOfStringSettings, of settings stored as std::string;
+    # no MQTT key is on it, so <Setting name="MQTTBrokerHost">some.host</Setting>
+    # is run through convertAnyDouble and stored as a double. MonitorOnly then
+    # any_casts it to std::string, that throws, the catch in loadMQTTSettings
+    # swallows it, and the host falls back to the CONSTRUCTOR default
+    # "cmslabserver" (MonitorOnly.cc:47) - further from working, not closer.
+    # So the XMLs deliberately carry no MQTT settings at all.
+    #
+    # Mapping the name is therefore the whole fix, and needs no rebuild of the
+    # ~8 GB image. extra_hosts takes an address and not a name, so the IP is
+    # pinned here; override MQTT_BROKER_IP if lyoilcdaq02 ever moves. The
+    # durable fix is to add MQTTBrokerHost and MQTTTopic to
+    # listOfStringSettings, or to read MQTT_BROKER from the environment the way
+    # daq_lyon.py does - either way a rebuild.
+    extra_hosts:
+      - "mosquitto:${MQTT_BROKER_IP:-134.158.139.120}"   # lyoilcdaq02.in2p3.fr
     environment:
       # The whole point of the split. daq_lyon.py reads both of these; the
       # defaults in that script still resolve to the colocated "mosquitto",
