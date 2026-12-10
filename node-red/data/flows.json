@@ -109,6 +109,29 @@
         "info": "IV curve for selected modules, driven by the ivscan command in control_ps.py. Step pattern and timing are fixed to GIPHT's values; only the maximum bias and the module selection are operator inputs."
     },
     {
+        "id": "64e471ea1c1b5857",
+        "type": "tab",
+        "label": "CablingMap Config Generation",
+        "disabled": false,
+        "info": "Generates config_files/dcs.yaml and the per-FC7 Ph2_ACF detector XMLs for one sector, by asking the cablingmap listener on lyocmsmu03 over MQTT.\n\nOutputs are STAGED, never promoted: see doc/cablingmap.md.",
+        "env": []
+    },
+    {
+        "id": "7d0ca74c15337d5c",
+        "type": "tab",
+        "label": "Sector Test",
+        "disabled": false,
+        "info": "Build the \"Sector Test\" panel, on the existing Global View dashboard tab.\n\nOne press configures every FC7 in the sector and starts its test; the tests\nthen run in parallel, one per FC7. Per-FC7 and per-module work stays on the\nPh2_ACF tab - this panel is the whole-sector path.\n\nNode ids are md5-derived from stable names, so re-running this produces the\nsame ids and a redeploy is an update rather than a second copy of the panel.\n\nWhat it talks to:\n\n    out  ph2_acf/commands/configure_fpga   {fc7_id, xml_file, firmware_name}\n    out  ph2_acf/commands/run_calibration  {fc7_id, xml_file, calibration}\n    out  /SY4527/cmd/ivscan                {vmax, channels:[{slot,channel,module}]}\n    in   cablingmap/output                 arms the panel from a `published` event\n    in   ph2_acf/output/fc7_<N>            per-FC7 progress\n    in   /SY4527/iv/state                  chains the calibrations after an IV scan\n\nThree deliberate restrictions, each of which exists because the alternative\ncan damage hardware or lose data:\n\n  * Only a `published` cablingmap event arms the panel. A `files` event means\n    the XMLs are staged, not loadable by the DAQ - the same rule the Ph2_ACF\n    tab's XML dropdown already follows (doc/cablingmap.md 1b.1).\n  * An FC7 whose firmware is missing is skipped and named, not given a\n    different image. fc7_detail.firmware_present answers this; `null` means\n    \"could not be checked\" and is treated as not loadable.\n  * With IV scan ticked, the scan runs FIRST and alone, and the calibrations\n    start only if it ends `done` with bias confirmed down. A DAQ test must not\n    begin while HV is ramping, and after a failed HV operation it must not\n    begin at all.\n\nThis is node-red-dashboard 3.6.6, i.e. dashboard 1.x with AngularJS: no table\nnode, so the FC7 table is a ui_template."
+    },
+    {
+        "id": "755bcfcdd0c6d38a",
+        "type": "tab",
+        "label": "Run Log",
+        "disabled": false,
+        "info": "Browse the MongoDB run log. Talks to runlog/api.py over MQTT (runlog/query -> runlog/result). Read-only: the only topic published here is runlog/query, which can only read.",
+        "env": []
+    },
+    {
         "id": "92cb434a46f1a14b",
         "type": "group",
         "z": "54d7ac08cec67bf3",
@@ -148,7 +171,7 @@
         ],
         "x": 294,
         "y": 119,
-        "w": 452,
+        "w": 462,
         "h": 82
     },
     {
@@ -8805,9 +8828,9 @@
         "type": "ui_group",
         "name": "CAEN SY4527",
         "tab": "48b344b7.f0736c",
-        "order": 1,
+        "order": 3,
         "disp": true,
-        "width": "30",
+        "width": 9,
         "collapse": false,
         "className": ""
     },
@@ -8896,9 +8919,9 @@
         "type": "ui_group",
         "name": "Load Configs",
         "tab": "48b344b7.f0736c",
-        "order": 5,
+        "order": 6,
         "disp": true,
-        "width": "30",
+        "width": 24,
         "collapse": false,
         "className": ""
     },
@@ -10985,346 +11008,6 @@
         "hidden": false
     },
     {
-        "id": "d2ec5900318278b5",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "b2c690d2d799a18b",
-        "order": 4,
-        "width": 18,
-        "height": 1
-    },
-    {
-        "id": "6caffedc70bba5c8",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "b2c690d2d799a18b",
-        "order": 5,
-        "width": 18,
-        "height": 1
-    },
-    {
-        "id": "708960349c6e74df",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "b2c690d2d799a18b",
-        "order": 6,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "05cab0fd28acd43c",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "b2c690d2d799a18b",
-        "order": 7,
-        "width": 30,
-        "height": 1
-    },
-    {
-        "id": "5e697b38ab04f2b1",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "b2c690d2d799a18b",
-        "order": 10,
-        "width": 27,
-        "height": 1
-    },
-    {
-        "id": "8177edec77a92147",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 1,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "36ef48ae82692da1",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 3,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "9ebd8913849217a1",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 5,
-        "width": 3,
-        "height": 1
-    },
-    {
-        "id": "3641ed43ba8084f1",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 10,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "349327060a76aa78",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 16,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "763a626b7346cb39",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 22,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "9b0a847cf1f7be38",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 28,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "bb8eeca1c2e44b80",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 34,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "5a0488995021714a",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 40,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "36861e90f459a625",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 46,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "b421f3dae85b44fe",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 52,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "d6cd10dcec5aff8c",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 58,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "3af478ff93c0e052",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 64,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "0d02d6d7acebd6ae",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 70,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "9be4e18a7fc2b49e",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 76,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "7f855f6f792268f1",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 82,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "6b3e60b6f2098fdd",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 94,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "fb17d72d763da7df",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 100,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "620fbd9ff7da51f3",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 106,
-        "width": 1,
-        "height": 1
-    },
-    {
-        "id": "86d73b818fafb654",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 112,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "fb8c80684eedd57f",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 118,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "917541ee8d7c4230",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 119,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "f4492ef7879dc4aa",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 125,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "8abf0af28ecfc0c3",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 126,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "8abb009444b5a7ac",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 132,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "7cf626b80d107129",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 133,
-        "width": 2,
-        "height": 1
-    },
-    {
-        "id": "bbd11130ca4620fd",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "820b72d056f890c3",
-        "order": 139,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "b12027927edc5e13",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "f9a4f618ee694776",
-        "order": 3,
-        "width": 6,
-        "height": 1
-    },
-    {
-        "id": "01b45544d6a48625",
-        "type": "ui_spacer",
-        "z": "54d7ac08cec67bf3",
-        "name": "spacer",
-        "group": "f9a4f618ee694776",
-        "order": 6,
-        "width": 6,
-        "height": 1
-    },
-    {
         "id": "c9dbbfe22bd70adf",
         "type": "ui_tab",
         "name": "Cold_Test",
@@ -11805,6 +11488,482 @@
         "className": ""
     },
     {
+        "id": "fb8ab1e0a6ac4596",
+        "type": "ui_group",
+        "name": "Generate Configuration Files",
+        "tab": "48b344b7.f0736c",
+        "order": 4,
+        "disp": true,
+        "width": 20,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "bb82de489f48a60d",
+        "type": "ui_group",
+        "name": "Generator Output",
+        "tab": "48b344b7.f0736c",
+        "order": 5,
+        "disp": true,
+        "width": 12,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "glbpwrgroup00001",
+        "type": "ui_group",
+        "name": "Power Control",
+        "tab": "48b344b7.f0736c",
+        "order": 7,
+        "disp": true,
+        "width": "12",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "shiftgroup000001",
+        "type": "ui_group",
+        "name": "Shift Details",
+        "tab": "48b344b7.f0736c",
+        "order": 1,
+        "disp": true,
+        "width": 20,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "1996b58fe8e9096c",
+        "type": "ui_group",
+        "name": "Sector Test",
+        "tab": "48b344b7.f0736c",
+        "order": 8,
+        "disp": true,
+        "width": 24,
+        "collapse": false
+    },
+    {
+        "id": "1606105ce0b71ccd",
+        "type": "ui_tab",
+        "name": "Run Log",
+        "icon": "history",
+        "order": 21,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "74e9af0afe082597",
+        "type": "ui_group",
+        "name": "Browse",
+        "tab": "1606105ce0b71ccd",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "53689417a73e2cbd",
+        "type": "ui_group",
+        "name": "Runs",
+        "tab": "1606105ce0b71ccd",
+        "order": 2,
+        "disp": true,
+        "width": "24",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "b99d49f4abfe27ed",
+        "type": "ui_group",
+        "name": "Run detail",
+        "tab": "1606105ce0b71ccd",
+        "order": 3,
+        "disp": true,
+        "width": "30",
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "2e7d7b1f22d8b8dd",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "shiftgroup000001",
+        "order": 5,
+        "width": 8,
+        "height": 1
+    },
+    {
+        "id": "34bd3e7d6b322e8c",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "shiftgroup000001",
+        "order": 7,
+        "width": 8,
+        "height": 1
+    },
+    {
+        "id": "6cf737ed6b20fc8b",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 1,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "9d3b934dfa741f6d",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 3,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "8dc05db4e90ebca5",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 5,
+        "width": 3,
+        "height": 1
+    },
+    {
+        "id": "f68a590c919ba1b1",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 10,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "6e21d1aed646e0d8",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 16,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "6faf8d8d0a5b3a3e",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 22,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "38f867d84e141b0b",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 28,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "210ba8e3d2d63be1",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 34,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "3d4274e77ef51562",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 40,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "4ddd1168bc797b2d",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 46,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "66a488b92e35f8af",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 52,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "d0c0c1a42788dbd3",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 58,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "c9b8eb194e46b418",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 64,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "4e535ee08e31fc37",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 70,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "1aaa70c64b55a466",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 76,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "1c66d032885fa772",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 82,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "c62a264ae9460cae",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 94,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "378d3bd171420fa0",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 100,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "fb55daa5e5b69d64",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 106,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "54c71888270369cc",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 112,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "19c6a1c6f0c8ef1f",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 118,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "68ba862ade0c73dc",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 119,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "a4a783ba4d6355e9",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 125,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "35711726ce95fe5c",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 126,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "871cf51119cf17a6",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 132,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "30eb066c6c623e40",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 133,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "1f34d3f162c02c99",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "820b72d056f890c3",
+        "order": 139,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "7c23ddac222597d0",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "b2c690d2d799a18b",
+        "order": 6,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "689ff4de7d9371b6",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 3,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "99498145a31b5083",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 6,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "585465f8fe78e761",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 8,
+        "width": 13,
+        "height": 1
+    },
+    {
+        "id": "a4360486cb204639",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 10,
+        "width": 5,
+        "height": 1
+    },
+    {
+        "id": "c428c85718db0a2d",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "fb8ab1e0a6ac4596",
+        "order": 12,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "258421356e8d4e18",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "f9a4f618ee694776",
+        "order": 8,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "82f734fa41554f87",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "1996b58fe8e9096c",
+        "order": 8,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "f52eb919fd2e575a",
+        "type": "ui_spacer",
+        "z": "54d7ac08cec67bf3",
+        "name": "spacer",
+        "group": "1996b58fe8e9096c",
+        "order": 9,
+        "width": 1,
+        "height": 1
+    },
+    {
         "id": "3cc11d24.ff01a2",
         "type": "comment",
         "z": "f6f2187d.f17ca8",
@@ -11904,7 +12063,7 @@
         "name": "Turn off CAEN",
         "group": "b2c690d2d799a18b",
         "order": 1,
-        "width": 4,
+        "width": 3,
         "height": 2,
         "passthru": true,
         "label": "Turn off CAEN",
@@ -12577,9 +12736,9 @@
         "g": "6a9cec5e22763074",
         "group": "b2c690d2d799a18b",
         "name": "glb_slot1",
-        "order": 8,
-        "width": 0,
-        "height": 0,
+        "order": 4,
+        "width": 9,
+        "height": 1,
         "format": "<style>\n    .glb_slot1 {\n        background-color: rgb(200, 231, 167) !important;\n    }\n\n    .glb_slot1 > .title {\n        font-size: 8px !important;\n        font-weight: bold !important;\n        /*\n        color:rgb(0, 255, 0) !important;\n        */\n    }\n</style>",
         "storeOutMessages": true,
         "fwdInMessages": true,
@@ -15439,7 +15598,7 @@
         "name": "Clear Alarm",
         "group": "b2c690d2d799a18b",
         "order": 2,
-        "width": 4,
+        "width": 3,
         "height": 2,
         "passthru": false,
         "label": "Clear Alarm",
@@ -15529,7 +15688,7 @@
         "name": "Init CAEN",
         "group": "b2c690d2d799a18b",
         "order": 3,
-        "width": 4,
+        "width": 3,
         "height": 2,
         "passthru": true,
         "label": "Init CAEN",
@@ -15696,7 +15855,7 @@
         "tooltip": "",
         "place": "Selectt Option",
         "group": "b2c690d2d799a18b",
-        "order": 9,
+        "order": 5,
         "width": 3,
         "height": 1,
         "passthru": true,
@@ -16174,7 +16333,7 @@
         "type": "ui_text",
         "z": "54d7ac08cec67bf3",
         "group": "f9a4f618ee694776",
-        "order": 7,
+        "order": 5,
         "width": 0,
         "height": 0,
         "name": "",
@@ -16262,7 +16421,7 @@
         "tooltip": "",
         "place": "Select option",
         "group": "f9a4f618ee694776",
-        "order": 4,
+        "order": 3,
         "width": 12,
         "height": 1,
         "passthru": true,
@@ -16306,7 +16465,7 @@
         "tooltip": "",
         "place": "Select option",
         "group": "f9a4f618ee694776",
-        "order": 5,
+        "order": 4,
         "width": 12,
         "height": 1,
         "passthru": true,
@@ -16413,46 +16572,12 @@
         ]
     },
     {
-        "id": "59b1530c4a41aea7",
-        "type": "ui_switch",
-        "z": "54d7ac08cec67bf3",
-        "name": "",
-        "label": "Power on/off",
-        "tooltip": "",
-        "group": "f9a4f618ee694776",
-        "order": 8,
-        "width": 0,
-        "height": 0,
-        "passthru": true,
-        "decouple": "false",
-        "topic": "topic",
-        "topicType": "msg",
-        "style": "",
-        "onvalue": "true",
-        "onvalueType": "bool",
-        "onicon": "",
-        "oncolor": "",
-        "offvalue": "false",
-        "offvalueType": "bool",
-        "officon": "",
-        "offcolor": "",
-        "animate": false,
-        "className": "",
-        "x": 190,
-        "y": 3820,
-        "wires": [
-            [
-                "28268abb528acac7"
-            ]
-        ]
-    },
-    {
         "id": "28268abb528acac7",
         "type": "function",
         "z": "54d7ac08cec67bf3",
-        "name": "function 19",
-        "func": "// Retrieve the YAML channels data from the flow context\nvar channels = flow.get('ConfigChannels') || {};\nvar action = msg.payload; // This will be true (on) or false (off) from the switch\n\n// Function to convert LV channel numbers\nfunction convertLvChannel(channel) {\n    switch(channel) {\n        case 0: return 3;\n        case 3: return 0;\n        case 1: return 2;\n        case 2: return 1;\n        case 4: return 7;\n        case 7: return 4;\n        case 5: return 6;\n        case 6: return 5;\n        default: return channel; // No conversion for other channels\n    }\n}\n\n// Function to send a command with a delay\nfunction sendWithDelay(topic, payload, delay) {\n    setTimeout(function() {\n        msg.topic = topic;\n        msg.payload = payload;\n        node.send(msg);\n    }, delay * 1000); // Convert seconds to milliseconds\n}\n\n// Function to process HV or LV channels\nfunction processChannels(channels, processHvFirst) {\n    var channelIds = Object.keys(channels);\n\n    // Sort channels by board and channel for consistent order\n    channelIds.sort(function(a, b) {\n        var aBoard = channels[a].board;\n        var bBoard = channels[b].board;\n        var aChannel = channels[a].chan;\n        var bChannel = channels[b].chan;\n        if (aBoard !== bBoard) return aBoard - bBoard;\n        return aChannel - bChannel;\n    });\n\n    // Process HV and LV channels in the correct order\n    for (var i = 0; i < channelIds.length; i++) {\n        var channel_id = channelIds[i];\n        var channel_cfg = channels[channel_id];\n        var hv_cfg = channel_cfg.hv;\n        var lv_cfg = channel_cfg.lv;\n\n        if (processHvFirst) {\n            // Turn HV channel on or off\n            sendWithDelay(\n                `/SY4527/cmd/switch/${hv_cfg.board}/${hv_cfg.chan}`,\n                action ? \"on\" : \"off\",\n                0\n            );\n        } else {\n            // Turn LV channel on or off (apply conversion)\n            var convertedChannel = convertLvChannel(lv_cfg.chan);\n            sendWithDelay(\n                `/SY4527/cmd/switch/${lv_cfg.board}/${convertedChannel}`,\n                action ? \"on\" : \"off\",\n                0\n            );\n        }\n    }\n}\n\n// Process LV channels first if powering on, or HV channels first if powering off\nif (action) {\n    // Powering ON: LV first, then HV\n    processChannels(channels, false);\n    setTimeout(function() {\n        processChannels(channels, true);\n    }, 10000); // 10-second delay after LV\n} else {\n    // Powering OFF: HV first, then LV\n    processChannels(channels, true);\n    setTimeout(function() {\n        processChannels(channels, false);\n    }, 10000); // 10-second delay after HV\n}\n\nreturn;",
-        "outputs": 1,
+        "name": "Power LV / HV channels",
+        "func": "// Power the channels of the loaded configuration on or off.\n//\n// msg.payload is one of: lv_on lv_off hv_on hv_off all_on all_off\n// Output 0 -> /SY4527/cmd/switch/<slot>/<channel>  (\"on\" / \"off\")\n// Output 1 -> dashboard status text\n\nvar channels = flow.get('ConfigChannels') || {};\nvar cmd = String(msg.payload === undefined ? '' : msg.payload).toLowerCase();\n\n// LV cables are swapped with respect to the CAEN numbering.\nvar LV_SWAP = { 0: 3, 3: 0, 1: 2, 2: 1, 4: 7, 7: 4, 5: 6, 6: 5 };\n\nfunction lvChannel(ch) {\n    return LV_SWAP.hasOwnProperty(ch) ? LV_SWAP[ch] : ch;\n}\n\n// The DCS configs spell these two different ways depending on the file.\nfunction chanOf(cfg) {\n    if (!cfg) { return null; }\n    if (cfg.chan !== undefined && cfg.chan !== null) { return cfg.chan; }\n    if (cfg.channel !== undefined && cfg.channel !== null) { return cfg.channel; }\n    return null;\n}\n\nfunction boardOf(cfg) {\n    if (!cfg) { return null; }\n    if (cfg.board !== undefined && cfg.board !== null) { return cfg.board; }\n    if (cfg.slot !== undefined && cfg.slot !== null) { return cfg.slot; }\n    return null;\n}\n\nfunction orderedIds() {\n    var ids = Object.keys(channels);\n    ids.sort(function (a, b) {\n        var ha = (channels[a] || {}).hv || {};\n        var hb = (channels[b] || {}).hv || {};\n        var ba = boardOf(ha), bb = boardOf(hb);\n        if (ba !== bb) { return (ba || 0) - (bb || 0); }\n        return (chanOf(ha) || 0) - (chanOf(hb) || 0);\n    });\n    return ids;\n}\n\nfunction switchKind(kind, on, delayMs) {\n    var ids = orderedIds();\n    var sent = 0;\n    for (var i = 0; i < ids.length; i++) {\n        var cfg = channels[ids[i]] || {};\n        var block = (kind === 'hv') ? cfg.hv : cfg.lv;\n        var board = boardOf(block);\n        var ch = chanOf(block);\n        if (board === null || ch === null) { continue; }\n        if (kind === 'lv') { ch = lvChannel(ch); }\n        sent++;\n        // A fresh message per send: the old code mutated one shared object.\n        (function (topic, payload) {\n            setTimeout(function () {\n                node.send({ topic: topic, payload: payload });\n            }, delayMs);\n        })('/SY4527/cmd/switch/' + board + '/' + ch, on ? 'on' : 'off');\n    }\n    return sent;\n}\n\nvar KNOWN = ['lv_on', 'lv_off', 'hv_on', 'hv_off', 'all_on', 'all_off'];\nif (KNOWN.indexOf(cmd) === -1) {\n    node.warn('Unknown power command: ' + JSON.stringify(msg.payload));\n    node.status({ fill: 'red', shape: 'ring', text: 'bad command' });\n    return null;\n}\n\nif (Object.keys(channels).length === 0) {\n    node.warn('No configuration loaded - pick a file from the dropdown first');\n    node.status({ fill: 'red', shape: 'ring', text: 'no config loaded' });\n    return [null, { payload: 'No configuration loaded' }];\n}\n\n// LV before HV when powering on, HV before LV when powering off.\nvar GAP_MS = 10000;\nvar n = 0;\nvar note = '';\n\nif (cmd === 'lv_on') {\n    n = switchKind('lv', true, 0);\n    note = 'LV on';\n} else if (cmd === 'lv_off') {\n    n = switchKind('lv', false, 0);\n    note = 'LV off';\n} else if (cmd === 'hv_on') {\n    n = switchKind('hv', true, 0);\n    note = 'HV on';\n} else if (cmd === 'hv_off') {\n    n = switchKind('hv', false, 0);\n    note = 'HV off';\n} else if (cmd === 'all_on') {\n    n = switchKind('lv', true, 0);\n    n += switchKind('hv', true, GAP_MS);\n    note = 'All on (LV now, HV in 10 s)';\n} else if (cmd === 'all_off') {\n    n = switchKind('hv', false, 0);\n    n += switchKind('lv', false, GAP_MS);\n    note = 'All off (HV now, LV in 10 s)';\n}\n\nnode.status({ fill: 'blue', shape: 'dot', text: cmd + ' -> ' + n + ' ch' });\nreturn [null, { payload: note + ' - ' + n + ' channel' + (n === 1 ? '' : 's') }];",
+        "outputs": 2,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -16465,6 +16590,9 @@
                 "01a681b57a0fa92e",
                 "ee05fd620c095870",
                 "9497cef8fd25230b"
+            ],
+            [
+                "glbpwrstatus0001"
             ]
         ]
     },
@@ -16512,7 +16640,7 @@
         "wires": [
             [
                 "ab747ee85608daa8",
-                "6cc0b6b9eeb75f1f",
+                "cfgstash00000001",
                 "b3b3d60abd5025cd"
             ]
         ]
@@ -16585,6 +16713,558 @@
         "expiry": "",
         "broker": "fvtgsmfzyhblyitb",
         "x": 900,
+        "y": 3860,
+        "wires": []
+    },
+    {
+        "id": "glbpwrlvoff00001",
+        "type": "ui_button",
+        "z": "54d7ac08cec67bf3",
+        "name": "LV off",
+        "group": "glbpwrgroup00001",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "LV off",
+        "tooltip": "",
+        "color": "#0d2b45",
+        "bgcolor": "#90caf9",
+        "className": "",
+        "icon": "",
+        "payload": "lv_off",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 3780,
+        "wires": [
+            [
+                "28268abb528acac7"
+            ]
+        ]
+    },
+    {
+        "id": "glbpwrlvon000001",
+        "type": "ui_button",
+        "z": "54d7ac08cec67bf3",
+        "name": "LV on",
+        "group": "glbpwrgroup00001",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "LV on",
+        "tooltip": "",
+        "color": "#ffffff",
+        "bgcolor": "#1565c0",
+        "className": "",
+        "icon": "",
+        "payload": "lv_on",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 3820,
+        "wires": [
+            [
+                "28268abb528acac7"
+            ]
+        ]
+    },
+    {
+        "id": "glbpwrhvoff00001",
+        "type": "ui_button",
+        "z": "54d7ac08cec67bf3",
+        "name": "HV off",
+        "group": "glbpwrgroup00001",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "HV off",
+        "tooltip": "",
+        "color": "#0d2b45",
+        "bgcolor": "#90caf9",
+        "className": "",
+        "icon": "",
+        "payload": "hv_off",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 3860,
+        "wires": [
+            [
+                "28268abb528acac7"
+            ]
+        ]
+    },
+    {
+        "id": "glbpwrhvon000001",
+        "type": "ui_button",
+        "z": "54d7ac08cec67bf3",
+        "name": "HV on",
+        "group": "glbpwrgroup00001",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "HV on",
+        "tooltip": "",
+        "color": "#ffffff",
+        "bgcolor": "#1565c0",
+        "className": "",
+        "icon": "",
+        "payload": "hv_on",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 3900,
+        "wires": [
+            [
+                "28268abb528acac7"
+            ]
+        ]
+    },
+    {
+        "id": "glbpwralloff0001",
+        "type": "ui_button",
+        "z": "54d7ac08cec67bf3",
+        "name": "All off",
+        "group": "glbpwrgroup00001",
+        "order": 5,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "All off",
+        "tooltip": "",
+        "color": "#0d2b45",
+        "bgcolor": "#b0bec5",
+        "className": "",
+        "icon": "",
+        "payload": "all_off",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 3940,
+        "wires": [
+            [
+                "28268abb528acac7"
+            ]
+        ]
+    },
+    {
+        "id": "glbpwrallon00001",
+        "type": "ui_button",
+        "z": "54d7ac08cec67bf3",
+        "name": "All on",
+        "group": "glbpwrgroup00001",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "All on",
+        "tooltip": "",
+        "color": "#ffffff",
+        "bgcolor": "#546e7a",
+        "className": "",
+        "icon": "",
+        "payload": "all_on",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 3980,
+        "wires": [
+            [
+                "28268abb528acac7"
+            ]
+        ]
+    },
+    {
+        "id": "glbpwrstatus0001",
+        "type": "ui_text",
+        "z": "54d7ac08cec67bf3",
+        "group": "glbpwrgroup00001",
+        "order": 7,
+        "width": 12,
+        "height": 1,
+        "name": "",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "x": 760,
+        "y": 3860,
+        "wires": []
+    },
+    {
+        "id": "cfgstash00000001",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Stash selected config",
+        "func": "// The dropdown only loads and parses the file now; it no longer configures\n// the crate. Keep the parsed config so the Configure button can send it.\nvar name = String(msg.filename || '').split('/').pop().replace(/\\.ya?ml$/, '');\n\nflow.set('ConfigPayload', msg.payload);\nflow.set('ConfigFile', msg.filename || '');\n\nnode.status({ fill: 'grey', shape: 'dot', text: 'loaded ' + name });\nreturn { payload: 'Selected: ' + name + ' - press Configure to apply' };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 760,
+        "y": 3600,
+        "wires": [
+            [
+                "cfgstatus0000001"
+            ]
+        ]
+    },
+    {
+        "id": "cfgsend000000001",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Send group config",
+        "func": "// Output 0 -> /SY4527/cmd/setgrp, output 1 -> dashboard status text\nvar cfg = flow.get('ConfigPayload');\n\nif (!cfg) {\n    node.warn('No configuration selected - pick a file from the dropdown first');\n    node.status({ fill: 'red', shape: 'ring', text: 'nothing selected' });\n    return [null, { payload: 'No configuration selected' }];\n}\n\nvar name = String(flow.get('ConfigFile') || '').split('/').pop().replace(/\\.ya?ml$/, '');\nvar when = new Date().toLocaleTimeString();\n\nnode.status({ fill: 'green', shape: 'dot', text: 'sent ' + name });\nreturn [{ payload: cfg }, { payload: 'Configured: ' + name + ' at ' + when }];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 930,
+        "y": 3660,
+        "wires": [
+            [
+                "6cc0b6b9eeb75f1f"
+            ],
+            [
+                "cfgstatus0000001"
+            ]
+        ]
+    },
+    {
+        "id": "cfgbtn0000000001",
+        "type": "ui_button",
+        "z": "54d7ac08cec67bf3",
+        "name": "Configure",
+        "group": "f9a4f618ee694776",
+        "order": 6,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Configure",
+        "tooltip": "",
+        "color": "#ffffff",
+        "bgcolor": "#4e9a06",
+        "className": "",
+        "icon": "settings",
+        "payload": "configure",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 720,
+        "y": 3660,
+        "wires": [
+            [
+                "cfgsend000000001"
+            ]
+        ]
+    },
+    {
+        "id": "cfgstatus0000001",
+        "type": "ui_text",
+        "z": "54d7ac08cec67bf3",
+        "group": "f9a4f618ee694776",
+        "order": 7,
+        "width": 12,
+        "height": 1,
+        "name": "",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "x": 1140,
+        "y": 3700,
+        "wires": []
+    },
+    {
+        "id": "shiftop000000001",
+        "type": "ui_text_input",
+        "z": "54d7ac08cec67bf3",
+        "name": "Operator",
+        "label": "",
+        "tooltip": "",
+        "group": "shiftgroup000001",
+        "order": 2,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "mode": "text",
+        "delay": 0,
+        "topic": "operator",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 4060,
+        "wires": [
+            [
+                "shiftpub00000001"
+            ]
+        ]
+    },
+    {
+        "id": "shiftst000000001",
+        "type": "ui_text_input",
+        "z": "54d7ac08cec67bf3",
+        "name": "Station",
+        "label": "",
+        "tooltip": "",
+        "group": "shiftgroup000001",
+        "order": 4,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "mode": "text",
+        "delay": 0,
+        "topic": "station",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 140,
+        "y": 4100,
+        "wires": [
+            [
+                "shiftpub00000001"
+            ]
+        ]
+    },
+    {
+        "id": "shiftbanner00001",
+        "type": "ui_text",
+        "z": "54d7ac08cec67bf3",
+        "group": "shiftgroup000001",
+        "order": 6,
+        "width": 12,
+        "height": 1,
+        "name": "shift banner",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "x": 900,
+        "y": 4140,
+        "wires": []
+    },
+    {
+        "id": "shiftpub00000001",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Publish shift",
+        "func": "// One of the two fields changed. Publish the whole shift, retained.\nvar shift = flow.get('Shift') || {};\nvar field = msg.topic || '';\nvar value = String(msg.payload === undefined || msg.payload === null\n                   ? '' : msg.payload).trim();\n\nif (field === 'operator') { shift.operator = value; }\nelse if (field === 'station') { shift.station = value; }\nelse { return null; }\n\n// The recorder refuses a shift with no timestamp, and refuses a stale one:\n// a run with no operator is a correct record, a run with yesterday's\n// operator is not.\nshift.since = new Date().toISOString();\nflow.set('Shift', shift);\n\nnode.status({\n    fill: shift.operator ? 'green' : 'grey',\n    shape: 'dot',\n    text: (shift.operator || '(nobody)') + ' / ' + (shift.station || '-')\n});\n\n// retain: true is the point of the whole arrangement - the broker then hands\n// this to the recorder and to the next browser without anyone retyping it.\nreturn { topic: 'tracker_dcs/shift', payload: shift, retain: true };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 4080,
+        "wires": [
+            [
+                "shiftout00000001"
+            ]
+        ]
+    },
+    {
+        "id": "shiftout00000001",
+        "type": "mqtt out",
+        "z": "54d7ac08cec67bf3",
+        "name": "shift (retained)",
+        "topic": "tracker_dcs/shift",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 640,
+        "y": 4080,
+        "wires": []
+    },
+    {
+        "id": "shiftin000000001",
+        "type": "mqtt in",
+        "z": "54d7ac08cec67bf3",
+        "name": "",
+        "topic": "tracker_dcs/shift",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 4180,
+        "wires": [
+            [
+                "shiftapply000001"
+            ]
+        ]
+    },
+    {
+        "id": "shifttick0000001",
+        "type": "inject",
+        "z": "54d7ac08cec67bf3",
+        "name": "every 5 min",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "300",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "tick",
+        "payload": "",
+        "payloadType": "str",
+        "x": 150,
+        "y": 4220,
+        "wires": [
+            [
+                "shiftapply000001"
+            ]
+        ]
+    },
+    {
+        "id": "shiftapply000001",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Render shift",
+        "func": "// Render the shift: from the retained message, or from flow context on a tick.\n// Output 0 -> Operator field, 1 -> Station field, 2 -> the banner.\n\n// Keep this in step with SHIFT_MAX_AGE_H on the recorder (runlog.py).\nvar MAX_AGE_H = 12;\n\nvar tick = (msg.topic === 'tick');\nvar s = tick ? (flow.get('Shift') || {}) : (msg.payload || {});\nif (!tick) { flow.set('Shift', s); }\n\nvar operator = String(s.operator || '').trim();\nvar station = String(s.station || '').trim();\nvar age = s.since ? (Date.now() - Date.parse(s.since)) / 3600000 : null;\nvar line;\n\nif (!operator && !station) {\n    line = 'No operator set - runs will be recorded unattributed';\n} else {\n    \n    line = 'Operator: ' + (operator || '(not set)') +\n           '   |   Station: ' + (station || '(not set)');\n    /*\n    if (age === null || isNaN(age)) {\n        line += '   |   no timestamp, so the recorder will ignore this';\n    } else if (age > MAX_AGE_H) {\n        line += '   |   set ' + Math.round(age) +\n                ' h ago - TOO OLD, runs are recorded unattributed';\n    } else if (age < 1) {\n        line += '   |   set ' + Math.max(0, Math.round(age * 60)) + ' min ago';\n    } else {\n        line += '   |   set ' + age.toFixed(1) + ' h ago';\n    }\n    */\n}\n\nnode.status({\n    fill: operator ? 'green' : 'grey',\n    shape: 'dot',\n    text: operator || '(nobody)'\n});\n\n// A tick only refreshes the banner. Writing the input fields every five\n// minutes would overwrite whatever someone is in the middle of typing.\nif (tick) { return [null, null, { payload: line }]; }\nreturn [{ payload: operator }, { payload: station }, { payload: line }];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 4200,
+        "wires": [
+            [
+                "shiftop000000001"
+            ],
+            [
+                "shiftst000000001"
+            ],
+            [
+                "shiftbanner00001"
+            ]
+        ]
+    },
+    {
+        "id": "shiftcapop000001",
+        "type": "ui_text",
+        "z": "54d7ac08cec67bf3",
+        "group": "shiftgroup000001",
+        "order": 1,
+        "width": 2,
+        "height": 1,
+        "name": "Operator",
+        "label": "Operator",
+        "format": "",
+        "layout": "row-right",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "x": 900,
+        "y": 4040,
+        "wires": []
+    },
+    {
+        "id": "shiftcapst000001",
+        "type": "ui_text",
+        "z": "54d7ac08cec67bf3",
+        "group": "shiftgroup000001",
+        "order": 3,
+        "width": 2,
+        "height": 1,
+        "name": "Station",
+        "label": "Station",
+        "format": "",
+        "layout": "row-right",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 14,
+        "color": "#717171",
+        "x": 900,
+        "y": 4080,
+        "wires": []
+    },
+    {
+        "id": "dcssectorin0001",
+        "type": "link in",
+        "z": "54d7ac08cec67bf3",
+        "name": "Read DCS selection for sector",
+        "links": [],
+        "x": 180,
+        "y": 3860,
+        "wires": [
+            [
+                "dcssectorread01"
+            ]
+        ]
+    },
+    {
+        "id": "dcssectorread01",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Return loaded DCS selection (read only)",
+        "func": "// Runs in the same flow as Load Configs. No commands or context writes.\nvar cfg = flow.get('ConfigPayload');\nvar channels = cfg && cfg.channels ? cfg.channels : flow.get('ConfigChannels');\nmsg.sectorDcs = {file: flow.get('ConfigFile') || '',\n                 channels: channels ? JSON.parse(JSON.stringify(channels)) : null};\nreturn msg;\n// DCS selection shared across flow tabs.\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 420,
+        "y": 3860,
+        "wires": [
+            [
+                "dcssectorreturn1"
+            ]
+        ]
+    },
+    {
+        "id": "dcssectorreturn1",
+        "type": "link out",
+        "z": "54d7ac08cec67bf3",
+        "name": "Return DCS selection",
+        "mode": "return",
+        "links": [],
+        "x": 680,
         "y": 3860,
         "wires": []
     },
@@ -72946,8 +73626,7 @@
         "wires": [
             [
                 "513c59ac80414fe3",
-                "f0e656cadf766060",
-                "bce5df49cfd660eb"
+                "f0e656cadf766060"
             ]
         ]
     },
@@ -74176,7 +74855,7 @@
         "order": 1,
         "width": "24",
         "height": "11",
-        "format": "\n<style>\n.ivwrap { font-family: inherit; font-size: 13px; }\n.ivwrap .ivrow { margin-bottom: 10px; }\n.ivwrap .ivmods { max-height: 230px; overflow-y: auto; border: 1px solid #9993;\n                  border-radius: 4px; padding: 6px; }\n.ivwrap label.ivmod { display: inline-block; width: 160px; padding: 2px 0; }\n.ivwrap button { margin-right: 6px; padding: 5px 12px; border: 0; border-radius: 3px;\n                 cursor: pointer; font-size: 13px; }\n.ivwrap .ivgo   { background: #1976d2; color: #fff; }\n.ivwrap .ivstop { background: #c62828; color: #fff; }\n.ivwrap .ivsel  { background: #9993; }\n.ivwrap .ivstate { margin-top: 10px; padding: 6px 8px; border-radius: 3px; background: #9992; }\n.ivwrap .ivfixed { opacity: 0.7; font-size: 12px; }\n</style>\n\n<div class=\"ivwrap\">\n  <div class=\"ivrow\">\n    <b>Maximum bias</b>\n    <select ng-model=\"vmax\" ng-disabled=\"busy\">\n      <option value=\"-350\">-350 V (naked)</option>\n      <option value=\"-600\">-600 V</option>\n      <option value=\"-800\">-800 V (encapsulated)</option>\n    </select>\n    <span class=\"ivfixed\">\n      &nbsp;fixed as in GIPHT: -10&nbsp;V steps to -200&nbsp;V, then -20&nbsp;V;\n      1000&nbsp;ms settling, 3 readouts. Compliance and trip stay as the DCS config sets them.\n    </span>\n  </div>\n\n  <div class=\"ivrow ivfixed\">\n    mapping: <b>dcs_sector5.yaml - 8 modules</b>\n  </div>\n\n  <div class=\"ivrow\">\n    <button class=\"ivsel\" ng-click=\"selectAll(true)\"  ng-disabled=\"busy\">All</button>\n    <button class=\"ivsel\" ng-click=\"selectAll(false)\" ng-disabled=\"busy\">None</button>\n    <span>{{count()}} of {{modules.length}} modules selected</span>\n  </div>\n\n  <div class=\"ivmods\">\n    <label class=\"ivmod\" ng-repeat=\"m in modules\">\n      <input type=\"checkbox\" ng-model=\"m.on\" ng-disabled=\"busy\">\n      {{m.module}} <small>({{m.slot}}/{{m.channel}})</small>\n    </label>\n  </div>\n\n  <div class=\"ivrow\" style=\"margin-top:10px\">\n    <button class=\"ivgo\"   ng-click=\"start()\" ng-disabled=\"busy\">Start IV scan</button>\n    <button class=\"ivstop\" ng-click=\"abort()\">ABORT</button>\n  </div>\n\n  <div class=\"ivstate\">\n    <b>{{state}}</b>\n    <span ng-if=\"busy\"> &mdash; rung {{index}}/{{total}} ({{percent}}%), setpoint {{setpoint}} V</span>\n    <div ng-if=\"window\"><small>{{window}}</small></div>\n    <div ng-if=\"note\"><small>{{note}}</small></div>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  scope.modules = [{\"module\": \"7-10\", \"slot\": 12, \"channel\": 0, \"on\": false}, {\"module\": \"7-12\", \"slot\": 13, \"channel\": 0, \"on\": false}, {\"module\": \"9-14\", \"slot\": 13, \"channel\": 1, \"on\": false}, {\"module\": \"9-16\", \"slot\": 13, \"channel\": 3, \"on\": false}, {\"module\": \"11-18\", \"slot\": 13, \"channel\": 4, \"on\": false}, {\"module\": \"13-22\", \"slot\": 13, \"channel\": 6, \"on\": false}, {\"module\": \"15-26\", \"slot\": 13, \"channel\": 10, \"on\": false}, {\"module\": \"13-24\", \"slot\": 13, \"channel\": 11, \"on\": false}];\n  scope.vmax = \"-600\";\n  scope.state = \"idle\";\n  scope.busy = false;\n  scope.percent = 0; scope.index = 0; scope.total = 0; scope.setpoint = 0;\n  scope.window = \"\"; scope.note = \"\";\n\n  scope.count = function(){\n    return (scope.modules || []).filter(function(m){ return m.on; }).length;\n  };\n  scope.selectAll = function(v){\n    (scope.modules || []).forEach(function(m){ m.on = v; });\n  };\n  scope.start = function(){\n    var sel = (scope.modules || []).filter(function(m){ return m.on; })\n      .map(function(m){ return {slot: m.slot, channel: m.channel, module: m.module}; });\n    if (!sel.length) { scope.note = \"Select at least one module first.\"; return; }\n    scope.note = \"\";\n    // Must be wrapped in payload: scope.send() sends the object AS the\n    // message, so a bare {action:...} arrives with msg.payload undefined.\n    scope.send({ payload: { action: \"start\", vmax: parseFloat(scope.vmax), channels: sel } });\n  };\n  scope.abort = function(){\n    scope.note = \"\";\n    scope.send({ payload: { action: \"abort\" } });\n  };\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/progress') >= 0) {\n      scope.percent = p.percent; scope.index = (p.index || 0) + 1;\n      scope.total = p.total; scope.setpoint = p.setpoint;\n      return;\n    }\n    if (msg.topic.indexOf('/state') >= 0 && p.state) {\n      scope.state = p.state;\n      scope.busy = (p.state === 'running');\n      if (p.state === 'running') {\n        scope.total = p.rungs; scope.index = 0; scope.percent = 0;\n        scope.window = 'started ' + p.start + ' UTC';\n      } else if (p.state === 'done' || p.state === 'aborted') {\n        // The two timestamps the exporter needs for --iv-start / --iv-stop.\n        scope.window = 'IV window (UTC): ' + p.start + '  ->  ' + p.stop;\n      } else if (p.reason) {\n        scope.note = p.reason;\n      }\n    }\n  });\n})(scope);\n</script>\n",
+        "format": "\n<style>\n.ivwrap { font-family: inherit; font-size: 13px; }\n.ivwrap .ivrow { margin-bottom: 10px; }\n.ivwrap .ivmods { max-height: 230px; overflow-y: auto; border: 1px solid #9993;\n                  border-radius: 4px; padding: 6px; }\n.ivwrap label.ivmod { display: inline-block; width: 160px; padding: 2px 0; }\n.ivwrap button { margin-right: 6px; padding: 5px 12px; border: 0; border-radius: 3px;\n                 cursor: pointer; font-size: 13px; }\n.ivwrap .ivgo   { background: #1976d2; color: #fff; }\n.ivwrap .ivstop { background: #c62828; color: #fff; }\n.ivwrap .ivsel  { background: #9993; }\n.ivwrap .ivstate { margin-top: 10px; padding: 6px 8px; border-radius: 3px; background: #9992; }\n.ivwrap .ivfixed { opacity: 0.7; font-size: 12px; }\n</style>\n\n<div class=\"ivwrap\">\n  <div class=\"ivrow\">\n    <b>Maximum bias</b>\n    <select ng-model=\"vmax\" ng-disabled=\"busy\">\n      <option value=\"-350\">-350 V (naked)</option>\n      <option value=\"-600\">-600 V</option>\n      <option value=\"-800\">-800 V (encapsulated)</option>\n    </select>\n    <span class=\"ivfixed\">\n      &nbsp;fixed as in GIPHT: -10&nbsp;V steps to -200&nbsp;V, then -20&nbsp;V;\n      1000&nbsp;ms settling, 3 readouts. Compliance and trip stay as the DCS config sets them.\n    </span>\n  </div>\n\n  <div class=\"ivrow ivfixed\">\n    mapping: <b>dcs_sector5.yaml - 8 modules</b>\n  </div>\n\n  <div class=\"ivrow\">\n    <button class=\"ivsel\" ng-click=\"selectAll(true)\"  ng-disabled=\"busy\">All</button>\n    <button class=\"ivsel\" ng-click=\"selectAll(false)\" ng-disabled=\"busy\">None</button>\n    <span>{{count()}} of {{modules.length}} modules selected</span>\n  </div>\n\n  <div class=\"ivmods\">\n    <label class=\"ivmod\" ng-repeat=\"m in modules\">\n      <input type=\"checkbox\" ng-model=\"m.on\" ng-disabled=\"busy\">\n      {{m.module}} <small>({{m.slot}}/{{m.channel}})</small>\n    </label>\n  </div>\n\n  <div class=\"ivrow\" style=\"margin-top:10px\">\n    <button class=\"ivgo\"   ng-click=\"start()\" ng-disabled=\"busy\">Start IV scan</button>\n    <button class=\"ivstop\" ng-click=\"abort()\">ABORT</button>\n  </div>\n\n  <div class=\"ivstate\">\n    <b>{{state}}</b>\n    <span ng-if=\"busy\"> &mdash; rung {{index}}/{{total}} ({{percent}}%), setpoint {{setpoint}} V</span>\n    <div ng-if=\"window\"><small>{{window}}</small></div>\n    <div ng-if=\"note\"><small>{{note}}</small></div>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  scope.modules = [{\"module\": \"7-10\", \"slot\": 12, \"channel\": 0, \"on\": false}, {\"module\": \"7-12\", \"slot\": 13, \"channel\": 0, \"on\": false}, {\"module\": \"9-14\", \"slot\": 13, \"channel\": 1, \"on\": false}, {\"module\": \"9-16\", \"slot\": 13, \"channel\": 3, \"on\": false}, {\"module\": \"11-18\", \"slot\": 13, \"channel\": 4, \"on\": false}, {\"module\": \"13-22\", \"slot\": 13, \"channel\": 6, \"on\": false}, {\"module\": \"15-26\", \"slot\": 13, \"channel\": 10, \"on\": false}, {\"module\": \"13-24\", \"slot\": 13, \"channel\": 11, \"on\": false}];\n  scope.vmax = \"-600\";\n  scope.state = \"idle\";\n  scope.busy = false;\n  scope.percent = 0; scope.index = 0; scope.total = 0; scope.setpoint = 0;\n  scope.window = \"\"; scope.note = \"\";\n\n  scope.count = function(){\n    return (scope.modules || []).filter(function(m){ return m.on; }).length;\n  };\n  scope.selectAll = function(v){\n    (scope.modules || []).forEach(function(m){ m.on = v; });\n  };\n  scope.start = function(){\n    var sel = (scope.modules || []).filter(function(m){ return m.on; })\n      .map(function(m){ return {slot: m.slot, channel: m.channel, module: m.module}; });\n    if (!sel.length) { scope.note = \"Select at least one module first.\"; return; }\n    scope.note = \"\";\n    // Must be wrapped in payload: scope.send() sends the object AS the\n    // message, so a bare {action:...} arrives with msg.payload undefined.\n    scope.send({ payload: { action: \"start\", vmax: parseFloat(scope.vmax), channels: sel } });\n  };\n  scope.abort = function(){\n    scope.note = \"\";\n    scope.send({ payload: { action: \"abort\" } });\n  };\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/progress') >= 0) {\n      scope.percent = p.percent; scope.index = (p.index || 0) + 1;\n      scope.total = p.total; scope.setpoint = p.setpoint;\n      return;\n    }\n    if (msg.topic.indexOf('/state') >= 0 && p.state) {\n      scope.state = p.state;\n      // Still busy while the bias ramps down: the worker thread is alive, so\n      // a second Start would only be rejected by the controller.\n      scope.busy = (p.state === 'running' || p.state === 'rampdown');\n      if (p.state === 'running') {\n        scope.total = p.rungs; scope.index = 0; scope.percent = 0;\n        scope.window = 'started ' + p.start + ' UTC';\n        scope.note = '';\n      } else if (p.state === 'rampdown') {\n        scope.note = 'ramping bias back to 0 V, waiting for VMon to confirm\\u2026';\n      } else if (p.state === 'done' || p.state === 'aborted' || p.state === 'error') {\n        // The two timestamps the exporter needs for --iv-start / --iv-stop.\n        scope.window = 'IV window (UTC): ' + p.start + '  ->  ' + p.stop;\n        scope.note = (p.reason ? p.reason + ' - ' : '') +\n                     (p.bias_down ? 'bias confirmed back at 0 V'\n                                  : 'BIAS NOT CONFIRMED DOWN, check the HV tab');\n      } else if (p.reason) {\n        scope.note = p.reason;\n      }\n    }\n  });\n})(scope);\n</script>\n",
         "storeOutMessages": false,
         "fwdInMessages": false,
         "resendOnRefresh": false,
@@ -74258,7 +74937,7 @@
         "order": 1,
         "width": "24",
         "height": "9",
-        "format": "\n<style>\n.ivplot { font-family: inherit; font-size: 12px; }\n.ivplot svg { width: 100%; height: 320px; }\n.ivplot .ivlegend span { display: inline-block; margin-right: 10px; }\n.ivplot .ivswatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }\n</style>\n\n<div class=\"ivplot\">\n  <svg viewBox=\"0 0 640 320\" preserveAspectRatio=\"none\">\n    <!-- axes -->\n    <line x1=\"60\" y1=\"280\" x2=\"620\" y2=\"280\" stroke=\"#888\" stroke-width=\"1\"/>\n    <line x1=\"60\" y1=\"20\"  x2=\"60\"  y2=\"280\" stroke=\"#888\" stroke-width=\"1\"/>\n    <text x=\"340\" y=\"308\" text-anchor=\"middle\" fill=\"currentColor\">Voltage [-V]</text>\n    <text x=\"16\" y=\"150\" text-anchor=\"middle\" fill=\"currentColor\"\n          transform=\"rotate(-90 16 150)\">Current [-uA]</text>\n    <!-- ticks -->\n    <text x=\"56\" y=\"284\" text-anchor=\"end\" fill=\"currentColor\">0</text>\n    <text x=\"56\" y=\"26\"  text-anchor=\"end\" fill=\"currentColor\">{{imaxLabel}}</text>\n    <text x=\"60\" y=\"296\" text-anchor=\"middle\" fill=\"currentColor\">0</text>\n    <text x=\"620\" y=\"296\" text-anchor=\"end\" fill=\"currentColor\">{{vmaxLabel}}</text>\n    <!-- curves -->\n    <polyline ng-repeat=\"s in series\" ng-attr-points=\"{{s.points}}\"\n              fill=\"none\" ng-attr-stroke=\"{{s.colour}}\" stroke-width=\"1.6\"/>\n  </svg>\n  <div class=\"ivlegend\">\n    <span ng-repeat=\"s in series\">\n      <i class=\"ivswatch\" ng-style=\"{background: s.colour}\"></i>{{s.module}}\n    </span>\n    <span ng-if=\"!series.length\">waiting for IV points&hellip;</span>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  // Self-contained SVG plot: no charting library, so nothing extra has to be\n  // present in the node-red image for this to render.\n  var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',\n                 '#c2185b','#5d4037','#455a64','#afb42b'];\n  var data = {};          // module -> [{v, i}]\n  scope.series = [];\n  scope.vmaxLabel = ''; scope.imaxLabel = '';\n\n  function redraw(){\n    var vmax = 0, imax = 0;\n    Object.keys(data).forEach(function(m){\n      data[m].forEach(function(p){\n        if (p.v > vmax) vmax = p.v;\n        if (p.i > imax) imax = p.i;\n      });\n    });\n    if (vmax <= 0) vmax = 1;\n    if (imax <= 0) imax = 1;\n    scope.vmaxLabel = '-' + vmax.toFixed(0);\n    scope.imaxLabel = imax.toPrecision(3);\n    scope.series = Object.keys(data).sort().map(function(m, k){\n      var pts = data[m].map(function(p){\n        var x = 60 + 560 * (p.v / vmax);\n        var y = 280 - 260 * (p.i / imax);\n        return x.toFixed(1) + ',' + y.toFixed(1);\n      }).join(' ');\n      return { module: m, colour: COLOURS[k % COLOURS.length], points: pts };\n    });\n  }\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/state') >= 0 && p.state === 'running') {\n      data = {}; scope.series = [];      // new scan, clear the plot\n      return;\n    }\n    if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }\n    p.points.forEach(function(pt){\n      var name = pt.module || (pt.slot + '/' + pt.channel);\n      if (!data[name]) { data[name] = []; }\n      data[name].push({\n        v: Math.abs(pt.voltage || 0),\n        i: Math.abs(pt.current_na || 0) / 1000.0   // nA -> uA, as POTATO plots\n      });\n    });\n    redraw();\n  });\n})(scope);\n</script>\n",
+        "format": "\n<style>\n.ivplot { font-family: inherit; font-size: 12px; }\n.ivplot svg { width: 100%; height: 360px; }\n.ivplot .ivlegend span { display: inline-block; margin-right: 10px; }\n.ivplot .ivswatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }\n.ivplot .ivstatus { margin-top: 4px; opacity: 0.85; }\n.ivplot .ivwarn { color: #d32f2f; font-weight: 600; }\n.ivplot .ivok { color: #388e3c; }\n</style>\n\n<div class=\"ivplot\">\n  <svg viewBox=\"0 0 700 360\" preserveAspectRatio=\"none\">\n    <!-- grid and tick labels -->\n    <g ng-repeat=\"t in yticks\">\n      <line x1=\"70\" ng-attr-y1=\"{{t.pos}}\" x2=\"680\" ng-attr-y2=\"{{t.pos}}\"\n            stroke=\"currentColor\" stroke-width=\"0.4\" opacity=\"0.18\"/>\n      <line x1=\"66\" ng-attr-y1=\"{{t.pos}}\" x2=\"70\" ng-attr-y2=\"{{t.pos}}\"\n            stroke=\"currentColor\" stroke-width=\"1\"/>\n      <text x=\"62\" ng-attr-y=\"{{t.pos + 4}}\" text-anchor=\"end\"\n            fill=\"currentColor\">{{t.label}}</text>\n    </g>\n    <g ng-repeat=\"t in xticks\">\n      <line ng-attr-x1=\"{{t.pos}}\" y1=\"20\" ng-attr-x2=\"{{t.pos}}\" y2=\"300\"\n            stroke=\"currentColor\" stroke-width=\"0.4\" opacity=\"0.18\"/>\n      <line ng-attr-x1=\"{{t.pos}}\" y1=\"300\" ng-attr-x2=\"{{t.pos}}\" y2=\"305\"\n            stroke=\"currentColor\" stroke-width=\"1\"/>\n      <text ng-attr-x=\"{{t.pos}}\" y=\"320\" text-anchor=\"middle\"\n            fill=\"currentColor\">{{t.label}}</text>\n    </g>\n    <!-- axes -->\n    <line x1=\"70\" y1=\"300\" x2=\"680\" y2=\"300\" stroke=\"currentColor\" stroke-width=\"1\"/>\n    <line x1=\"70\" y1=\"20\"  x2=\"70\"  y2=\"300\" stroke=\"currentColor\" stroke-width=\"1\"/>\n    <text x=\"375\" y=\"344\" text-anchor=\"middle\" fill=\"currentColor\">Voltage [-V]</text>\n    <text x=\"16\" y=\"160\" text-anchor=\"middle\" fill=\"currentColor\"\n          transform=\"rotate(-90 16 160)\">{{ilabel}}</text>\n    <!-- curves, with a marker on every rung so a missing point is visible -->\n    <g ng-repeat=\"s in series\">\n      <polyline ng-attr-points=\"{{s.points}}\" fill=\"none\"\n                ng-attr-stroke=\"{{s.colour}}\" stroke-width=\"1.6\"/>\n      <circle ng-repeat=\"m in s.marks\" ng-attr-cx=\"{{m.x}}\" ng-attr-cy=\"{{m.y}}\"\n              r=\"2\" ng-attr-fill=\"{{s.colour}}\"/>\n    </g>\n  </svg>\n  <div class=\"ivlegend\">\n    <span ng-repeat=\"s in series\">\n      <i class=\"ivswatch\" ng-style=\"{background: s.colour}\"></i>{{s.module}}\n      ({{s.n}} pts)\n    </span>\n    <span ng-if=\"!series.length\">waiting for IV points&hellip;</span>\n  </div>\n  <div class=\"ivstatus\" ng-if=\"status\">{{status}}</div>\n  <div class=\"ivstatus\" ng-if=\"bias\" ng-class=\"biasOk ? 'ivok' : 'ivwarn'\">{{bias}}</div>\n</div>\n\n<script>\n(function(scope){\n  // Self-contained SVG plot: no charting library, so nothing extra has to be\n  // present in the node-red image for this to render.\n  var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',\n                 '#c2185b','#5d4037','#455a64','#afb42b'];\n  var X0 = 70, X1 = 680, Y0 = 300, Y1 = 20;   // plot frame\n  var data = {};          // module -> [{v, i}]\n  var runStart = null;    // start time of the scan on screen\n  var target = 0;         // requested |vmax|, so the axis spans the full ramp\n  scope.series = [];\n  scope.xticks = []; scope.yticks = [];\n  scope.status = ''; scope.bias = ''; scope.biasOk = true;\n  scope.ilabel = 'Current [-uA]';\n\n  // A round tick interval that gives roughly `count` divisions: 1, 2, 2.5 or\n  // 5 times a power of ten, so the labels read as numbers a person would\n  // choose rather than as fractions of whatever the maximum happened to be.\n  function niceStep(range, count){\n    if (!(range > 0)) { return 1; }\n    var raw = range / count;\n    var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));\n    var norm = raw / mag;\n    var step;\n    // Rounding breakpoints, not ceilings: picking the next step UP whenever\n    // norm just exceeded 1 chose 200 for a 509 uA range and left the axis\n    // with three labels.  1.5 / 3 / 7 round to the nearest nice number\n    // instead, which keeps five or six divisions across the range.\n    if (norm < 1.5)      { step = 1; }\n    else if (norm < 3)   { step = 2; }\n    else if (norm < 7)   { step = 5; }\n    else                 { step = 10; }\n    return step * mag;\n  }\n\n  function fmt(value, step){\n    if (step >= 1)    { return value.toFixed(0); }\n    if (step >= 0.1)  { return value.toFixed(1); }\n    if (step >= 0.01) { return value.toFixed(2); }\n    return value.toPrecision(2);\n  }\n\n  function ticks(max, count, lo, hi, negative){\n    var step = niceStep(max, count);\n    var out = [];\n    // 1e-9 guards the last tick against falling off through float error.\n    for (var v = 0; v <= max + 1e-9; v += step) {\n      out.push({\n        pos: (lo + (hi - lo) * (v / max)).toFixed(1),\n        label: (negative && v > 0 ? '-' : '') + fmt(v, step)\n      });\n      if (out.length > 40) { break; }\n    }\n    return out;\n  }\n\n  function redraw(){\n    var vmax = 0, imax = 0;\n    Object.keys(data).forEach(function(m){\n      data[m].forEach(function(p){\n        if (p.v > vmax) vmax = p.v;\n        if (p.i > imax) imax = p.i;\n      });\n    });\n    // The axis runs to the voltage that was REQUESTED, not to the highest one\n    // measured.  VMon lags the setpoint by a few volts, so scaling to the\n    // measurement made the top rung land exactly on the frame and read as if\n    // it were missing.\n    if (target > vmax) { vmax = target; }\n    if (vmax <= 0) vmax = 1;\n    if (imax <= 0) imax = 1;\n    scope.xticks = ticks(vmax, 6, X0, X1, true);\n    scope.yticks = ticks(imax, 5, Y0, Y1, false);\n    scope.series = Object.keys(data).sort().map(function(m, k){\n      var marks = data[m].map(function(p){\n        return { x: (X0 + (X1 - X0) * (p.v / vmax)).toFixed(1),\n                 y: (Y0 - (Y0 - Y1) * (p.i / imax)).toFixed(1) };\n      });\n      return { module: m, colour: COLOURS[k % COLOURS.length],\n               n: data[m].length, marks: marks,\n               points: marks.map(function(p){ return p.x + ',' + p.y; }).join(' ') };\n    });\n  }\n\n  function add(points){\n    points.forEach(function(pt){\n      // A rung measured after the crate had already killed the channel is a\n      // zero from a dead channel, not a measurement.  The controller drops\n      // these now; this guards against an older one still sending them.\n      if (pt.tripped) { return; }\n      var name = pt.module || (pt.slot + '/' + pt.channel);\n      if (!data[name]) { data[name] = []; }\n      // Every channel's current monitor sits on its own stable DC offset, and\n      // the 0 V rung measures it.  Plot the pedestal-subtracted current, which\n      // is what makes the turn-on visible; current_na stays the raw reading\n      // for POTATO, which grades what GIPHT would have written.\n      var na = pt.current_na_corrected;\n      if (na === null || na === undefined) {\n        na = pt.current_na || 0;\n      } else {\n        scope.ilabel = 'Current [-uA], pedestal subtracted';\n      }\n      data[name].push({\n        v: Math.abs(pt.voltage || 0),\n        i: Math.abs(na) / 1000.0                   // nA -> uA, as POTATO plots\n      });\n    });\n  }\n\n  function biasText(p){\n    var worst = null;\n    (p.rampdown || []).forEach(function(e){\n      if (e.voltage === null || e.voltage === undefined) { return; }\n      if (worst === null || Math.abs(e.voltage) > Math.abs(worst)) { worst = e.voltage; }\n    });\n    if (p.bias_down) {\n      return 'Bias returned to 0 V (highest channel ' +\n             (worst === null ? '?' : Math.abs(worst).toFixed(1)) + ' V).';\n    }\n    return 'WARNING: bias NOT confirmed below ' + (p.safe_v || 10) +\n           ' V - highest channel still at ' +\n           (worst === null ? 'unknown' : Math.abs(worst).toFixed(1) + ' V') +\n           '. Check the HV tab.';\n  }\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n\n    if (msg.topic.indexOf('/state') >= 0) {\n      if (p.state === 'running') {\n        data = {}; scope.series = [];      // new scan, clear the plot\n        runStart = p.start || null;\n        target = Math.abs(p.vmax || 0);\n        scope.status = 'scanning to -' + target.toFixed(0) + ' V, ' +\n                       (p.rungs || '?') + ' rungs';\n        scope.bias = ''; scope.biasOk = true;\n      } else if (p.state === 'rampdown') {\n        scope.status = 'scan finished, ramping bias back to 0 V\u2026';\n        scope.bias = ''; scope.biasOk = true;\n      } else if (p.state === 'done' || p.state === 'aborted' || p.state === 'error') {\n        var trips = (p.tripped || []).map(function(t){\n          return t.module + ' at -' + Math.abs(t.setpoint).toFixed(0) + ' V';\n        });\n        scope.status = 'scan ' + p.state + ': ' + (p.points || 0) + ' points over ' +\n                       (p.rungs || 0) + ' rungs' +\n                       (p.reason ? ' - ' + p.reason : '') +\n                       (trips.length ? ' - TRIPPED: ' + trips.join(', ') : '');\n        scope.biasOk = !!p.bias_down;\n        scope.bias = biasText(p);\n      }\n      return;\n    }\n\n    // The authoritative series, published once at the end of the scan.  It\n    // replaces whatever the live /point stream managed to deliver, so a point\n    // dropped by an Angular digest cannot leave a gap in the saved-looking\n    // curve on screen.\n    if (msg.topic.indexOf('/curve') >= 0 && p.points) {\n      data = {};\n      target = Math.abs(p.vmax || target);\n      add(p.points);\n      redraw();\n      return;\n    }\n\n    if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }\n    // Reset on the first rung of a scan, and on any change of start time.\n    // Keying the reset off the 'running' state message alone was not enough:\n    // that message can be coalesced away by a digest, and then a second scan\n    // appended to the first, so the polyline ran back from the end of one\n    // curve to the origin of the next and drew a stray diagonal.\n    if (p.index === 0 || (p.start && p.start !== runStart)) {\n      data = {}; scope.series = [];\n    }\n    if (p.start) { runStart = p.start; }\n    add(p.points);\n    redraw();\n  });\n})(scope);\n</script>\n",
         "storeOutMessages": false,
         "fwdInMessages": false,
         "resendOnRefresh": false,
@@ -74271,45 +74950,6 @@
         ]
     },
     {
-        "id": "64e471ea1c1b5857",
-        "type": "tab",
-        "label": "CablingMap Config Generation",
-        "disabled": false,
-        "info": "Generates config_files/dcs.yaml and the per-FC7 Ph2_ACF detector XMLs for one sector, by asking the cablingmap listener on lyocmsmu03 over MQTT.\n\nOutputs are STAGED, never promoted: see doc/cablingmap.md.",
-        "env": []
-    },
-    {
-        "id": "76e10928cab5cec5",
-        "type": "ui_tab",
-        "name": "Config Generation",
-        "icon": "dashboard",
-        "order": 20,
-        "disabled": false,
-        "hidden": false
-    },
-    {
-        "id": "fb8ab1e0a6ac4596",
-        "type": "ui_group",
-        "name": "Generate Configuration Files",
-        "tab": "76e10928cab5cec5",
-        "order": 1,
-        "disp": true,
-        "width": 6,
-        "collapse": false,
-        "className": ""
-    },
-    {
-        "id": "bb82de489f48a60d",
-        "type": "ui_group",
-        "name": "Generator Output",
-        "tab": "76e10928cab5cec5",
-        "order": 2,
-        "disp": true,
-        "width": 12,
-        "collapse": false,
-        "className": ""
-    },
-    {
         "id": "180f52b0ce30e75e",
         "type": "ui_dropdown",
         "z": "64e471ea1c1b5857",
@@ -74319,7 +74959,7 @@
         "place": "Select",
         "group": "fb8ab1e0a6ac4596",
         "order": 1,
-        "width": 6,
+        "width": 7,
         "height": 1,
         "passthru": false,
         "multiple": false,
@@ -74388,7 +75028,7 @@
         "place": "Select",
         "group": "fb8ab1e0a6ac4596",
         "order": 2,
-        "width": 6,
+        "width": 7,
         "height": 1,
         "passthru": false,
         "multiple": false,
@@ -74441,8 +75081,8 @@
         "tooltip": "",
         "place": "Select",
         "group": "fb8ab1e0a6ac4596",
-        "order": 3,
-        "width": 6,
+        "order": 4,
+        "width": 7,
         "height": 1,
         "passthru": false,
         "multiple": false,
@@ -74495,8 +75135,8 @@
         "tooltip": "",
         "place": "Select",
         "group": "fb8ab1e0a6ac4596",
-        "order": 4,
-        "width": 6,
+        "order": 5,
+        "width": 7,
         "height": 1,
         "passthru": false,
         "multiple": false,
@@ -74549,8 +75189,8 @@
         "tooltip": "",
         "place": "Select",
         "group": "fb8ab1e0a6ac4596",
-        "order": 5,
-        "width": 6,
+        "order": 7,
+        "width": 7,
         "height": 1,
         "passthru": false,
         "multiple": false,
@@ -74620,8 +75260,8 @@
         "z": "64e471ea1c1b5857",
         "name": "Generate configuration files",
         "group": "fb8ab1e0a6ac4596",
-        "order": 6,
-        "width": 6,
+        "order": 9,
+        "width": 7,
         "height": 1,
         "passthru": false,
         "label": "Generate configuration files",
@@ -74689,8 +75329,8 @@
         "z": "64e471ea1c1b5857",
         "name": "Publish XMLs to DAQ",
         "group": "fb8ab1e0a6ac4596",
-        "order": 7,
-        "width": 6,
+        "order": 11,
+        "width": 7,
         "height": 1,
         "passthru": false,
         "label": "Publish XMLs to DAQ",
@@ -74768,12 +75408,8 @@
         "x": 560,
         "y": 640,
         "wires": [
-            [
-                "cc7d068af01f481f"
-            ],
-            [
-                "41305dbe093b18a2"
-            ]
+            [],
+            []
         ]
     },
     {
@@ -74913,12 +75549,1225 @@
         "x": 560,
         "y": 780,
         "wires": [
+            [],
+            []
+        ]
+    },
+    {
+        "id": "035e37053fe5dddd",
+        "type": "ui_template",
+        "z": "7d0ca74c15337d5c",
+        "group": "1996b58fe8e9096c",
+        "name": "sector FC7s",
+        "order": 1,
+        "width": 24,
+        "height": 5,
+        "format": "\n<style>\n.stwrap { font-family: inherit; font-size: 13px; }\n.stwrap table { width: 100%; border-collapse: collapse; }\n.stwrap th, .stwrap td { padding: 3px 6px; text-align: left;\n                         border-bottom: 1px solid #9992; }\n.stwrap th { font-weight: 600; opacity: 0.8; }\n.stwrap .ok   { color: #2e7d32; font-weight: 600; }\n.stwrap .bad  { color: #c62828; font-weight: 600; }\n.stwrap .note { font-size: 12px; opacity: 0.85; }\n.stwrap .ttl  { margin-bottom: 6px; font-weight: 600; }\n.stwrap .idle { opacity: 0.7; }\n.stwrap code { font-size: 12px; }\n</style>\n\n<div class=\"stwrap\">\n  <div class=\"note\">FC7 3 and FC7 4 are temporarily excluded from sector configure and test actions.</div>\n  <div class=\"ttl\">{{title || 'No sector armed'}}</div>\n  <div class=\"idle\" ng-if=\"!rows.length\">\n    Generate the configs and press <b>Publish XMLs to DAQ</b>; this panel arms\n    itself from that.\n  </div>\n  <table ng-if=\"rows.length\">\n    <tr><th>FC7</th><th>Type</th><th>Mod</th><th>Firmware</th><th></th></tr>\n    <tr ng-repeat=\"r in rows\">\n      <td>{{r.fc7}}</td>\n      <td>{{r.type}}</td>\n      <td>{{r.modules}}</td>\n      <td><code>{{r.firmware}}</code></td>\n      <td>\n        <span ng-if=\"r.ok\" class=\"ok\">ready</span>\n        <span ng-if=\"!r.ok\" class=\"bad\">skip</span>\n        <span ng-if=\"!r.ok\" class=\"note\"> - {{r.note}}</span>\n      </td>\n    </tr>\n  </table>\n</div>\n\n<script>\n(function (scope) {\n    function allBoards(rows) {\n        return ['fc7_1','fc7_2','fc7_3','fc7_4'].map(function (k) {\n            var r = Object.assign({}, (rows || []).filter(function (x) { return x.fc7 === k; })[0] || {fc7:k});\n            if (k === 'fc7_3' || k === 'fc7_4') {\n                r.ok = false; r.note = 'temporarily excluded by operator';\n                r.state = 'skipped'; r.line = 'Temporarily excluded from sector commands';\n            }\n            return r;\n        });\n    }\n    scope.rows = allBoards([]);\n    scope.title = \"\";\n    scope.$watch('msg', function (msg) {\n        if (!msg || !msg.payload || msg.payload.kind !== 'sector') { return; }\n        scope.rows = allBoards(msg.payload.rows);\n        scope.title = msg.payload.title || \"\";\n    });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 0,
+        "y": 0,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "27f4f8d22d42793f",
+        "type": "ui_dropdown",
+        "z": "7d0ca74c15337d5c",
+        "name": "sector test",
+        "label": "Test",
+        "tooltip": "",
+        "place": "Select a test",
+        "group": "1996b58fe8e9096c",
+        "order": 2,
+        "width": 12,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "QuickTest",
+                "value": "QuickTest",
+                "type": "str"
+            },
+            {
+                "label": "FullTest",
+                "value": "FullTest",
+                "type": "str"
+            },
+            {
+                "label": "Pedestal & Noise",
+                "value": "Pedestal & Noise",
+                "type": "str"
+            },
+            {
+                "label": "MinimalTest",
+                "value": "MinimalTest",
+                "type": "str"
+            },
+            {
+                "label": "LPGBTID",
+                "value": "LPGBTID",
+                "type": "str"
+            },
+            {
+                "label": "monitoronly",
+                "value": "monitoronly",
+                "type": "str"
+            }
+        ],
+        "topic": "",
+        "topicType": "str",
+        "className": "",
+        "x": 0,
+        "y": 0,
+        "wires": [
             [
-                "cc7d068af01f481f"
+                "a322f1f78e99630e"
+            ]
+        ]
+    },
+    {
+        "id": "ca43eb4c0856a39e",
+        "type": "ui_switch",
+        "z": "7d0ca74c15337d5c",
+        "name": "iv first",
+        "label": "IV scan first",
+        "tooltip": "",
+        "group": "1996b58fe8e9096c",
+        "order": 3,
+        "width": 12,
+        "height": 1,
+        "passthru": false,
+        "decouple": "false",
+        "topic": "",
+        "topicType": "str",
+        "style": "",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "false",
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "animate": true,
+        "className": "",
+        "x": 0,
+        "y": 0,
+        "wires": [
+            [
+                "7c418ff4c581de72"
+            ]
+        ]
+    },
+    {
+        "id": "6290852dcbe3dd49",
+        "type": "ui_dropdown",
+        "z": "7d0ca74c15337d5c",
+        "name": "iv vmax",
+        "label": "IV max bias",
+        "tooltip": "",
+        "place": "-350 V (Skeleton)",
+        "group": "1996b58fe8e9096c",
+        "order": 4,
+        "width": 12,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [
+            {
+                "label": "-350 V (Skeleton)",
+                "value": "-350",
+                "type": "str"
+            },
+            {
+                "label": "-600 V",
+                "value": "-600",
+                "type": "str"
+            },
+            {
+                "label": "-800 V (encapsulated)",
+                "value": "-800",
+                "type": "str"
+            }
+        ],
+        "topic": "",
+        "topicType": "str",
+        "className": "",
+        "x": 560,
+        "y": 200,
+        "wires": [
+            [
+                "fe4b7be1b38c8be9"
+            ]
+        ]
+    },
+    {
+        "id": "f8882816db8ca677",
+        "type": "ui_button",
+        "z": "7d0ca74c15337d5c",
+        "name": "configure all fc7",
+        "group": "1996b58fe8e9096c",
+        "order": 5,
+        "width": 12,
+        "height": 1,
+        "label": "Configure all FC7s",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 560,
+        "y": 680,
+        "wires": [
+            [
+                "dcssectorconfigure01"
+            ]
+        ]
+    },
+    {
+        "id": "397baa00d83a7f65",
+        "type": "ui_button",
+        "z": "7d0ca74c15337d5c",
+        "name": "start sector",
+        "group": "1996b58fe8e9096c",
+        "order": 10,
+        "width": 12,
+        "height": 1,
+        "label": "Start",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "sector/start",
+        "topicType": "str",
+        "x": 190,
+        "y": 660,
+        "wires": [
+            [
+                "dcssectorcall001"
+            ]
+        ]
+    },
+    {
+        "id": "2d6fa3df80abaec4",
+        "type": "ui_text",
+        "z": "7d0ca74c15337d5c",
+        "group": "1996b58fe8e9096c",
+        "order": 12,
+        "width": 24,
+        "height": 1,
+        "name": "sector status",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "x": 170,
+        "y": 620,
+        "wires": []
+    },
+    {
+        "id": "09216a1c6e52d49f",
+        "type": "ui_template",
+        "z": "7d0ca74c15337d5c",
+        "group": "1996b58fe8e9096c",
+        "name": "sector progress",
+        "order": 13,
+        "width": 24,
+        "height": 6,
+        "format": "\n<style>\n.spwrap { font-family: inherit; font-size: 13px; }\n.spwrap table { width: 100%; border-collapse: collapse; }\n.spwrap th, .spwrap td { padding: 3px 6px; text-align: left;\n                         border-bottom: 1px solid #9992; vertical-align: top; }\n.spwrap th { font-weight: 600; opacity: 0.8; }\n.spwrap .running { color: #1565c0; font-weight: 600; }\n.spwrap .done    { color: #2e7d32; font-weight: 600; }\n.spwrap .failed, .spwrap .error { color: #c62828; font-weight: 600; }\n.spwrap .line { font-family: ui-monospace, monospace; font-size: 11px;\n                opacity: 0.9; word-break: break-all; }\n.spwrap .idle { opacity: 0.7; }\n</style>\n\n<div class=\"spwrap\">\n  <div class=\"idle\" ng-if=\"!rows.length\">No test running.</div>\n  <table ng-if=\"rows.length\">\n    <tr><th>FC7</th><th>State</th><th>Last output</th></tr>\n    <tr ng-repeat=\"r in rows\">\n      <td>{{r.fc7}}</td>\n      <td><span class=\"{{r.state}}\">{{r.state}}</span></td>\n      <td class=\"line\">{{r.line}}</td>\n    </tr>\n  </table>\n</div>\n\n<script>\n(function (scope) {\n    function allBoards(rows) {\n        return ['fc7_1','fc7_2','fc7_3','fc7_4'].map(function (k) {\n            var r = Object.assign({}, (rows || []).filter(function (x) { return x.fc7 === k; })[0] || {fc7:k});\n            if (k === 'fc7_3' || k === 'fc7_4') {\n                r.ok = false; r.note = 'temporarily excluded by operator';\n                r.state = 'skipped'; r.line = 'Temporarily excluded from sector commands';\n            }\n            return r;\n        });\n    }\n    scope.rows = allBoards([]);\n    scope.$watch('msg', function (msg) {\n        if (!msg || !msg.payload || msg.payload.kind !== 'progress') { return; }\n        scope.rows = allBoards(msg.payload.rows);\n    });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 200,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "0588e48511e8e2d1",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "cablingmap/output",
+        "topic": "cablingmap/output",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 110,
+        "y": 60,
+        "wires": [
+            [
+                "18242ec30dacce1b"
+            ]
+        ]
+    },
+    {
+        "id": "18242ec30dacce1b",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "arm sector from published event",
+        "func": "\n// ---- injected helpers (build_sector_panel.py) ----\nvar TEST_MAP = {\"QuickTest\": {\"2S\": \"2SquickTest\", \"PS\": \"PSquickTest\"}, \"FullTest\": {\"2S\": \"2SfullTest\", \"PS\": \"PSfullTest\"}, \"Pedestal & Noise\": {\"2S\": \"pedenoise\", \"PS\": \"pedenoise\"}};\n\nfunction sectorDetail() {\n    return flow.get(\"sector_detail\") || {};\n}\n\n// An FC7 is serviceable when we know its XML and have an image that is\n// actually on disk. firmware_present === null means \"could not be checked\",\n// which must read as no: the alternative is asking the DAQ to load a file\n// that may not be there.\n// Temporary operator exclusion; remove IDs here to re-enable these boards.\nfunction excluded(k) { return k === \"fc7_3\" || k === \"fc7_4\"; }\n\nfunction serviceable(d, k) {\n    if (excluded(k)) { return false; }\n    return !!(d && d.file && d.firmware && d.firmware_present === true);\n}\n\nfunction why(d, k) {\n    if (excluded(k)) { return \"temporarily excluded by operator\"; }\n    if (!d) { return \"not in the published sector\"; }\n    if (!d.file) { return \"no XML\"; }\n    if (!d.firmware) { return d.firmware_reason || \"no firmware derived\"; }\n    if (d.firmware_present !== true) {\n        return d.firmware_reason || \"firmware not found on the DAQ\";\n    }\n    return \"\";\n}\n\n// 2S and PS take different suites. fc7_detail.type is the concrete module\n// type (2S / PS5G / PS10G), and only the family matters here.\nfunction resolve(generic, type) {\n    var row = TEST_MAP[generic];\n    if (!row || !type) { return null; }\n    if (String(type).toUpperCase().indexOf(\"PS\") === 0) { return row.PS; }\n    if (String(type).toUpperCase().indexOf(\"2S\") === 0) { return row[\"2S\"]; }\n    return null;\n}\n\nfunction ids(detail) {\n    return Object.keys(detail).sort();\n}\n// ---- end helpers ----\n\n// Arm the panel from the cablingmap listener.\n//\n// ONLY a `published` event arms it. `files` means the XMLs exist in staging\n// and nothing more; the DAQ cannot load them until they are published to\n// /opt/data, so arming on `files` would offer an operator a Configure button\n// that fails per board for a reason nowhere on screen.\nvar ev = msg.payload;\nif (typeof ev === \"string\") {\n    try { ev = JSON.parse(ev); } catch (e) { return null; }\n}\nif (!ev || !ev.event) { return null; }\n\nif (ev.event === \"files\") {\n    return [null, {payload: \"Configs generated but not published yet - \"\n                            + \"press 'Publish XMLs to DAQ' to arm the sector.\"}];\n}\nif (ev.event !== \"published\") { return null; }\n\nvar detail = ev.fc7_detail || {};\nif (!Object.keys(detail).length) {\n    return [null, {payload: \"Published event carried no per-FC7 detail; \"\n                            + \"regenerate the configs to get it.\"}];\n}\n\nflow.set(\"sector_detail\", detail);\nflow.set(\"sector_spec\", ev.spec || {});\n\nvar rows = [\"fc7_1\", \"fc7_2\", \"fc7_3\", \"fc7_4\"].map(function (k) {\n    var d = detail[k] || {};\n    return {\n        fc7: k,\n        type: d.type || \"mixed\",\n        modules: d.groups,\n        xml: d.file,\n        firmware: d.firmware || \"-\",\n        ok: serviceable(d, k),\n        note: why(d, k)\n    };\n});\nvar spec = ev.spec || {};\nvar ready = rows.filter(function (r) { return r.ok; }).length;\n\nnode.status({fill: ready === rows.length ? \"green\" : \"yellow\", shape: \"dot\",\n             text: ready + \"/\" + rows.length + \" FC7 ready\"});\n\nreturn [\n    {payload: {kind: \"sector\", rows: rows, spec: spec,\n               title: \"Sector \" + (spec.sector !== undefined ? spec.sector : \"?\")\n                      + \" - \" + rows.length + \" FC7, \" + ready + \" ready\"}},\n    {payload: \"Sector armed: \" + ready + \" of \" + rows.length\n              + \" FC7(s) ready to configure.\"}\n];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 20,
+        "wires": [
+            [
+                "035e37053fe5dddd"
             ],
             [
-                "41305dbe093b18a2"
+                "2d6fa3df80abaec4"
             ]
+        ]
+    },
+    {
+        "id": "a322f1f78e99630e",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "store chosen test",
+        "func": "\nflow.set(\"sector_test\", msg.payload);\nnode.status({fill: \"blue\", shape: \"dot\", text: String(msg.payload)});\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 440,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "7c418ff4c581de72",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "store IV flag",
+        "func": "\n// ui_switch sends a boolean; anything else is treated as off.\nvar on = (msg.payload === true || msg.payload === \"true\");\nflow.set(\"sector_iv\", on);\nnode.status({fill: on ? \"yellow\" : \"grey\", shape: \"dot\",\n             text: on ? \"IV scan first\" : \"no IV scan\"});\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "fe4b7be1b38c8be9",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "store IV max bias",
+        "func": "\n// Only ever one of the three the CAEN tab offers; control_ps.py validates it\n// again and refuses anything beyond -800 V.\nvar v = Number(msg.payload);\nif (!isFinite(v) || v > 0 || v < -800) {\n    node.status({fill: \"red\", shape: \"ring\", text: \"ignored \" + msg.payload});\n    return null;\n}\nflow.set(\"sector_vmax\", v);\nnode.status({fill: \"yellow\", shape: \"dot\", text: v + \" V\"});\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 750,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "519e8b9d32b7113d",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "fan out configure to every FC7",
+        "func": "\n// ---- injected helpers (build_sector_panel.py) ----\nvar TEST_MAP = {\"QuickTest\": {\"2S\": \"2SquickTest\", \"PS\": \"PSquickTest\"}, \"FullTest\": {\"2S\": \"2SfullTest\", \"PS\": \"PSfullTest\"}, \"Pedestal & Noise\": {\"2S\": \"pedenoise\", \"PS\": \"pedenoise\"}};\n\nfunction sectorDetail() {\n    return flow.get(\"sector_detail\") || {};\n}\n\n// An FC7 is serviceable when we know its XML and have an image that is\n// actually on disk. firmware_present === null means \"could not be checked\",\n// which must read as no: the alternative is asking the DAQ to load a file\n// that may not be there.\n// Temporary operator exclusion; remove IDs here to re-enable these boards.\nfunction excluded(k) { return k === \"fc7_3\" || k === \"fc7_4\"; }\n\nfunction serviceable(d, k) {\n    if (excluded(k)) { return false; }\n    return !!(d && d.file && d.firmware && d.firmware_present === true);\n}\n\nfunction why(d, k) {\n    if (excluded(k)) { return \"temporarily excluded by operator\"; }\n    if (!d) { return \"not in the published sector\"; }\n    if (!d.file) { return \"no XML\"; }\n    if (!d.firmware) { return d.firmware_reason || \"no firmware derived\"; }\n    if (d.firmware_present !== true) {\n        return d.firmware_reason || \"firmware not found on the DAQ\";\n    }\n    return \"\";\n}\n\n// 2S and PS take different suites. fc7_detail.type is the concrete module\n// type (2S / PS5G / PS10G), and only the family matters here.\nfunction resolve(generic, type) {\n    var row = TEST_MAP[generic];\n    if (!row || !type) { return null; }\n    if (String(type).toUpperCase().indexOf(\"PS\") === 0) { return row.PS; }\n    if (String(type).toUpperCase().indexOf(\"2S\") === 0) { return row[\"2S\"]; }\n    return null;\n}\n\nfunction ids(detail) {\n    return Object.keys(detail).sort();\n}\n// ---- end helpers ----\n\n// Fan out one configure_fpga per serviceable FC7.\n//\n// An FC7 we cannot serve is SKIPPED and named, not given another image: the\n// firmwares differ by lpGBT line rate and a near miss trains at the wrong\n// rate. Skipping rather than refusing the whole sector is deliberate too -\n// one board missing a .bin should not stop the others being tested.\nvar detail = sectorDetail();\nvar keys = ids(detail);\nif (!keys.length) {\n    return [null, {payload: \"No sector armed. Generate and publish the \"\n                            + \"configs first.\"}];\n}\n\nvar out = [], skipped = [];\nkeys.forEach(function (k) {\n    var d = detail[k];\n    if (!serviceable(d, k)) { skipped.push(k + \" (\" + why(d, k) + \")\"); return; }\n    out.push({\n        topic: \"ph2_acf/commands/configure_fpga\",\n        payload: {fc7_id: k, xml_file: d.file, firmware_name: d.firmware}\n    });\n});\n\nvar line = \"Configuring \" + out.length + \" FC7(s): \"\n           + out.map(function (m) { return m.payload.fc7_id; }).join(\", \");\nif (skipped.length) { line += \". SKIPPED \" + skipped.join(\"; \"); }\nif (!out.length) {\n    line = \"Nothing to configure. \" + skipped.join(\"; \");\n    node.status({fill: \"red\", shape: \"ring\", text: \"nothing serviceable\"});\n    return [null, {payload: line}];\n}\n\nflow.set(\"sector_configured\", out.map(function (m) { return m.payload.fc7_id; }));\nflow.set(\"sector_dcs\", msg.sectorDcs || {});\nnode.status({fill: \"blue\", shape: \"dot\", text: out.length + \" configure sent\"});\nreturn [{topic: \"sector/configure\", payload: out.map(function(m) { return m.payload; })}, {payload: line}];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 510,
+        "y": 640,
+        "wires": [
+            [
+                "233e3d8c14fd0137"
+            ],
+            [
+                "2d6fa3df80abaec4"
+            ]
+        ]
+    },
+    {
+        "id": "233e3d8c14fd0137",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "sector lifecycle: monitor, IV, bias, test, reconfigure",
+        "func": "// Global View sector lifecycle. Outputs: Ph2_ACF, CAEN, operator message.\nvar TEST_MAP = {\n    QuickTest: {\"2S\": \"2SquickTest\", PS: \"PSquickTest\"},\n    FullTest: {\"2S\": \"2SfullTest\", PS: \"PSfullTest\"},\n    \"Pedestal & Noise\": {\"2S\": \"PedeNoise\", PS: \"PedeNoise\"},\n    MinimalTest: {\"2S\": \"MinimalTest\", PS: \"MinimalTest\"},\n    LPGBTID: {\"2S\": \"LPGBTID\", PS: \"LPGBTID\"},\n    monitoronly: {\"2S\": \"monitoronly\", PS: \"monitoronly\"}\n};\nfunction excluded(k) { return k === \"fc7_3\" || k === \"fc7_4\"; }\nfunction serviceable(d,k) { return !excluded(k) && d && d.file && d.firmware && d.firmware_present === true; }\nfunction concrete(name,type) {\n    var row = TEST_MAP[name];\n    if (!row) { return null; }\n    var family = String(type || \"\").toUpperCase().indexOf(\"PS\") === 0 ? \"PS\" :\n                 String(type || \"\").toUpperCase().indexOf(\"2S\") === 0 ? \"2S\" : null;\n    return family ? row[family] : null;\n}\nfunction decode(p) { if (typeof p !== \"string\") { return p; } try { return JSON.parse(p); } catch (e) { return p; } }\nfunction ph(topic,payload) { return {topic: \"ph2_acf/commands/\" + topic, payload: payload}; }\nfunction hv(action,session) {\n    return {topic: \"/SY4527/cmd/sectorbias\", payload: JSON.stringify({\n        action: action, run_id: session.id, voltage: session.voltage,\n        channels: session.channels})};\n}\nfunction emit(ps,hs,lines) {\n    flow.set(\"sector_lifecycle\", state);\n    return [ps.length ? ps : null, hs.length ? hs : null,\n            lines.length ? lines.map(function(s){return {payload:s};}) : null,\n            resetSwitch ? {payload:false} : null];\n}\nfunction lvChannel(c) {\n    var swaps = {0:3,3:0,1:2,2:1,4:7,7:4,5:6,6:5};\n    var n = Number(c);\n    return swaps[n] === undefined ? n : swaps[n];\n}\nfunction mapping(keys) {\n    var cfg = flow.get(\"sector_dcs\") || {}, rows = cfg.channels || {};\n    var detail = flow.get(\"sector_detail\") || {};\n    var byModule = {}, selected = [], seen = {};\n    Object.keys(rows).forEach(function(pos) {\n        var r = rows[pos] || {};\n        if (r.module) { byModule[String(r.module)] = r; }\n    });\n    keys.forEach(function(k) {\n        var d = detail[k];\n        if (!d || !Array.isArray(d.modules) || !d.modules.length) {\n            throw new Error(k + \" has no module mapping. Republish the generated XMLs.\");\n        }\n        d.modules.forEach(function(module) {\n            var r = byModule[String(module)];\n            if (!r || !r.hv || !r.lv) {\n                throw new Error(\"Module \" + module + \" is absent from the loaded DCS config.\");\n            }\n            var hc = r.hv.chan === undefined ? r.hv.channel : r.hv.chan;\n            var lc = r.lv.chan === undefined ? r.lv.channel : r.lv.chan;\n            if (r.hv.board === undefined || hc === undefined ||\n                r.lv.board === undefined || lc === undefined) {\n                throw new Error(\"HV/LV channel missing for module \" + module);\n            }\n            var e = {module:String(module), slot:Number(r.hv.board), channel:Number(hc),\n                     lv_slot:Number(r.lv.board), lv_channel:lvChannel(lc)};\n            if ([e.slot,e.channel,e.lv_slot,e.lv_channel].some(function(x){return !isFinite(x);})) {\n                throw new Error(\"Invalid HV/LV channel for module \" + module);\n            }\n            var key = e.slot + \":\" + e.channel;\n            if (seen[key]) { throw new Error(\"Duplicate HV channel \" + key); }\n            seen[key] = true;\n            selected.push(e);\n        });\n    });\n    return selected;\n}\nfunction lvOn(channels) {\n    if (!state.statusTime || Date.now() - state.statusTime > 5000) { return false; }\n    return channels.every(function(e) {\n        var row = state.status[e.lv_slot + \":\" + e.lv_channel];\n        return row && Number(row.on) === 1 && Number(row.vreq) > 1;\n    });\n}\nfunction autoMonitor(ps,lines) {\n    if (state.session || state.configuring || state.monitorPaused) { return; }\n    var detail = flow.get(\"sector_detail\") || {};\n    Object.keys(state.configured).sort().forEach(function(k) {\n        if (!state.configured[k] || excluded(k) || !serviceable(detail[k],k)) { return; }\n        var channels;\n        try { channels = mapping([k]); } catch (e) { return; }\n        if (!lvOn(channels)) { return; }\n        if (state.monitor[k] === \"running\" || state.monitor[k] === \"starting\" ||\n            state.monitor[k] === \"stopping\") { return; }\n        if ((state.monitorFailures[k] || 0) >= 3) { return; }\n        state.monitor[k] = \"starting\";\n        ps.push(ph(\"run_calibration\", {fc7_id:k, xml_file:detail[k].file,\n                                       calibration:\"monitoronly\"}));\n        lines.push(\"Starting monitoronly on \" + k + \".\");\n    });\n}\nfunction stopMonitors(keys,ps) {\n    keys.forEach(function(k) {\n        state.monitor[k] = \"stopping\";\n        ps.push(ph(\"stop_monitoronly\", {fc7_id:k}));\n    });\n}\nfunction afterStopped(ps,hs,lines) {\n    if (state.configuring && !Object.keys(state.configuring.awaiting).length) {\n        state.configuring.jobs.forEach(function(j) { ps.push(ph(\"configure_fpga\",j)); });\n        state.configuring.phase = \"running\";\n        lines.push(\"Monitoring stopped. Configuring selected FC7s.\");\n    }\n    var s = state.session;\n    if (!s || s.phase !== \"stopping\" || Object.keys(s.awaiting).length) { return; }\n    if (s.iv) {\n        s.phase = \"iv\";\n        hs.push({topic:\"/SY4527/cmd/ivscan\", payload:JSON.stringify({\n            vmax:s.voltage, channels:s.channels.map(function(c){return {\n                slot:c.slot, channel:c.channel, module:c.module};})})});\n        lines.push(\"Monitoring stopped. IV scan started to \" + s.voltage + \" V.\");\n    } else { startBias(s,hs,lines); }\n}\nfunction startBias(s,hs,lines) {\n    s.phase = \"biasing\";\n    s.phaseAt = Date.now();\n    hs.push(hv(\"set\",s));\n    lines.push(\"Ramping \" + s.channels.length + \" selected HV channels to \" +\n               s.voltage + \" V; calibration waits for VMon confirmation.\");\n}\nfunction finishTest(s,hs,lines) {\n    s.phase = \"zeroing\";\n    s.phaseAt = Date.now();\n    hs.push(hv(\"zero\",s));\n    lines.push(\"Tests ended. Ramping selected HV channels to zero.\");\n    if (s.potato === true) {\n        // POTATO grades one module at a time. Only the window and the XMLs go\n        // across: the builder reads each FC7's XML for which optical group a\n        // module sat in, because that is not the module's index in any list.\n        ps.push(ph(\"make_potato\", {\n            start: new Date(s.startedAt || Date.now()).toISOString(),\n            stop: new Date().toISOString(),\n            task: (s.jobs[0] && s.jobs[0].calibration) || \"\",\n            jobs: s.jobs.map(function(j) {\n                return {fc7_id: j.fc7_id, xml_file: j.xml_file};\n            })\n        }));\n        lines.push(\"POTATO files requested for \" + s.jobs.length + \" FC7(s).\");\n    }\n}\nfunction afterAbort(ps,lines) {\n    var s=state.session;\n    if (!s || s.phase!==\"aborting\" || !s.biasDown ||\n        Object.keys(s.awaitingStop).length) { return; }\n    if (s.wasTesting) {\n        s.phase=\"reconfiguring\";\n        s.phaseAt=Date.now();\n        s.jobs.forEach(function(j){ps.push(ph(\"run_calibration\",{\n            fc7_id:j.fc7_id,xml_file:j.xml_file,calibration:\"configureonly\"}));});\n        lines.push(\"Calibration aborted; HV is zero. Reconfiguring modules.\");\n    } else {\n        state.session=null;\n        lines.push(\"Run aborted; HV is zero.\");\n        autoMonitor(ps,lines);\n    }\n}\nvar state = flow.get(\"sector_lifecycle\") || {\n    configured:{}, monitor:{}, monitorFailures:{}, status:{}, statusTime:0,\n    session:null, configuring:null, monitorPaused:false};\nvar ps=[],hs=[],lines=[];\nvar resetSwitch=false;\nvar p=decode(msg.payload), topic=msg.topic || \"\";\nif (msg.sectorDcs) { flow.set(\"sector_dcs\", msg.sectorDcs); }\nvar detail=flow.get(\"sector_detail\") || {};\nif (topic === \"/SY4527/status\") {\n    if (Array.isArray(p)) {\n        state.status={};\n        p.forEach(function(r){state.status[r.slot+\":\"+r.number]=r;});\n        state.statusTime=Date.now();\n        Object.keys(state.configured).forEach(function(k) {\n            if (!state.configured[k]) { return; }\n            var channels;\n            try { channels=mapping([k]); } catch(e) { return; }\n            if (!lvOn(channels)) {\n                state.configured[k]=false;\n                if (state.monitor[k]===\"running\" || state.monitor[k]===\"starting\") {\n                    state.monitor[k]=\"stopping\";\n                    ps.push(ph(\"stop_monitoronly\",{fc7_id:k}));\n                    lines.push(\"LV is off on \" + k + \"; stopping monitoronly. Reconfigure after LV returns.\");\n                }\n            }\n        });\n        autoMonitor(ps,lines);\n    }\n} else if (topic === \"sector/configure\") {\n    if (state.session || state.configuring) { lines.push(\"Sector is busy; configuration was not started.\"); }\n    else {\n        var jobs=Array.isArray(p)?p:[];\n        jobs=jobs.filter(function(j){return j && j.fc7_id && !excluded(j.fc7_id);});\n        if (!jobs.length) { lines.push(\"No enabled FC7s to configure.\"); }\n        else {\n            state.monitorPaused=false;\n            state.configuring={phase:\"stopping\",phaseAt:Date.now(),jobs:jobs,awaiting:{},done:{}};\n            jobs.forEach(function(j){state.configuring.awaiting[j.fc7_id]=true;\n                                     state.configured[j.fc7_id]=false;});\n            stopMonitors(jobs.map(function(j){return j.fc7_id;}),ps);\n            lines.push(\"Stopping monitoronly before configuring \" + jobs.length + \" FC7s.\");\n        }\n    }\n} else if (topic === \"sector/start\") {\n    if (state.session || state.configuring) { lines.push(\"Sector is busy; test was not started.\"); }\n    else {\n        var generic=flow.get(\"sector_test\"), jobs=[],skipped=[];\n        Object.keys(detail).sort().forEach(function(k){\n            var d=detail[k];\n            if (!serviceable(d,k)) { skipped.push(k); return; }\n            if (!state.configured[k]) { skipped.push(k+\" (configure first)\"); return; }\n            var cal=concrete(generic,d.type);\n            if (!cal) { skipped.push(k+\" (unsupported test)\"); return; }\n            jobs.push({fc7_id:k,xml_file:d.file,calibration:cal});\n        });\n        if (!generic) { lines.push(\"Pick a test first.\"); }\n        else if (!jobs.length) { lines.push(\"No configured FC7s available. \" + skipped.join(\"; \")); }\n        else if (generic===\"monitoronly\") {\n            state.monitorPaused=false;\n            autoMonitor(ps,lines);\n            lines.push(\"monitoronly continues on configured FC7s while LV is on.\");\n        } else {\n            try {\n                state.monitorPaused=false;\n                var channels=mapping(jobs.map(function(j){return j.fc7_id;}));\n                if (!lvOn(channels)) { throw new Error(\"LV is off or its status is stale on a selected module.\"); }\n                var voltage=Number(flow.get(\"sector_vmax\"));\n                if (!isFinite(voltage)) { voltage=-350; }\n                if (!(voltage<0 && voltage>=-800)) { throw new Error(\"Invalid IV max bias.\"); }\n                var s={id:\"sector-\"+Date.now()+\"-\"+Math.floor(Math.random()*1000000),\n                       phase:\"stopping\",phaseAt:Date.now(),jobs:jobs,channels:channels,voltage:voltage,\n                       iv:flow.get(\"sector_iv\")===true,startedAt:Date.now(),\n                       potato:flow.get(\"sector_potato\")===true,\n                       awaiting:{},done:{},reconfigured:{}};\n                jobs.forEach(function(j){s.awaiting[j.fc7_id]=true;});\n                state.session=s;\n                stopMonitors(jobs.map(function(j){return j.fc7_id;}),ps);\n                flow.set(\"sector_progress\",{});\n                lines.push(\"Stopping monitoronly before \" + generic + \" on \" +\n                           jobs.map(function(j){return j.fc7_id;}).join(\", \") +\n                           \". Skipped: \" + skipped.join(\", \"));\n            } catch(e) { lines.push(\"Test not started: \"+e.message); }\n        }\n    }\n} else if (topic === \"sector/abort\" && p===true) {\n    resetSwitch=true;\n    var s=state.session;\n    if (s && s.phase===\"iv\") {\n        s.phase=\"iv_aborting\";\n        hs.push({topic:\"/SY4527/cmd/ivabort\",payload:\"abort\"});\n        lines.push(\"IV scan abort requested; waiting for confirmed ramp-down.\");\n    } else if (s && [\"biasing\",\"testing\"].indexOf(s.phase)>=0) {\n        var wasTesting=s.phase===\"testing\";\n        s.phase=\"aborting\";s.phaseAt=Date.now();s.wasTesting=wasTesting;\n        s.biasDown=false;s.awaitingStop={};\n        if (wasTesting) {\n            s.jobs.forEach(function(j){s.awaitingStop[j.fc7_id]=true;\n                ps.push(ph(\"stop_calibration\",{fc7_id:j.fc7_id}));});\n        }\n        hs.push(hv(\"zero\",s));\n        lines.push(\"Abort requested. Stopping calibrations and ramping HV to zero.\");\n    } else if (s && s.phase===\"stopping\") {\n        state.session=null;\n        lines.push(\"Start cancelled before calibration or HV bias.\");\n    } else if (s && [\"zeroing\",\"reconfiguring\",\"aborting\"].indexOf(s.phase)>=0) {\n        lines.push(\"Abort cleanup is already in progress.\");\n    } else if (!s && !state.configuring) {\n        state.monitorPaused=true;\n        Object.keys(state.monitor).forEach(function(k){\n            if (!excluded(k) && [\"running\",\"starting\"].indexOf(state.monitor[k])>=0) {\n                state.monitor[k]=\"stopping\";\n                ps.push(ph(\"stop_monitoronly\",{fc7_id:k}));\n            }\n        });\n        lines.push(\"Stopping monitoronly. Monitoring stays paused until Configure or Start.\");\n    } else { lines.push(\"No calibration is active to abort.\"); }\n} else if (topic === \"/SY4527/iv/state\") {\n    var s=state.session;\n    if (s && [\"iv\",\"iv_aborting\"].indexOf(s.phase)>=0 && p &&\n        [\"done\",\"aborted\",\"error\",\"rejected\"].indexOf(p.state)>=0) {\n        if (s.phase===\"iv\" && p.state===\"done\" && p.bias_down===true) { startBias(s,hs,lines); }\n        else if (p.bias_down===true) {\n            lines.push(\"IV scan ended: \" + (p.reason||p.state) + \". HV is zero.\");\n            state.session=null; autoMonitor(ps,lines);\n        } else {\n            lines.push(\"IV scan ended without confirmed HV ramp-down. Check the CAEN status.\");\n            s.phase=\"unsafe\";\n        }\n    }\n} else if (topic === \"/SY4527/sectorbias/state\") {\n    var s=state.session;\n    if (s && p && p.run_id===s.id) {\n        if (s.phase===\"biasing\" && p.state===\"ready\") {\n            s.phase=\"testing\";\n            s.phaseAt=Date.now();\n            s.jobs.forEach(function(j){ps.push(ph(\"run_calibration\",j));});\n            lines.push(\"HV reached \" + s.voltage + \" V. Starting \" + s.jobs.length + \" calibration(s).\");\n        } else if (s.phase===\"zeroing\" && p.state===\"down\" && p.bias_down===true) {\n            s.phase=\"reconfiguring\";\n            s.phaseAt=Date.now();\n            s.jobs.forEach(function(j){ps.push(ph(\"run_calibration\",{\n                fc7_id:j.fc7_id,xml_file:j.xml_file,calibration:\"configureonly\"}));});\n            lines.push(\"HV confirmed at zero. Explicitly reconfiguring modules.\");\n        } else if (s.phase===\"aborting\" && p.state===\"down\" && p.bias_down===true) {\n            s.biasDown=true;\n            afterAbort(ps,lines);\n        } else if (p.state===\"unsafe\") {\n            lines.push(\"HV is NOT confirmed at zero: \" + JSON.stringify(p.rampdown||p.failures));\n            s.phase=\"unsafe\";\n        } else if (p.state===\"error\" || p.state===\"rejected\") {\n            lines.push(\"HV bias failed: \"+(p.reason||p.state));\n            if (s.phase===\"biasing\") { s.phase=p.state===\"error\"?\"bias_error\":\"unsafe\"; }\n        } else if (s.phase===\"bias_error\" && p.state===\"down\" && p.bias_down===true) {\n            state.session=null; autoMonitor(ps,lines);\n        }\n    }\n} else if (topic.indexOf(\"ph2_acf/output/\")===0 && p && p.fc7_id && !excluded(p.fc7_id)) {\n    var k=p.fc7_id, s=state.session, c=state.configuring;\n    if (p.event===\"stopped\" && s && s.phase===\"aborting\" && s.awaitingStop[k]) {\n        delete s.awaitingStop[k];\n        afterAbort(ps,lines);\n    } else if (p.event===\"stopped\" && p.calibration===\"monitoronly\") {\n        state.monitor[k]=\"stopped\";\n        if (c && c.phase===\"stopping\") { delete c.awaiting[k]; }\n        if (s && s.phase===\"stopping\") { delete s.awaiting[k]; }\n        afterStopped(ps,hs,lines);\n        if (!state.session && !state.configuring) { autoMonitor(ps,lines); }\n    } else if (p.event===\"error\" && ((s && s.phase===\"stopping\") ||\n                                         (c && c.phase===\"stopping\"))) {\n        if (s && s.phase===\"stopping\") { state.session=null; }\n        if (c && c.phase===\"stopping\") { state.configuring=null; }\n        lines.push(\"Could not stop monitoronly on \"+k+\": \"+(p.line||\"error\")+\n                   \". No new command was started.\");\n    } else if ((p.event===\"configured\" || p.event===\"error\") && c &&\n               c.phase===\"running\" && c.jobs.some(function(j){return j.fc7_id===k;})) {\n        c.done[k]=p.event===\"configured\";\n        state.configured[k]=c.done[k];\n        if (c.done[k]) { state.monitorFailures[k]=0; }\n        if (!c.done[k]) { lines.push(\"FC7 configuration failed on \"+k+\": \"+(p.line||\"error\")); }\n        if (Object.keys(c.done).length===c.jobs.length) {\n            state.configuring=null;\n            lines.push(\"FC7 configuration finished. Starting monitoronly on successful boards with LV on.\");\n            autoMonitor(ps,lines);\n        }\n    } else if (p.event===\"start\" && String(p.command||\"\").indexOf(\"monitoronly\")>=0) {\n        state.monitor[k]=\"running\";\n    } else if ((p.event===\"end\" || p.event===\"error\") &&\n               (state.monitor[k]===\"running\" || state.monitor[k]===\"starting\") && !s && !c) {\n        state.monitor[k]=\"stopped\";\n        state.monitorFailures[k]=(state.monitorFailures[k]||0)+1;\n        if (state.monitorFailures[k]>=3) { lines.push(\"monitoronly failed three times on \"+k+\"; check output and reconfigure.\"); }\n    } else if (s && s.phase===\"testing\" && s.jobs.some(function(j){return j.fc7_id===k;}) &&\n               (p.event===\"end\" || p.event===\"error\")) {\n        s.done[k]=p.event===\"end\"?p.return_code:\"error\";\n        if (Object.keys(s.done).length===s.jobs.length) { finishTest(s,hs,lines); }\n    } else if (s && s.phase===\"reconfiguring\" && s.jobs.some(function(j){return j.fc7_id===k;}) &&\n               (p.event===\"end\" || p.event===\"error\")) {\n        s.reconfigured[k]=p.event===\"end\" && p.return_code===0;\n        if (Object.keys(s.reconfigured).length===s.jobs.length) {\n            s.jobs.forEach(function(j){\n                var powered=false;\n                try { powered=lvOn(mapping([j.fc7_id])); } catch(e) { powered=false; }\n                state.configured[j.fc7_id]=s.reconfigured[j.fc7_id] && powered;\n                if (state.configured[j.fc7_id]) { state.monitorFailures[j.fc7_id]=0; }\n            });\n            state.session=null;\n            lines.push(\"Module reconfiguration finished. Resuming monitoronly on successful FC7s with LV on.\");\n            autoMonitor(ps,lines);\n        }\n    } else if (c && c.phase===\"running\" && p.event===\"error\") {\n        lines.push(\"FC7 configuration failed on \"+k+\": \"+(p.line||\"error\"));\n    }\n} else if (topic===\"sector/heartbeat\") {\n    if (state.session && [\"biasing\",\"testing\"].indexOf(state.session.phase)>=0) {\n        hs.push(hv(\"renew\",state.session));\n    }\n    if (state.session && state.session.phase===\"stopping\" &&\n        Date.now()-state.session.phaseAt>30000) {\n        lines.push(\"Timed out waiting for monitoronly to stop. No calibration was started.\");\n        state.session=null;\n    }\n    if (state.configuring && state.configuring.phase===\"stopping\" &&\n        Date.now()-state.configuring.phaseAt>30000) {\n        lines.push(\"Timed out waiting for monitoronly to stop. FC7 configuration was not started.\");\n        state.configuring=null;\n    }\n    if (state.session && state.session.phase===\"zeroing\" &&\n        Date.now()-state.session.phaseAt>150000) {\n        lines.push(\"HV ramp-down confirmation is overdue. Check the CAEN status.\");\n        state.session.phase=\"unsafe\";\n    }\n}\nreturn emit(ps,hs,lines);\n",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 250,
+        "y": 180,
+        "wires": [
+            [
+                "3ff0d508f6f887e9"
+            ],
+            [
+                "04afb3fcb3ab993e"
+            ],
+            [
+                "2d6fa3df80abaec4"
+            ],
+            [
+                "sectorabortsw0001"
+            ]
+        ]
+    },
+    {
+        "id": "bef677cac7dd2b37",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "release calibrations after a clean IV scan",
+        "func": "\n// ---- injected helpers (build_sector_panel.py) ----\nvar TEST_MAP = {\"QuickTest\": {\"2S\": \"2SquickTest\", \"PS\": \"PSquickTest\"}, \"FullTest\": {\"2S\": \"2SfullTest\", \"PS\": \"PSfullTest\"}, \"Pedestal & Noise\": {\"2S\": \"pedenoise\", \"PS\": \"pedenoise\"}};\n\nfunction sectorDetail() {\n    return flow.get(\"sector_detail\") || {};\n}\n\n// An FC7 is serviceable when we know its XML and have an image that is\n// actually on disk. firmware_present === null means \"could not be checked\",\n// which must read as no: the alternative is asking the DAQ to load a file\n// that may not be there.\n// Temporary operator exclusion; remove IDs here to re-enable these boards.\nfunction excluded(k) { return k === \"fc7_3\" || k === \"fc7_4\"; }\n\nfunction serviceable(d, k) {\n    if (excluded(k)) { return false; }\n    return !!(d && d.file && d.firmware && d.firmware_present === true);\n}\n\nfunction why(d, k) {\n    if (excluded(k)) { return \"temporarily excluded by operator\"; }\n    if (!d) { return \"not in the published sector\"; }\n    if (!d.file) { return \"no XML\"; }\n    if (!d.firmware) { return d.firmware_reason || \"no firmware derived\"; }\n    if (d.firmware_present !== true) {\n        return d.firmware_reason || \"firmware not found on the DAQ\";\n    }\n    return \"\";\n}\n\n// 2S and PS take different suites. fc7_detail.type is the concrete module\n// type (2S / PS5G / PS10G), and only the family matters here.\nfunction resolve(generic, type) {\n    var row = TEST_MAP[generic];\n    if (!row || !type) { return null; }\n    if (String(type).toUpperCase().indexOf(\"PS\") === 0) { return row.PS; }\n    if (String(type).toUpperCase().indexOf(\"2S\") === 0) { return row[\"2S\"]; }\n    return null;\n}\n\nfunction ids(detail) {\n    return Object.keys(detail).sort();\n}\n// ---- end helpers ----\n\n// Release the parked calibrations after an IV scan, and only on a clean end.\n//\n// control_ps.py publishes state: running -> rampdown -> done|aborted|error,\n// and the terminal message carries bias_down. Anything other than a `done`\n// with bias confirmed down means the HV did not end where it should, so the\n// calibrations are dropped rather than started: the operator reads why and\n// decides, which is not a decision a dashboard should make by itself.\nvar p = msg.payload;\nif (typeof p === \"string\") {\n    try { p = JSON.parse(p); } catch (e) { return null; }\n}\nif (!p || !p.state) { return null; }\n\nvar pending = flow.get(\"sector_pending\");\nif (p.state === \"running\" || p.state === \"rampdown\") {\n    if (pending) {\n        node.status({fill: \"yellow\", shape: \"ring\", text: \"IV \" + p.state});\n    }\n    return null;\n}\nif (!pending || !pending.length) { return null; }\npending = pending.filter(function (j) { return !excluded(j.fc7_id); });\n\nflow.set(\"sector_pending\", null);\n\nif (p.state !== \"done\") {\n    node.status({fill: \"red\", shape: \"ring\", text: \"IV \" + p.state});\n    return [null, {payload: \"IV scan ended '\" + p.state + \"'\"\n                   + (p.reason ? \" (\" + p.reason + \")\" : \"\")\n                   + \". Calibrations NOT started.\"}];\n}\nif (p.bias_down !== true) {\n    node.status({fill: \"red\", shape: \"ring\", text: \"bias not down\"});\n    return [null, {payload: \"IV scan finished but bias was NOT confirmed down. \"\n                   + \"Calibrations NOT started - check the HV before running \"\n                   + \"anything.\"}];\n}\n\nnode.status({fill: \"green\", shape: \"dot\",\n             text: \"IV done, \" + pending.length + \" started\"});\nreturn [\n    pending.map(function (j) {\n        return {topic: \"ph2_acf/commands/run_calibration\", payload: j};\n    }),\n    {payload: \"IV scan done and bias is down. Started \" + pending.length\n              + \" test(s) in parallel: \"\n              + pending.map(function (j) {\n                    return j.fc7_id + \":\" + j.calibration;\n                }).join(\", \")}\n];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 180,
+        "y": 100,
+        "wires": [
+            [
+                "3ff0d508f6f887e9"
+            ],
+            [
+                "2d6fa3df80abaec4"
+            ]
+        ]
+    },
+    {
+        "id": "11693f0665808ccc",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "collect per-FC7 progress",
+        "func": "\n// Collect each FC7's latest line into one object for the progress panel.\n// daq_lyon publishes start / line / end / error per FC7 on its own topic, and\n// the tests run at the same time, so this is the only place the operator can\n// see them side by side.\nvar ev = msg.payload;\nif (typeof ev === \"string\") {\n    try { ev = JSON.parse(ev); } catch (e) { return null; }\n}\nif (!ev || !ev.fc7_id) { return null; }\n\nvar prog = flow.get(\"sector_progress\") || {};\nvar row = prog[ev.fc7_id] || {fc7: ev.fc7_id, state: \"\", line: \"\", since: \"\"};\n\nif (ev.event === \"start\") {\n    row.state = \"running\";\n    row.line = ev.title || ev.command || \"started\";\n    row.since = ev.timestamp || \"\";\n} else if (ev.event === \"line\") {\n    if (row.state !== \"running\") { row.state = \"running\"; }\n    if (ev.line) { row.line = String(ev.line).slice(-160); }\n} else if (ev.event === \"end\") {\n    row.state = (ev.return_code === 0) ? \"done\" : \"failed\";\n    row.line = ev.line || \"\";\n    row.since = ev.timestamp || row.since;\n} else if (ev.event === \"error\") {\n    row.state = \"error\";\n    row.line = ev.line || \"\";\n    row.since = ev.timestamp || row.since;\n} else {\n    return null;\n}\n\nprog[ev.fc7_id] = row;\nflow.set(\"sector_progress\", prog);\n\nvar rows = Object.keys(prog).sort().map(function (k) { return prog[k]; });\nreturn {payload: {kind: \"progress\", rows: rows}};\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 530,
+        "y": 520,
+        "wires": [
+            [
+                "09216a1c6e52d49f"
+            ]
+        ]
+    },
+    {
+        "id": "3ff0d508f6f887e9",
+        "type": "mqtt out",
+        "z": "7d0ca74c15337d5c",
+        "name": "ph2_acf commands",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 200,
+        "y": 580,
+        "wires": []
+    },
+    {
+        "id": "04afb3fcb3ab993e",
+        "type": "mqtt out",
+        "z": "7d0ca74c15337d5c",
+        "name": "SY4527 ivscan",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 160,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "b755a7745364e3d8",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "/SY4527/iv/state",
+        "topic": "/SY4527/iv/state",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 500,
+        "y": 580,
+        "wires": [
+            [
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "5d12517ffaabfc0e",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "ph2_acf/output/fc7_1",
+        "topic": "ph2_acf/output/fc7_1",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 220,
+        "y": 300,
+        "wires": [
+            [
+                "11693f0665808ccc",
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "44e513a5c6bcf8fa",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "ph2_acf/output/fc7_2",
+        "topic": "ph2_acf/output/fc7_2",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 480,
+        "y": 340,
+        "wires": [
+            [
+                "11693f0665808ccc",
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "809aeac4fa16b4ed",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "ph2_acf/output/fc7_3",
+        "topic": "ph2_acf/output/fc7_3",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 520,
+        "y": 120,
+        "wires": [
+            [
+                "11693f0665808ccc",
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "ce01f73395c17f4b",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "ph2_acf/output/fc7_4",
+        "topic": "ph2_acf/output/fc7_4",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 400,
+        "wires": [
+            [
+                "11693f0665808ccc",
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "dcssectorcall001",
+        "type": "link call",
+        "z": "7d0ca74c15337d5c",
+        "name": "Read loaded DCS selection",
+        "links": [
+            "dcssectorin0001"
+        ],
+        "linkType": "static",
+        "timeout": "30",
+        "x": 380,
+        "y": 760,
+        "wires": [
+            [
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "runobsui00000001",
+        "type": "ui_template",
+        "z": "7d0ca74c15337d5c",
+        "group": "1996b58fe8e9096c",
+        "name": "Save operator observations",
+        "order": 6,
+        "width": 23,
+        "height": 3,
+        "format": "<div style=\"padding:4px\">\n<b>Operator observations (optional)</b>\n<div>Save an observation during or after a run. This does not start a test.</div>\n<label>Run number (optional) <input type=\"number\" min=\"0\" step=\"1\" ng-model=\"obsRun\" ng-disabled=\"saving\"></label>\n<textarea ng-model=\"obsText\" ng-disabled=\"saving\" maxlength=\"4000\" rows=\"3\" style=\"width:100%;box-sizing:border-box\" placeholder=\"What did you observe?\"></textarea>\n<button ng-click=\"saveObs()\" ng-disabled=\"saving || !(obsText || '').trim()\">Save observation</button>\n<button ng-click=\"loadObs()\">Refresh observations</button>\n<div role=\"status\">{{obsStatus}}</div>\n<div style=\"max-height:220px;overflow:auto\"><div ng-repeat=\"o in observations track by o._id\" style=\"border-bottom:1px solid #9994;padding:5px\">\n<small>{{o.created_at | date:'medium'}} <span ng-if=\"o.run !== null\">\u2014 Run {{o.run}}</span></small>\n<div style=\"white-space:pre-wrap\">{{o.text}}</div></div></div>\n</div>\n<script>\n(function(scope) {\n scope.observations=[]; scope.obsText=''; scope.obsRun=null; scope.saving=false;\n var pending=null, timer=null;\n function id(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);}\n scope.loadObs=function(){scope.send({payload:{op:'observations',id:id()}});};\n scope.saveObs=function(){\n  var text=(scope.obsText || '').trim(); if(!text)return;\n  if(scope.obsRun !== null && scope.obsRun !== undefined && (!Number.isInteger(scope.obsRun) || scope.obsRun<0)){scope.obsStatus='Enter a valid run number or leave it blank.';return;}\n  var run=scope.obsRun===undefined?null:scope.obsRun;\n  if(!pending || pending.text!==text || pending.run!==run)pending={op:'add_observation',id:id(),text:text,run:run};\n  scope.saving=true; scope.obsStatus='Saving\u2026'; scope.send({payload:pending});\n  timer=setTimeout(function(){scope.$applyAsync(function(){scope.saving=false;scope.obsStatus='No reply yet. Retry Save to check the same observation.';});},15000);\n };\n scope.$watch('msg',function(msg){\n  if(!msg || !msg.payload)return; var m=msg.payload;\n  if(m.op==='observations' && m.ok)scope.observations=m.data || [];\n  if(m.op==='add_observation' && pending && m.id===pending.id){\n   clearTimeout(timer);scope.saving=false;\n   if(m.ok){scope.obsText='';pending=null;scope.obsStatus='Observation saved.';scope.loadObs();}\n   else scope.obsStatus='Not saved: '+m.error;\n  }\n });\n scope.$on('$destroy',function(){clearTimeout(timer);});\n scope.loadObs();\n})(scope);\n</script>",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "x": 220,
+        "y": 520,
+        "wires": [
+            [
+                "runobsrequest001"
+            ]
+        ]
+    },
+    {
+        "id": "runobsrequest001",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "Observation requests only",
+        "func": "var p=msg.payload;\nif (!p || ['add_observation','observations'].indexOf(p.op)<0) return null;\nreturn {topic:'runlog/query',payload:JSON.stringify(p)};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 540,
+        "y": 480,
+        "wires": [
+            [
+                "runobsmqttout01"
+            ]
+        ]
+    },
+    {
+        "id": "runobsmqttout01",
+        "type": "mqtt out",
+        "z": "7d0ca74c15337d5c",
+        "name": "Save/query observations",
+        "topic": "runlog/query",
+        "qos": "0",
+        "retain": "false",
+        "broker": "f5b1ac36.5f63b",
+        "x": 450,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "runobsmqttin001",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "Observation acknowledgements",
+        "topic": "runlog/result",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 370,
+        "y": 60,
+        "wires": [
+            [
+                "runobsui00000001"
+            ]
+        ]
+    },
+    {
+        "id": "dcssectorconfigure01",
+        "type": "link call",
+        "z": "7d0ca74c15337d5c",
+        "name": "Read DCS before FC7 configure",
+        "links": [
+            "dcssectorin0001"
+        ],
+        "linkType": "static",
+        "timeout": "30",
+        "x": 380,
+        "y": 660,
+        "wires": [
+            [
+                "519e8b9d32b7113d"
+            ]
+        ]
+    },
+    {
+        "id": "sectorhvstate0001",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "Sector HV bias state",
+        "topic": "/SY4527/sectorbias/state",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 1020,
+        "wires": [
+            [
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "sectorcaenstatus01",
+        "type": "mqtt in",
+        "z": "7d0ca74c15337d5c",
+        "name": "Sector LV status",
+        "topic": "/SY4527/status",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 1060,
+        "wires": [
+            [
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "sectorheartbeat01",
+        "type": "inject",
+        "z": "7d0ca74c15337d5c",
+        "name": "Renew sector HV lease",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "20",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "sector/heartbeat",
+        "payload": "",
+        "payloadType": "str",
+        "x": 140,
+        "y": 1100,
+        "wires": [
+            [
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "sectorabortsw0001",
+        "type": "ui_switch",
+        "z": "7d0ca74c15337d5c",
+        "name": "abort active run",
+        "label": "Abort active run",
+        "tooltip": "Switch on to stop the active run and ramp HV to zero.",
+        "group": "1996b58fe8e9096c",
+        "order": 11,
+        "width": 12,
+        "height": 1,
+        "passthru": false,
+        "decouple": "false",
+        "topic": "sector/abort",
+        "topicType": "str",
+        "style": "",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "false",
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "animate": true,
+        "className": "",
+        "x": 740,
+        "y": 320,
+        "wires": [
+            [
+                "233e3d8c14fd0137"
+            ]
+        ]
+    },
+    {
+        "id": "7b36ca474a56e3ce",
+        "type": "ui_dropdown",
+        "z": "755bcfcdd0c6d38a",
+        "name": "Day",
+        "label": "Day",
+        "tooltip": "Days that have runs, newest first",
+        "place": "pick a day",
+        "group": "74e9af0afe082597",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "multiple": false,
+        "options": [],
+        "payload": "",
+        "topic": "day",
+        "topicType": "str",
+        "className": "",
+        "x": 220,
+        "y": 100,
+        "wires": [
+            [
+                "157b26780e0c8689"
+            ]
+        ]
+    },
+    {
+        "id": "5a6dda493b6d8554",
+        "type": "ui_button",
+        "z": "755bcfcdd0c6d38a",
+        "name": "Refresh",
+        "group": "74e9af0afe082597",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Refresh",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "refresh",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "refresh",
+        "topicType": "str",
+        "x": 220,
+        "y": 160,
+        "wires": [
+            [
+                "157b26780e0c8689"
+            ]
+        ]
+    },
+    {
+        "id": "1723e0cde44c8cbc",
+        "type": "ui_text_input",
+        "z": "755bcfcdd0c6d38a",
+        "name": "Module",
+        "label": "Module",
+        "tooltip": "e.g. 7-10 - every run it has seen",
+        "group": "74e9af0afe082597",
+        "order": 3,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "mode": "text",
+        "delay": 0,
+        "topic": "module",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 220,
+        "y": 220,
+        "wires": [
+            [
+                "157b26780e0c8689"
+            ]
+        ]
+    },
+    {
+        "id": "a412354d1f67c4fd",
+        "type": "ui_button",
+        "z": "755bcfcdd0c6d38a",
+        "name": "Find module",
+        "group": "74e9af0afe082597",
+        "order": 4,
+        "width": 2,
+        "height": 1,
+        "passthru": false,
+        "label": "Find",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "search",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "modulebtn",
+        "topicType": "str",
+        "x": 220,
+        "y": 280,
+        "wires": [
+            [
+                "157b26780e0c8689"
+            ]
+        ]
+    },
+    {
+        "id": "77ecf66b3460aed1",
+        "type": "ui_text",
+        "z": "755bcfcdd0c6d38a",
+        "group": "74e9af0afe082597",
+        "order": 5,
+        "width": 6,
+        "height": 2,
+        "name": "Status",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 12,
+        "color": "#000000",
+        "x": 1120,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "3fe2647d6a914a18",
+        "type": "ui_template",
+        "z": "755bcfcdd0c6d38a",
+        "group": "53689417a73e2cbd",
+        "name": "run table",
+        "order": 1,
+        "width": 24,
+        "height": 7,
+        "format": "\n<style>\n.rl-t{width:100%;border-collapse:collapse;font-size:12px;\n      font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}\n.rl-t th{text-align:left;padding:4px 6px;border-bottom:2px solid #0094CE;\n         white-space:nowrap;font-weight:600}\n.rl-t td{padding:3px 6px;border-bottom:1px solid #e8e8e8;white-space:nowrap}\n.rl-t tbody tr{cursor:pointer}\n.rl-t tbody tr:hover{background:#eaf6fc}\n.rl-t tbody tr.rl-sel{background:#0094CE;color:#fff}\n.rl-t tbody tr.rl-sel .rl-pill{box-shadow:0 0 0 1px #fff}\n.rl-pill{padding:1px 6px;border-radius:8px;font-size:11px;white-space:nowrap}\n.rl-ok{background:#2e7d32;color:#fff}\n.rl-err{background:#c62828;color:#fff}\n.rl-unk{background:#9e9e9e;color:#fff}\n.rl-cap{font-size:12px;margin:0 0 6px 0;color:#555}\n.rl-scroll{max-height:250px;overflow:auto}\n</style>\n\n<p class=\"rl-cap\">{{title}}</p>\n<div class=\"rl-scroll\">\n  <table class=\"rl-t\">\n    <thead>\n      <tr>\n        <th>Run</th><th>Time</th><th>Operator</th><th>Station</th>\n        <th>Status</th><th>Calibration</th>\n        <th>FC7</th><th>OG</th><th>Event</th><th>Modules</th>\n        <th>Files</th><th>ROOT</th><th>Log</th><th>Source</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr ng-repeat=\"r in rows\" ng-click=\"pick(r)\"\n          ng-class=\"{'rl-sel': r.run === selected}\">\n        <td>{{r.run}}</td>\n        <td>{{r.time || '-'}}</td>\n        <!-- Blank, not '-', when nobody was on shift: a run taken before the\n             shift fields existed is not the same as a run with no operator,\n             and a dash in every old row would read as data. -->\n        <td>{{r.operator}}</td>\n        <td>{{r.station}}</td>\n        <td><span class=\"rl-pill\" ng-class=\"pill(r.status)\">{{r.status}}</span></td>\n        <td>{{r.calibration || '-'}}</td>\n        <td>{{r.fc7 || '-'}}</td>\n        <td>{{r.n_og || '-'}}</td>\n        <td>{{r.event_type || '-'}}</td>\n        <td>{{r.n_modules ? r.modules.join(', ') : '-'}}</td>\n        <td>{{r.n_files}}</td>\n        <td>{{r.root_mb ? r.root_mb + ' MB' : '-'}}</td>\n        <td>{{r.log_lines || '-'}}</td>\n        <td>{{r.source}}</td>\n      </tr>\n    </tbody>\n  </table>\n</div>\n<p class=\"rl-cap\" ng-if=\"!rows.length\">Nothing to show.</p>\n\n<script>\n(function(scope) {\n    scope.rows = [];\n    scope.selected = null;\n    scope.title = 'Pick a day.';\n\n    scope.pill = function(s) {\n        if (s === 'ok') { return 'rl-ok'; }\n        if (s === 'error') { return 'rl-err'; }\n        return 'rl-unk';\n    };\n\n    scope.pick = function(r) {\n        scope.selected = r.run;\n        scope.send({topic: 'run', payload: {run: r.run}});\n    };\n\n    scope.$watch('msg', function(msg) {\n        // A widget's own outgoing message comes back here as `msg`, so a\n        // reply is only a reply if the router tagged it one. Without this\n        // the table wipes itself every time a row is clicked.\n        if (!msg || !msg.payload || msg.payload.kind !== 'rows') { return; }\n        scope.rows = msg.payload.rows || [];\n        scope.title = msg.payload.title || '';\n        scope.selected = null;\n    });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1120,
+        "y": 220,
+        "wires": [
+            [
+                "157b26780e0c8689"
+            ]
+        ]
+    },
+    {
+        "id": "63fe4967b8e6ecf3",
+        "type": "ui_template",
+        "z": "755bcfcdd0c6d38a",
+        "group": "b99d49f4abfe27ed",
+        "name": "run detail",
+        "order": 1,
+        "width": 30,
+        "height": 20,
+        "format": "\n<style>\n.rl-d{font-size:13px}\n.rl-hd{font-size:15px;margin:0 0 8px 0}\n.rl-pill{padding:1px 6px;border-radius:8px;font-size:11px}\n.rl-ok{background:#2e7d32;color:#fff}\n.rl-err{background:#c62828;color:#fff}\n.rl-unk{background:#9e9e9e;color:#fff}\n.rl-kv{display:grid;grid-template-columns:150px 1fr;gap:2px 10px;\n       font-size:12px;margin-bottom:10px}\n.rl-kv b{font-weight:600;color:#555}\n.rl-kv span{overflow-wrap:anywhere}\n.rl-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;\n         font-size:11px}\n.rl-btns{margin:8px 0}\n.rl-btns button{font-size:12px;padding:4px 10px;margin:0 6px 6px 0;\n                border:1px solid #0094CE;background:#fff;color:#0094CE;\n                border-radius:3px;cursor:pointer}\n.rl-btns button:hover:enabled{background:#0094CE;color:#fff}\n.rl-btns button:disabled{opacity:.35;cursor:default;border-color:#aaa;color:#aaa}\n.rl-vh{font-size:12px;color:#555;margin:6px 0 4px 0}\n.rl-pre{max-height:420px;overflow:auto;background:#1e1e1e;color:#e6e6e6;\n        padding:8px;border-radius:3px;font-size:11px;line-height:1.35;\n        white-space:pre;margin:0}\n.rl-mt{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}\n.rl-mt th,.rl-mt td{text-align:left;padding:2px 6px;border-bottom:1px solid #e8e8e8}\n.rl-warn{color:#b26a00;font-size:12px}\n.rl-cap{font-size:12px;margin:0 0 6px 0;color:#555}\n</style>\n\n<div class=\"rl-d\">\n  <p class=\"rl-cap\" ng-if=\"!d\">Select a run in the table above.</p>\n\n  <div ng-if=\"d\">\n    <p class=\"rl-hd\">\n      <b>Run {{d.row.run}}</b>\n      &middot; {{d.row.day}} <span ng-if=\"d.row.time\">{{d.row.time}}</span>\n      &middot; <span class=\"rl-pill\" ng-class=\"pill(d.row.status)\">{{d.row.status}}</span>\n      <span ng-if=\"d.row.duration_s\">&middot; {{d.row.duration_s}} s</span>\n      &middot; {{d.source}}\n    </p>\n\n    <div class=\"rl-kv\">\n      <b>Calibration</b><span>{{d.request.calibration || '-'}}</span>\n      <b>Requested XML</b><span>{{d.request.xml_file || '-'}}</span>\n      <b ng-if=\"d.request.operator_note\">Note supplied at start</b><span ng-if=\"d.request.operator_note\" style=\"white-space:pre-wrap\">{{d.request.operator_note}}</span>\n      <b>FC7</b><span>{{d.row.fc7 || '-'}}</span>\n      <b>Crate target</b><span>{{target()}}</span>\n      <b>Event type</b><span>{{d.hardware.event_type || '-'}}</span>\n      <b>Optical groups</b><span>{{ogs()}}</span>\n      <b>Modules</b><span>{{d.row.n_modules ? d.row.modules.join(', ') : 'none recorded'}}</span>\n      <b>Sector</b><span>{{sector()}}</span>\n      <b>Taken by</b><span>{{shift()}}</span>\n      <b>Output directory</b><span class=\"rl-mono\">{{d.outputs.dir}}</span>\n      <b>Stored files</b><span>{{d.outputs.n_files}} in GridFS</span>\n      <b ng-if=\"d.outputs.root\">ROOT file</b>\n      <span ng-if=\"d.outputs.root\" class=\"rl-mono\">{{d.outputs.root.path}}\n        ({{(d.outputs.root.bytes/1e6).toFixed(1)}} MB, on disk, not stored)</span>\n      <b>Config used</b>\n      <span class=\"rl-mono\">{{d.config.xml_used ? d.config.xml_used.name : '-'}}\n        <span ng-if=\"d.config.xml_used\">({{d.config.xml_used.bytes}} B, sha {{d.config.xml_used.sha256.slice(0,12)}})</span>\n      </span>\n      <b>Ingested</b><span>{{d.ingested_at}}</span>\n    </div>\n\n    <div ng-if=\"d.observations.length\"><b>Operator observations</b><div ng-repeat=\"o in d.observations\"><small>{{o.created_at | date:'medium'}}</small><p style=\"white-space:pre-wrap\">{{o.text}}</p></div></div>\n    <p class=\"rl-warn\" ng-if=\"d.note\">{{d.note}}</p>\n\n    <table class=\"rl-mt\" ng-if=\"d.module_detail.length\">\n      <thead><tr><th>Module</th><th>Type</th><th>Ring</th><th>FC7</th>\n                 <th>Channel</th><th>FMC</th></tr></thead>\n      <tbody>\n        <tr ng-repeat=\"m in d.module_detail\">\n          <td>{{m.module}}</td><td>{{m.type}}</td><td>{{m.ring}}</td>\n          <td>{{m.fc7}}</td><td>{{m.channel}}</td><td>{{m.fmc}}</td>\n        </tr>\n      </tbody>\n    </table>\n\n    <div class=\"rl-btns\">\n      <button ng-click=\"ask('log', {})\" ng-disabled=\"!d.log_lines\">\n        Log ({{d.log_lines}} lines)</button>\n      <button ng-click=\"ask('config', {which: 'xml_used'})\"\n              ng-disabled=\"!has('xml_used')\">Config used</button>\n      <button ng-click=\"ask('config', {which: 'xml_requested'})\"\n              ng-disabled=\"!has('xml_requested')\">Config requested</button>\n      <button ng-click=\"ask('config', {which: 'dcs'})\"\n              ng-disabled=\"!has('dcs')\">dcs.yaml</button>\n      <button ng-click=\"close()\" ng-if=\"view\">Close</button>\n    </div>\n\n    <div ng-if=\"view\">\n      <p class=\"rl-vh\">{{vtitle}}</p>\n      <pre class=\"rl-pre\">{{vtext}}</pre>\n    </div>\n  </div>\n</div>\n\n<script>\n(function(scope) {\n    scope.d = null;\n    scope.view = false;\n    scope.vtitle = '';\n    scope.vtext = '';\n\n    scope.pill = function(s) {\n        if (s === 'ok') { return 'rl-ok'; }\n        if (s === 'error') { return 'rl-err'; }\n        return 'rl-unk';\n    };\n\n    scope.ogs = function() {\n        var h = scope.d && scope.d.hardware;\n        if (!h || !h.optical_groups || !h.optical_groups.length) { return '-'; }\n        return h.optical_groups.map(function(g) {\n            return g.id + ' (' + g.fmc + ')';\n        }).join(', ');\n    };\n\n    scope.target = function() {\n        var h = scope.d && scope.d.hardware;\n        if (!h || !h.target_ip) { return '-'; }\n        return h.target_ip + (h.target_port ? ':' + h.target_port : '');\n    };\n\n    // The cablingmap spec is an object; show it as the generator's own\n    // wording rather than as raw JSON.\n    scope.sector = function() {\n        var s = scope.d && scope.d.sector;\n        if (!s) { return '-'; }\n        if (typeof s === 'string') { return s; }\n        var bits = [];\n        for (var k in s) {\n            if (s[k] !== null && s[k] !== undefined && s[k] !== '') {\n                bits.push(k + ' ' + s[k]);\n            }\n        }\n        return bits.length ? bits.join(', ') : '-';\n    };\n\n    // Who took the run, where. Any of the three may be unset - on runs from\n    // before the shift was recorded, all three are - so say that plainly\n    // rather than printing a row of dashes that looks like recorded data.\n    scope.shift = function() {\n        var r = (scope.d && scope.d.row) || {};\n        var who = [];\n        if (r.operator) { who.push(r.operator); }\n        if (r.station) { who.push('at ' + r.station); }\n        if (r.location) { who.push('(' + r.location + ')'); }\n        return who.length ? who.join(' ') : 'no shift recorded';\n    };\n\n    scope.has = function(k) {\n        return !!(scope.d && scope.d.config && scope.d.config[k]\n                  && scope.d.config[k].has_content);\n    };\n\n    scope.ask = function(op, extra) {\n        if (!scope.d) { return; }\n        var q = {op: op, run: scope.d.row.run};\n        for (var k in extra) { q[k] = extra[k]; }\n        scope.vtitle = 'loading...';\n        scope.vtext = '';\n        scope.view = true;\n        scope.send({topic: 'view', payload: q});\n    };\n\n    scope.close = function() {\n        scope.view = false;\n        scope.vtext = '';\n        scope.vtitle = '';\n    };\n\n    scope.$watch('msg', function(msg) {\n        // Same trap as the table: this panel's own \"fetch the log\" message\n        // also carries an `op`, so only a tagged reply counts.\n        if (!msg || !msg.payload || msg.payload.kind !== 'detail') { return; }\n        var op = msg.payload.op;\n        var data = msg.payload.data;\n\n        if (op === 'run') {\n            scope.d = data;\n            scope.view = false;\n            scope.vtext = '';\n            scope.vtitle = '';\n            return;\n        }\n        if (op === 'log') {\n            scope.view = true;\n            scope.vtitle = 'Run ' + data.run + ' log, ' + data.lines + ' line(s)'\n                + (data.truncated ? ' (truncated to the tail)' : '');\n            scope.vtext = data.text || '(the log is empty)';\n            return;\n        }\n        if (op === 'config') {\n            scope.view = true;\n            scope.vtitle = data.name + ' - ' + data.bytes + ' B, sha256 '\n                + data.sha256 + (data.truncated ? ' (truncated)' : '');\n            scope.vtext = data.text || '(empty)';\n            return;\n        }\n    });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 1120,
+        "y": 310,
+        "wires": [
+            [
+                "157b26780e0c8689"
+            ]
+        ]
+    },
+    {
+        "id": "e06cb25ed66dfe0b",
+        "type": "inject",
+        "z": "755bcfcdd0c6d38a",
+        "name": "on start: days + stats",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "5",
+        "topic": "init",
+        "x": 220,
+        "y": 40,
+        "wires": [
+            [
+                "157b26780e0c8689"
+            ]
+        ]
+    },
+    {
+        "id": "157b26780e0c8689",
+        "type": "function",
+        "z": "755bcfcdd0c6d38a",
+        "name": "build query",
+        "func": "\n// Every UI action lands here and becomes one runlog/query message.\n// msg.topic says which action it was.\nconst t = msg.topic || '';\n\nfunction q(op, extra) {\n    const out = {\n        op: op,\n        id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)\n    };\n    for (const k in (extra || {})) { out[k] = extra[k]; }\n    return {payload: JSON.stringify(out)};\n}\n\nif (t === 'init' || t === 'refresh') {\n    const day = flow.get('rl_day');\n    const out = [q('days'), q('stats')];\n    out.push(day ? q('runs', {day: day}) : q('runs'));\n    return [out];\n}\n\nif (t === 'day') {\n    const day = msg.payload;\n    if (!day) { return null; }\n    flow.set('rl_day', day);\n    return [[q('runs', {day: day})]];\n}\n\nif (t === 'module') {\n    // Typed into the box: remember it, and search as soon as there is\n    // something to search for.\n    const mod = (msg.payload === undefined || msg.payload === null)\n        ? '' : String(msg.payload).trim();\n    flow.set('rl_module', mod);\n    if (!mod) { return null; }\n    return [[q('module', {module: mod})]];\n}\n\nif (t === 'modulebtn') {\n    const mod = String(flow.get('rl_module') || '').trim();\n    if (!mod) {\n        node.status({fill: 'yellow', shape: 'ring', text: 'type a module first'});\n        return null;\n    }\n    return [[q('module', {module: mod})]];\n}\n\nif (t === 'run') {\n    const run = msg.payload && msg.payload.run;\n    if (run === undefined || run === null) { return null; }\n    return [[q('run', {run: run})]];\n}\n\nif (t === 'view') {\n    // The detail panel already built the query.\n    const p = msg.payload || {};\n    if (!p.op) { return null; }\n    return [[q(p.op, p)]];\n}\n\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 160,
+        "wires": [
+            [
+                "78c03169861a293d"
+            ]
+        ]
+    },
+    {
+        "id": "78c03169861a293d",
+        "type": "mqtt out",
+        "z": "755bcfcdd0c6d38a",
+        "name": "runlog/query",
+        "topic": "runlog/query",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 830,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "81e4d80fc1d842b0",
+        "type": "mqtt in",
+        "z": "755bcfcdd0c6d38a",
+        "name": "runlog/result",
+        "topic": "runlog/result",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 230,
+        "y": 400,
+        "wires": [
+            [
+                "9469d3a7fb1430a2"
+            ]
+        ]
+    },
+    {
+        "id": "9469d3a7fb1430a2",
+        "type": "function",
+        "z": "755bcfcdd0c6d38a",
+        "name": "route reply",
+        "func": "\n// One runlog/result message in; out to whichever part of the tab owns it.\n//   0 day dropdown   1 run table   2 detail panel   3 status line\nlet m = msg.payload;\nif (typeof m === 'string') {\n    try { m = JSON.parse(m); }\n    catch (e) { return [null, null, null, {payload: 'unreadable reply from the run log'}]; }\n}\nif (!m || typeof m !== 'object') { return null; }\n\nif (!m.ok) {\n    node.status({fill: 'red', shape: 'dot', text: String(m.error || 'failed')});\n    return [null, null, null, {payload: 'error: ' + (m.error || 'unknown')}];\n}\n\nconst d = m.data;\nnode.status({fill: 'green', shape: 'dot', text: m.op});\n\nif (m.op === 'days') {\n    const opts = (d || []).map(function (x) {\n        let label = x.day + '  (' + x.runs + (x.runs === 1 ? ' run' : ' runs');\n        if (x.error) { label += ', ' + x.error + ' failed'; }\n        label += ')';\n        const o = {};\n        // Runtime options are {label: value} pairs, NOT the editor's\n        // {label:..., value:...} objects.\n        o[label] = x.day;\n        return o;\n    });\n    return [{options: opts}, null, null, null];\n}\n\nif (m.op === 'stats') {\n    const bits = [d.runs + ' run(s) logged'];\n    if (d.newest_run !== null && d.newest_run !== undefined) {\n        bits.push('newest Run_' + d.newest_run + ' on ' + d.newest_day);\n    }\n    bits.push(d.modules + ' module(s) seen');\n    return [null, null, null, {payload: bits.join(' - ')}];\n}\n\nif (m.op === 'runs') {\n    const day = flow.get('rl_day');\n    const rows = d || [];\n    return [null, {payload: {\n        kind: 'rows',\n        rows: rows,\n        title: (day ? day : 'most recent') + ' - ' + rows.length + ' run(s)'\n    }}, null, null];\n}\n\nif (m.op === 'module') {\n    return [null, {payload: {\n        kind: 'rows',\n        rows: d.runs || [],\n        title: 'module ' + d.module + ' - ' + d.n + ' run(s)'\n    }}, null, null];\n}\n\nif (m.op === 'run' || m.op === 'log' || m.op === 'config') {\n    return [null, null, {payload: {kind: 'detail', op: m.op, data: d}}, null];\n}\n\nreturn null;\n",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 560,
+        "y": 400,
+        "wires": [
+            [
+                "7b36ca474a56e3ce"
+            ],
+            [
+                "3fe2647d6a914a18"
+            ],
+            [
+                "63fe4967b8e6ecf3"
+            ],
+            [
+                "77ecf66b3460aed1"
+            ]
+        ]
+    },
+    {
+        "id": "runobsui00000001r",
+        "type": "ui_template",
+        "z": "755bcfcdd0c6d38a",
+        "group": "b99d49f4abfe27ed",
+        "name": "Save operator observations",
+        "order": 2,
+        "width": 0,
+        "height": 8,
+        "format": "<div style=\"padding:4px\">\n<b>Operator observations (optional)</b>\n<div>Save an observation during or after a run. This does not start a test.</div>\n<label>Run number (optional) <input type=\"number\" min=\"0\" step=\"1\" ng-model=\"obsRun\" ng-disabled=\"saving\"></label>\n<textarea ng-model=\"obsText\" ng-disabled=\"saving\" maxlength=\"4000\" rows=\"3\" style=\"width:100%;box-sizing:border-box\" placeholder=\"What did you observe?\"></textarea>\n<button ng-click=\"saveObs()\" ng-disabled=\"saving || !(obsText || '').trim()\">Save observation</button>\n<button ng-click=\"loadObs()\">Refresh observations</button>\n<div role=\"status\">{{obsStatus}}</div>\n<div style=\"max-height:220px;overflow:auto\"><div ng-repeat=\"o in observations track by o._id\" style=\"border-bottom:1px solid #9994;padding:5px\">\n<small>{{o.created_at | date:'medium'}} <span ng-if=\"o.run !== null\">\u2014 Run {{o.run}}</span></small>\n<div style=\"white-space:pre-wrap\">{{o.text}}</div></div></div>\n</div>\n<script>\n(function(scope) {\n scope.observations=[]; scope.obsText=''; scope.obsRun=null; scope.saving=false;\n var pending=null, timer=null;\n function id(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);}\n scope.loadObs=function(){scope.send({payload:{op:'observations',id:id()}});};\n scope.saveObs=function(){\n  var text=(scope.obsText || '').trim(); if(!text)return;\n  if(scope.obsRun !== null && scope.obsRun !== undefined && (!Number.isInteger(scope.obsRun) || scope.obsRun<0)){scope.obsStatus='Enter a valid run number or leave it blank.';return;}\n  var run=scope.obsRun===undefined?null:scope.obsRun;\n  if(!pending || pending.text!==text || pending.run!==run)pending={op:'add_observation',id:id(),text:text,run:run};\n  scope.saving=true; scope.obsStatus='Saving\u2026'; scope.send({payload:pending});\n  timer=setTimeout(function(){scope.$applyAsync(function(){scope.saving=false;scope.obsStatus='No reply yet. Retry Save to check the same observation.';});},15000);\n };\n scope.$watch('msg',function(msg){\n  if(!msg || !msg.payload)return; var m=msg.payload;\n  if(m.op==='observations' && m.ok)scope.observations=m.data || [];\n  if(m.op==='add_observation' && pending && m.id===pending.id){\n   clearTimeout(timer);scope.saving=false;\n   if(m.ok){scope.obsText='';pending=null;scope.obsStatus='Observation saved.';scope.loadObs();}\n   else scope.obsStatus='Not saved: '+m.error;\n  }\n });\n scope.$on('$destroy',function(){clearTimeout(timer);});\n scope.loadObs();\n})(scope);\n</script>",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": false,
+        "templateScope": "local",
+        "x": 240,
+        "y": 480,
+        "wires": [
+            [
+                "runobsrequest001r"
+            ]
+        ]
+    },
+    {
+        "id": "runobsrequest001r",
+        "type": "function",
+        "z": "755bcfcdd0c6d38a",
+        "name": "Observation requests only",
+        "func": "var p=msg.payload;\nif (!p || ['add_observation','observations'].indexOf(p.op)<0) return null;\nreturn {topic:'runlog/query',payload:JSON.stringify(p)};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 680,
+        "wires": [
+            [
+                "runobsmqttout01r"
+            ]
+        ]
+    },
+    {
+        "id": "runobsmqttout01r",
+        "type": "mqtt out",
+        "z": "755bcfcdd0c6d38a",
+        "name": "Save/query observations",
+        "topic": "runlog/query",
+        "qos": "0",
+        "retain": "false",
+        "broker": "f5b1ac36.5f63b",
+        "x": 630,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "runobsmqttin001r",
+        "type": "mqtt in",
+        "z": "755bcfcdd0c6d38a",
+        "name": "Observation acknowledgements",
+        "topic": "runlog/result",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 230,
+        "y": 560,
+        "wires": [
+            [
+                "runobsui00000001r"
+            ]
+        ]
+    },
+    {
+        "id": "potatoswitch00001",
+        "type": "ui_switch",
+        "z": "7d0ca74c15337d5c",
+        "name": "iv first",
+        "label": "Make POTATO files",
+        "tooltip": "",
+        "group": "1996b58fe8e9096c",
+        "order": 7,
+        "width": 12,
+        "height": 1,
+        "passthru": false,
+        "decouple": "false",
+        "topic": "",
+        "topicType": "str",
+        "style": "",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "false",
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "animate": true,
+        "className": "",
+        "x": 0,
+        "y": 0,
+        "wires": [
+            [
+                "potatostore00001"
+            ]
+        ]
+    },
+    {
+        "id": "potatostore00001",
+        "type": "function",
+        "z": "7d0ca74c15337d5c",
+        "name": "store POTATO flag",
+        "func": "\n// ui_switch sends a boolean; anything else is treated as off.\nvar on = (msg.payload === true || msg.payload === \"true\");\nflow.set(\"sector_potato\", on);\nnode.status({fill: on ? \"yellow\" : \"grey\", shape: \"dot\",\n             text: on ? \"POTATO files after the test\" : \"no POTATO files\"});\nreturn null;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 550,
+        "y": 280,
+        "wires": [
+            []
         ]
     }
 ]
