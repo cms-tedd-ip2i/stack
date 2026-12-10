@@ -89,6 +89,14 @@ services:
       - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
       - MQTT_PORT=${MQTT_PORT:-1883}
       - PYTHONUNBUFFERED=1
+      # The POTATO builder reads HV/LV from the DCS InfluxDB, which runs on
+      # lyoilcdaq02 and has its own token - not the one in this host my.env -
+      # and the environment from the LabVIEW InfluxDB, still on lyovis12 until
+      # LabVIEW posts to the live stack. Both tokens live in my.env.
+      - SY4527_INFLUX_URL=${SY4527_INFLUX_URL:-http://134.158.139.120:8087}
+      - SY4527_INFLUXDB_TOKEN=${SY4527_INFLUXDB_TOKEN:-}
+      - LABVIEW_INFLUX_URL=${LABVIEW_INFLUX_URL:-}
+      - LABVIEW_INFLUXDB_TOKEN=${LABVIEW_INFLUXDB_TOKEN:-}
     # No depends_on: the broker is on another host, so compose cannot order
     # them. daq_lyon.py retries the connect 30 x 5 s instead, which is why that
     # retry loop had to be added as part of this split.

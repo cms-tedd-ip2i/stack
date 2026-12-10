@@ -53,6 +53,11 @@ CALIBRATION_DONE_MARKERS = ("Halted",)
 # at once, and what is done about it.
 RUN_NUMBERS_FILE = os.environ.get(
     "RUN_NUMBERS_FILE", "/opt/Ph2_ACF/RunNumbers.dat")
+
+# POTATO grades one module at a time, so the builder that splits a run into
+# per-module files lives beside the shared files rather than in the image.
+POTATO_BUILDER = os.environ.get(
+    "POTATO_BUILDER", "/opt/data/potato/potato_builder.py")
 RUN_NUMBER_GATE_TIMEOUT = float(os.environ.get("RUN_NUMBER_GATE_TIMEOUT", "180"))
 
 CATALOGUE_CMD = "runCalibration --help"
@@ -433,6 +438,27 @@ class Ph2ACFController:
             logger.error(f"Failed to connect to MQTT Broker. Return code: {rc}")
             sys.exit(1)
 
+    def _make_potato(self, payload):
+        """Assemble the POTATO files for a finished run, one per module.
+
+        Runs off the MQTT thread: a sector of twelve modules takes a while and
+        nothing else may wait on it.
+        """
+        request = "/tmp/potato_request.json"
+        try:
+            with open(request, "w") as handle:
+                json.dump(payload, handle)
+            finished = subprocess.run(
+                [sys.executable, POTATO_BUILDER, "--payload", request],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=3600)
+            for line in finished.stdout.decode("utf-8", "replace").splitlines():
+                if line.strip():
+                    self.mqtt_client.publish("ph2_acf/output", line.strip())
+        except Exception as exc:
+            logger.error("POTATO build failed: %s", exc)
+            self.mqtt_client.publish(
+                "ph2_acf/output", "POTATO: build failed: %s" % exc)
+
     def on_message(self, client, userdata, msg):
         try:
             logger.info(f"Received message on {msg.topic}: {msg.payload.decode()}")
@@ -457,6 +483,19 @@ class Ph2ACFController:
                 except json.JSONDecodeError as e:
                     logger.error(f"Invalid JSON payload: {e}")
                     self.mqtt_client.publish("ph2_acf/output", f"Invalid JSON payload: {e}")
+
+            # The dashboard's "Make POTATO files" switch sends the
+            # run's modules here once the test has finished.
+            if msg.topic == "ph2_acf/commands/make_potato":
+                try:
+                    payload = json.loads(msg.payload.decode())
+                except (ValueError, TypeError) as exc:
+                    self.mqtt_client.publish(
+                        "ph2_acf/output", "Invalid make_potato request: %s" % exc)
+                    return
+                threading.Thread(target=self._make_potato,
+                                 args=(payload,), daemon=True).start()
+                return
 
             # What tests exist is Ph2_ACF's answer to give, so the dashboard
             # asks rather than carrying a copy of the list. Read-only.
