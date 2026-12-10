@@ -153,11 +153,48 @@ def query_iv(url, token, start, stop, position):
     rows = []
     for row in influx_csv(url, token, flux):
         try:
-            rows.append((float(row["voltage"]), float(row["current_na"])))
+            rows.append((float(row["voltage"]), float(row["current_na"]),
+                         parse_time(row["_time"])))
         except (ValueError, KeyError, TypeError):
             continue
     rows.sort()
     return rows
+
+
+def query_module_temps(url, token, start, stop, optical_group):
+    """The module's own temperatures, per optical group.
+
+    POTATO reads SENSOR_TEMP_C out of the ROOT rather than from our CSV, so
+    these go into the file as the graphs it looks for. They are not the box
+    air: a module runs well above the air around it, and the grading cuts are
+    temperature dependent, so the two must not be confused.
+    """
+    fields = {"sensor": "Sensor_OG%s_temp" % optical_group,
+              "lpgbt": "LpGBT_OG%s_temp" % optical_group}
+    out = {}
+    for key, field in fields.items():
+        flux = (
+            'from(bucket:"%s") |> range(start:%s, stop:%s)\n'
+            ' |> filter(fn:(r)=>r._measurement=="ph2acf_temperature" and r._field=="%s")\n'
+            ' |> keep(columns:["_time","_value"])\n' % (DEFAULT_BUCKET, start, stop, field)
+        )
+        rows = []
+        for row in influx_csv(url, token, flux):
+            try:
+                rows.append((root_seconds(parse_time(row["_time"])), float(row["_value"])))
+            except (ValueError, KeyError, TypeError):
+                continue
+        rows.sort()
+        out[key] = rows
+    return out
+
+
+def nearest(series, when, column=1):
+    """The sample of `series` closest in time to `when`; "" if there is none."""
+    if not series:
+        return ""
+    best = min(series, key=lambda row: abs(row[0] - when))
+    return round(best[column], 4)
 
 
 def write_csv(path, rows):
@@ -176,6 +213,75 @@ def at(rows, column, which):
     if not rows:
         return ""
     return round(rows[0 if which == "start" else -1][column], 4)
+
+
+# The configuration version the DB records alongside the ROOT. GIPHT sends
+# v1-00 and nothing in our chain varies it, so it is a constant until the
+# schema says otherwise.
+DB_CONF_VERSION = "v1-00"
+
+DB_HEADER = ("#NameLabel,%s\n#Date,%s\n#Comment,%s\n#Location,%s\n"
+             "#Inserter,%s\n#RunType,%s\n\n")
+
+
+def db_header(entry, payload, started, comment):
+    """The six lines every record py4dbupload reads begins with.
+
+    #Location is the database's own location code -- "Lyon" for this
+    institute -- and not the free text "IP2I Lyon" that the run log carries.
+    The loader validates it against registered locations, so the two must not
+    be conflated.
+    """
+    return DB_HEADER % (
+        entry["serial"],
+        started.strftime("%Y-%m-%d %H:%M:%S"),
+        comment,
+        payload.get("db_location", "Lyon"),
+        payload.get("operator", ""),
+        payload.get("run_type", ""),
+    )
+
+
+def write_db_csvs(outdir, root_name, entry, payload, started, iv_db,
+                  env_t, env_rh, station, task):
+    """The two files py4dbupload ingests: one IV record, one ROOT record.
+
+    They are written beside the ROOT file because the ModuleTest uploader
+    resolves ROOT_FILE relative to the CSV's own directory, and are prefixed
+    with the serial so that a sector's eight modules do not collide.
+
+    The IV file is written only when there are points to put in it: an empty
+    record would still upload, and a module recorded as measured with no
+    measurement in it is worse than an absent one.
+    """
+    # No comma: the loader splits these header lines on commas, so a comma in
+    # the comment silently truncates it.
+    comment = payload.get("comment", "TEDD cold test on Dee Prod 9").replace(",", ";")
+    written = []
+
+    if iv_db:
+        path = os.path.join(outdir, "%s_IV_DB_CSV_FILE.csv" % entry["serial"])
+        with open(path, "w") as fh:
+            fh.write(db_header(entry, payload, started, comment))
+            fh.write("STATION, AV_TEMP_DEGC, AV_RH_PRCNT\n")
+            fh.write("%s,%s,%s\n\n" % (station, round(env_t, 4), round(env_rh, 4)))
+            fh.write("VOLTS, CURRNT_NAMP, TEMP_DEGC, RH_PRCNT, TIME\n")
+            for volts, amps, point_t, point_rh, when in iv_db:
+                fh.write("%s,%s,%s,%s,%s\n"
+                         % (round(volts, 4), round(amps, 2), point_t, point_rh,
+                            when.strftime("%Y-%m-%d %H:%M:%S")))
+        written.append(path)
+
+    path = os.path.join(outdir, "%s_ModuleTest_DB_CSV_FILE.csv" % entry["serial"])
+    with open(path, "w") as fh:
+        fh.write(db_header(entry, payload, started, comment))
+        fh.write("ROOT_FILE, ROOT_DATE, ROOT_VER, ROOT_CONF_VER, "
+                 "ROOT_TEMP_DEGC,ROOT_CAL_NAME\n")
+        fh.write("%s,%s,%s,%s,%s,%s\n"
+                 % (root_name, started.strftime("%Y-%m-%d %H:%M:%S"),
+                    PH2ACF_VERSION, DB_CONF_VERSION, round(env_t, 2), task))
+    written.append(path)
+    return written
 
 
 XML_SEARCH = ("/opt/data", "/opt/Ph2_ACF/settings", "/opt/data/potato")
@@ -276,11 +382,28 @@ def build_module(payload, position, optical_group, results_dir, catalogue, token
     lv = query_channel(tokens["sy4527_url"], tokens["sy4527"], start, stop, lv_slot, lv_chan)
     env = query_environment(tokens["labview_url"], tokens["labview"], start, stop)
     iv = query_iv(tokens["sy4527_url"], tokens["sy4527"], start, stop, position)
-    # The IV block carries the environment of each point; with one scan inside
-    # the run window the run-average is the honest value to attach.
+    temps = query_module_temps(tokens["sy4527_url"], tokens["sy4527"],
+                               start, stop, optical_group)
+
     env_t = sum(r[1] for r in env) / len(env) if env else 0.0
     env_rh = sum(r[2] for r in env) / len(env) if env else 0.0
-    iv_rows = [(v, i, env_rh, env_t) for v, i in iv]
+
+    # Two things happen per point here. Reverse bias is written negative, as
+    # GIPHT writes it and as POTATO's breakdown fit expects, while iv_scan
+    # records the magnitudes the CAEN reports. And each point carries the
+    # environment measured nearest to it in time rather than the run average:
+    # the database stores TEMP_DEGC and RH_PRCNT per point, and a slow ramp
+    # outlasts a change in the box.
+    iv_rows, iv_db = [], []
+    for voltage, current, when in iv:
+        seconds = root_seconds(when)
+        point_t = nearest(env, seconds, 1)
+        point_rh = nearest(env, seconds, 2)
+        if point_t == "":
+            point_t, point_rh = round(env_t, 4), round(env_rh, 4)
+        volts, amps = -abs(voltage), -abs(current)
+        iv_rows.append((volts, amps, point_rh, point_t))
+        iv_db.append((volts, amps, point_t, point_rh, when))
 
     workdir = os.path.join(outdir, "_work_%s" % position.replace("-", "_"))
     os.makedirs(workdir, exist_ok=True)
@@ -288,6 +411,8 @@ def build_module(payload, position, optical_group, results_dir, catalogue, token
     write_csv(os.path.join(workdir, "lv.csv"), lv)
     write_csv(os.path.join(workdir, "env.csv"), env)
     write_csv(os.path.join(workdir, "iv.csv"), iv_rows)
+    write_csv(os.path.join(workdir, "sensor.csv"), temps["sensor"])
+    write_csv(os.path.join(workdir, "lpgbt.csv"), temps["lpgbt"])
 
     started = parse_time(start)
     tstart = int(env[0][1]) if env else 0
@@ -305,7 +430,9 @@ def build_module(payload, position, optical_group, results_dir, catalogue, token
         "Location": payload.get("location", "IP2I Lyon"),
         "Operator": payload.get("operator", ""),
         "Station_Name": payload.get("station", ""),
-        "Run_Type": payload.get("run_type", "mod_on_dee"),
+        # Info is ours to describe the run; the DB header's #RunType is the one
+        # that must stay empty until the central value is agreed.
+        "Run_Type": payload.get("run_type") or "mod_on_dee (local label)",
         "Ph2_ACF_Test": payload.get("task", "monitoronly"),
         "Ph2_ACF_Version": PH2ACF_VERSION,
         "Result_Folder": os.path.basename(results_dir.rstrip("/")),
@@ -347,8 +474,17 @@ def build_module(payload, position, optical_group, results_dir, catalogue, token
     if not os.path.exists(out):
         log("%s: ROOT produced no file" % position)
         return None
-    log("%s -> %s  (HV %d, LV %d, ENV %d, IV %d)"
-        % (position, os.path.basename(out), len(hv), len(lv), len(env), len(iv)))
+    log("%s -> %s  (HV %d, LV %d, ENV %d, IV %d, SENSOR %d)"
+        % (position, os.path.basename(out), len(hv), len(lv), len(env),
+           len(iv), len(temps["sensor"])))
+
+    written = write_db_csvs(outdir, os.path.basename(out), entry, payload,
+                            started, iv_db, env_t, env_rh,
+                            payload.get("station", ""),
+                            payload.get("task", "monitoronly"))
+    log("%s    db: %s" % (position, ", ".join(os.path.basename(p) for p in written)))
+    if not iv_db:
+        log("%s    no IV in the window, so no IV record to upload" % position)
     return out
 
 
@@ -375,6 +511,22 @@ def main():
     if not tokens["sy4527"]:
         log("SY4527_INFLUXDB_TOKEN is not set; no monitoring can be read")
         return 1
+
+    # The run type and the location code belong to the central database, not
+    # to this stack, so they are configuration rather than defaults in code.
+    # An unset run type is left empty on purpose: the loader rejects it, which
+    # is the right outcome -- guessing one would file cold-test results under
+    # a reception run type and quietly mix the two in every later query.
+    payload.setdefault("run_type", os.environ.get("POTATO_RUN_TYPE", ""))
+    payload.setdefault("db_location", os.environ.get("POTATO_DB_LOCATION", "Lyon"))
+    if not payload["run_type"]:
+        log("POTATO_RUN_TYPE is not set: the DB files will carry an empty "
+            "#RunType and the loader will refuse them until the OT run type "
+            "for a Dee sector test is agreed")
+    for field in ("operator", "station"):
+        if not payload.get(field):
+            log("no %s in the payload: #%s will be empty"
+                % (field, "Inserter" if field == "operator" else "Station"))
 
     outdir = payload.get("out_dir") or os.path.join(
         payload.get("results_root", "/opt/Ph2_ACF/Results"), "potato")

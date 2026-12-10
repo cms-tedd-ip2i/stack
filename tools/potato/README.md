@@ -18,6 +18,46 @@ flag `sector_potato`. When the test finishes, the sector lifecycle publishes
 appears in the dashboard's live terminal. Output lands in
 `Results/potato/<serial>_<date>_<temp>_<version>.root`.
 
+## Files for the construction database
+
+Beside each ROOT the builder writes what `py4dbupload` ingests:
+
+| file | record |
+|---|---|
+| `<serial>_ModuleTest_DB_CSV_FILE.csv` | `TEST_ROOT_FILES`; the ROOT is zipped with the XML and uploaded |
+| `<serial>_IV_DB_CSV_FILE.csv` | `TEST_ASSEMBLY_SMMRY` plus `TEST_MODULE_IV`, one row per point |
+
+They are prefixed with the serial so a sector's modules do not collide, and they
+sit in the same directory as the ROOT because the ModuleTest uploader resolves
+`ROOT_FILE` relative to the CSV. The IV file is only written when there are
+points: an empty record would upload just as happily and would assert a
+measurement that was never made.
+
+Uploading is not automated. On lyocms36, with `py4dbupload` and a CERN SSO
+cookie:
+
+    python3 ./py4dbupload/run/uploadOTModuleTestRootFile.py --upload --store --data=<csv>
+    python3 ./py4dbupload/run/uploadOTModuleIV.py          --upload --store --data=<csv>
+
+Add `--isDevelopment` to write to **int2r**, the test database, instead of
+**cmsr**. Use it until a round trip has been read back and checked.
+
+**`#RunType` is deliberately empty** unless `POTATO_RUN_TYPE` is set. Reception
+uses `mod_final` and `mod_bonded`; a Dee sector test needs a value agreed with
+whoever owns the OT schema. An empty one makes the loader refuse the file, which
+is the desired failure: a guessed run type would file cold-test results as
+reception results and mix the two in every later query. `POTATO_DB_LOCATION`
+likewise defaults to `Lyon`, the database's own location code, which is not the
+free-text `IP2I Lyon` the run log carries.
+
+**Two temperatures, kept apart.** `ROOT_TEMP_DEGC` and the IV rows' `TEMP_DEGC`
+are the box air from LabVIEW. The module's own silicon temperature goes into the
+ROOT as
+`MonitorDQM/Detector/Board_0/OpticalGroup_n/D_B(0)_LpGBT_DQM_SensorTemp_OpticalGroup(n)`,
+where POTATO reads it for `SENSOR_TEMP_C`; it is not in the CSV at all. The
+difference is not academic — in run 209 the air was −14.5 °C and the sensors were
+at +7.8 °C.
+
 ## Deploying a change
 
 These are the sources. The copies the container actually runs live in

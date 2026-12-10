@@ -156,6 +156,43 @@ void make_potato(const char* srcPath, const char* outPath, const char* keepOptic
         writeGraph(d, "ENV_Dewpoint", "Dew point (C)", env, 0, 3, true);
     }
 
+    // POTATO reads SENSOR_TEMP_C and the lpGBT temperature out of the file
+    // itself, from MonitorDQM, and not from the CSV the loader ingests. Our
+    // monitoronly runs publish those over MQTT rather than writing them into
+    // Results.root, so they are put back here under the exact names POTATO
+    // looks for: verified against a GIPHT file as
+    //   MonitorDQM/Detector/Board_0/OpticalGroup_n/
+    //       D_B(0)_LpGBT_DQM_SensorTemp_OpticalGroup(n)   [TGraph]
+    // The optical group number is part of the object's own name, so the real
+    // group has to be used and not a running index.
+    std::vector<std::vector<double>> sensor = readNumbers(dir + "/sensor.csv", 2);
+    std::vector<std::vector<double>> lpgbt  = readNumbers(dir + "/lpgbt.csv", 2);
+    if(!sensor.empty() || !lpgbt.empty())
+    {
+        std::string group(keepOpticalGroup);
+        std::string number = group.substr(group.find('_') + 1);
+
+        // Get-or-create at every level: a source that already carried
+        // MonitorDQM has been copied above, ours has not.
+        TDirectory* dqm = out->GetDirectory("MonitorDQM");
+        if(!dqm) dqm = out->mkdir("MonitorDQM");
+        TDirectory* det = dqm->GetDirectory("Detector");
+        if(!det) det = dqm->mkdir("Detector");
+        TDirectory* brd = det->GetDirectory("Board_0");
+        if(!brd) brd = det->mkdir("Board_0");
+        TDirectory* og = brd->GetDirectory(group.c_str());
+        if(!og) og = brd->mkdir(group.c_str());
+
+        std::string sensorName =
+            "D_B(0)_LpGBT_DQM_SensorTemp_OpticalGroup(" + number + ")";
+        std::string lpgbtName =
+            "D_B(0)_LpGBT_DQM_LpGBTtemp_OpticalGroup(" + number + ")";
+        writeGraph(og, sensorName.c_str(), "Sensor temperature (C)",
+                   sensor, 0, 1, true);
+        writeGraph(og, lpgbtName.c_str(), "lpGBT temperature (C)",
+                   lpgbt, 0, 1, true);
+    }
+
     if(!iv.empty())
     {
         TDirectory* d = out->mkdir("IV");
