@@ -11534,7 +11534,7 @@
         "tab": "dcscaentab000001",
         "order": 1,
         "disp": true,
-        "width": 12,
+        "width": 30,
         "collapse": false,
         "className": ""
     },
@@ -11546,7 +11546,7 @@
         "order": 2,
         "disp": true,
         "width": 13,
-        "collapse": false,
+        "collapse": true,
         "className": "indicator_template"
     },
     {
@@ -11858,7 +11858,7 @@
         "z": "54d7ac08cec67bf3",
         "name": "spacer",
         "group": "b2c690d2d799a18b",
-        "order": 8,
+        "order": 9,
         "width": 8,
         "height": 1
     },
@@ -11961,7 +11961,7 @@
         "g": "083548ccafad3a35",
         "name": "Turn off CAEN",
         "group": "b2c690d2d799a18b",
-        "order": 5,
+        "order": 4,
         "width": 4,
         "height": 2,
         "passthru": true,
@@ -12635,7 +12635,7 @@
         "g": "6a9cec5e22763074",
         "group": "b2c690d2d799a18b",
         "name": "glb_slot1",
-        "order": 6,
+        "order": 7,
         "width": 12,
         "height": 1,
         "format": "<style>\n    .glb_slot1 {\n        background-color: rgb(200, 231, 167) !important;\n    }\n\n    .glb_slot1 > .title {\n        font-size: 8px !important;\n        font-weight: bold !important;\n        /*\n        color:rgb(0, 255, 0) !important;\n        */\n    }\n</style>",
@@ -15496,7 +15496,7 @@
         "g": "3a2f2fa9450651f7",
         "name": "Clear Alarm",
         "group": "b2c690d2d799a18b",
-        "order": 4,
+        "order": 3,
         "width": 4,
         "height": 2,
         "passthru": false,
@@ -15586,7 +15586,7 @@
         "g": "29cdcbf40d8bb873",
         "name": "Init CAEN",
         "group": "b2c690d2d799a18b",
-        "order": 3,
+        "order": 2,
         "width": 4,
         "height": 2,
         "passthru": true,
@@ -15754,7 +15754,7 @@
         "tooltip": "",
         "place": "Selectt Option",
         "group": "b2c690d2d799a18b",
-        "order": 7,
+        "order": 8,
         "width": 4,
         "height": 1,
         "passthru": true,
@@ -16831,8 +16831,8 @@
         "type": "ui_text",
         "z": "54d7ac08cec67bf3",
         "group": "b2c690d2d799a18b",
-        "order": 2,
-        "width": 12,
+        "order": 6,
+        "width": 30,
         "height": 1,
         "name": "",
         "label": "",
@@ -77124,6 +77124,141 @@
         "wires": [
             [
                 "setup_dee_barcode_input"
+            ]
+        ]
+    },
+    {
+        "id": "caen_readings_group",
+        "type": "ui_group",
+        "name": "Live CAEN Readings",
+        "tab": "dcscaentab000001",
+        "order": 3,
+        "disp": true,
+        "width": 17,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "caen_readings_ui",
+        "type": "ui_template",
+        "z": "54d7ac08cec67bf3",
+        "group": "caen_readings_group",
+        "name": "LV and HV channel tables",
+        "order": 1,
+        "width": 17,
+        "height": 12,
+        "format": "<style>\n.caen-live{font-size:12px;padding:2px 6px}\n.caen-live .stamp{color:#607d8b;margin-bottom:5px}\n.caen-live details{border:1px solid #d5dfe5;border-radius:4px;margin:5px 0;background:#fff}\n.caen-live summary{cursor:pointer;font-weight:600;padding:5px 8px;background:#eaf2f6}\n.caen-live .scroller{height:185px;overflow:auto}\n.caen-live table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}\n.caen-live th,.caen-live td{padding:3px 6px;border-bottom:1px solid #e7ecef;text-align:right}\n.caen-live th:first-child,.caen-live td:first-child{text-align:left}\n.caen-live th{position:sticky;top:0;background:#f7fafb;z-index:1}\n.caen-live .on{color:#167b32;font-weight:600}\n.caen-live .off{color:#65727a}\n.caen-live .alarm{color:#b71c1c;font-weight:600}\n</style>\n<div class=\"caen-live\" ng-if=\"!msg.payload\">Waiting for CAEN channel readings.</div>\n<div class=\"caen-live\" ng-if=\"msg.payload\">\n  <div class=\"stamp\">Live readings · {{msg.payload.updated}}</div>\n  <details open><summary>LV channels ({{msg.payload.lv.length}}) · V and A</summary>\n    <div class=\"scroller\"><table><thead><tr><th>Slot:Ch</th><th>Power</th><th>V set</th><th>V measured</th><th>I limit</th><th>I measured</th><th>Status</th></tr></thead>\n    <tbody><tr ng-repeat=\"c in msg.payload.lv track by $index\"><td>{{c.id}}</td><td ng-class=\"c.on ? 'on' : 'off'\">{{c.on ? 'ON' : 'OFF'}}</td><td>{{c.vset}}</td><td>{{c.vmon}}</td><td>{{c.iset}}</td><td>{{c.imon}}</td><td ng-class=\"c.alarm ? 'alarm' : ''\">{{c.status}}</td></tr></tbody></table></div>\n  </details>\n  <details open><summary>HV channels ({{msg.payload.hv.length}}) · kV and µA</summary>\n    <div class=\"scroller\"><table><thead><tr><th>Slot:Ch</th><th>Power</th><th>V set</th><th>V measured</th><th>I limit</th><th>I measured</th><th>Status</th></tr></thead>\n    <tbody><tr ng-repeat=\"c in msg.payload.hv track by $index\"><td>{{c.id}}</td><td ng-class=\"c.on ? 'on' : 'off'\">{{c.on ? 'ON' : 'OFF'}}</td><td>{{c.vset}}</td><td>{{c.vmon}}</td><td>{{c.iset}}</td><td>{{c.imon}}</td><td ng-class=\"c.alarm ? 'alarm' : ''\">{{c.status}}</td></tr></tbody></table></div>\n  </details>\n</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 890,
+        "y": 5700,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "caen_readings_mqtt",
+        "type": "mqtt in",
+        "z": "54d7ac08cec67bf3",
+        "name": "CAEN channel telemetry",
+        "topic": "/SY4527/status",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 5700,
+        "wires": [
+            [
+                "caen_readings_build"
+            ]
+        ]
+    },
+    {
+        "id": "caen_readings_build",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Format CAEN readings",
+        "func": "if (!Array.isArray(msg.payload)) { return null; }\nvar now = Date.now();\nif (now - (context.get('last') || 0) < 2000) { return null; }\ncontext.set('last', now);\nfunction value(v, scale) {\n    var n = Number(v);\n    return v === null || v === undefined || !isFinite(n) || n === -999\n        ? '—' : (n * scale).toFixed(2);\n}\nfunction row(c, hv) {\n    var status = Number(c.status);\n    return {\n        id: c.slot + ':' + c.number,\n        on: Number(c.on) === 1,\n        vset: value(c.vset, hv ? .001 : 1),\n        vmon: value(c.vreq, hv ? .001 : 1),\n        iset: value(c.iset, 1),\n        imon: value(c.ireq, 1),\n        status: isFinite(status) && status !== -999 ? String(status) : '—',\n        alarm: isFinite(status) && status !== -999 && (status & ~7) !== 0\n    };\n}\nvar lv = [], hv = [];\nmsg.payload.forEach(function (c) {\n    if (!c || Number(c.vset) === -999) { return; }\n    (Number(c.slot) >= 12 ? hv : lv).push(row(c, Number(c.slot) >= 12));\n});\nreturn {payload: {lv: lv, hv: hv, updated: new Date(now).toLocaleTimeString()}};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 5700,
+        "wires": [
+            [
+                "caen_readings_ui"
+            ]
+        ]
+    },
+    {
+        "id": "caen_fan_ui",
+        "type": "ui_template",
+        "z": "54d7ac08cec67bf3",
+        "group": "b2c690d2d799a18b",
+        "name": "CAEN fan status",
+        "order": 5,
+        "width": 10,
+        "height": 2,
+        "format": "<div class=\"caen-fan-panel\" ng-if=\"!msg.payload\">Fan status: waiting for CAEN</div>\n<div class=\"caen-fan-panel\" ng-if=\"msg.payload\">\n  <div><b>HV fans</b> {{msg.payload.hv}}</div>\n  <div><b>Power fans</b> {{msg.payload.pw}}</div>\n  <div><b>HV speed</b> {{msg.payload.speed}}</div>\n</div>\n<style>.caen-fan-panel{font-size:13px;line-height:1.55;padding:4px 8px}</style>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 890,
+        "y": 5760,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "caen_fan_mqtt",
+        "type": "mqtt in",
+        "z": "54d7ac08cec67bf3",
+        "name": "CAEN fan telemetry",
+        "topic": "/SY4527/fans",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 180,
+        "y": 5760,
+        "wires": [
+            [
+                "caen_fan_build"
+            ]
+        ]
+    },
+    {
+        "id": "caen_fan_build",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Format CAEN fans",
+        "func": "var p = msg.payload || {};\nfunction summary(raw) {\n    if (raw === null || raw === undefined || raw === '') { return 'unavailable'; }\n    var parts = String(raw).split(/[:;,\\s]+/).filter(Boolean);\n    var fans = [];\n    for (var i = 0; i + 1 < parts.length; i += 2) {\n        var state = Number(parts[i]), rpm = Number(parts[i + 1]);\n        if (!isFinite(state) || !isFinite(rpm)) { return String(raw); }\n        fans.push({state: state, rpm: rpm});\n    }\n    if (!fans.length) { return String(raw); }\n    var running = fans.filter(function (f) { return f.state === 1 && f.rpm > 0; }).length;\n    return running + '/' + fans.length + ' running · ' +\n           fans.map(function (f) { return Math.round(f.rpm); }).join(', ') + ' rpm';\n}\nvar rawSpeed = p.HVFanSpeed;\nvar speed = rawSpeed === null || rawSpeed === undefined ? 'unavailable' : String(rawSpeed);\nif (/^(LOW|LO|MID|MEDIUM|HI|HIGH)$/i.test(speed)) { speed = speed.toUpperCase(); }\nelse { speed = 'code ' + speed; }\nreturn {payload: {hv: summary(p.HVFanStat), pw: summary(p.PWFanStat), speed: speed}};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 5760,
+        "wires": [
+            [
+                "caen_fan_ui"
             ]
         ]
     }
