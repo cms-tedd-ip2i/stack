@@ -75512,37 +75512,25 @@
     },
     {
         "id": "ca43eb4c0856a39e",
-        "type": "ui_switch",
+        "type": "ui_template",
         "z": "7d0ca74c15337d5c",
-        "name": "iv first",
-        "label": "IV scan",
-        "tooltip": "",
+        "name": "IV scan",
         "group": "glbpwrgroup00001",
         "order": 17,
         "width": 8,
         "height": 1,
-        "passthru": false,
-        "decouple": "false",
-        "topic": "",
-        "topicType": "str",
-        "style": "",
-        "onvalue": "true",
-        "onvalueType": "bool",
-        "onicon": "",
-        "oncolor": "",
-        "offvalue": "false",
-        "offvalueType": "bool",
-        "officon": "",
-        "offcolor": "",
-        "animate": true,
-        "className": "",
         "x": 0,
         "y": 0,
         "wires": [
             [
                 "7c418ff4c581de72"
             ]
-        ]
+        ],
+        "format": "<label style=\"display:flex;align-items:center;gap:8px;height:100%;font-size:14px;cursor:pointer\"><input type=\"checkbox\" ng-model=\"checked\" ng-change=\"send({payload: checked})\" style=\"width:18px;height:18px;margin:0\">IV scan</label>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": false,
+        "templateScope": "local"
     },
     {
         "id": "6290852dcbe3dd49",
@@ -76210,37 +76198,25 @@
     },
     {
         "id": "potatoswitch00001",
-        "type": "ui_switch",
+        "type": "ui_template",
         "z": "7d0ca74c15337d5c",
-        "name": "iv first",
-        "label": "Make POTATO files",
-        "tooltip": "",
+        "name": "Make POTATO files",
         "group": "glbpwrgroup00001",
         "order": 18,
         "width": 8,
         "height": 1,
-        "passthru": false,
-        "decouple": "false",
-        "topic": "",
-        "topicType": "str",
-        "style": "",
-        "onvalue": "true",
-        "onvalueType": "bool",
-        "onicon": "",
-        "oncolor": "",
-        "offvalue": "false",
-        "offvalueType": "bool",
-        "officon": "",
-        "offcolor": "",
-        "animate": true,
-        "className": "",
         "x": 0,
         "y": 0,
         "wires": [
             [
                 "potatostore00001"
             ]
-        ]
+        ],
+        "format": "<label style=\"display:flex;align-items:center;gap:8px;height:100%;font-size:14px;cursor:pointer\"><input type=\"checkbox\" ng-model=\"checked\" ng-change=\"send({payload: checked})\" style=\"width:18px;height:18px;margin:0\">Make POTATO files</label>",
+        "storeOutMessages": true,
+        "fwdInMessages": false,
+        "resendOnRefresh": false,
+        "templateScope": "local"
     },
     {
         "id": "potatostore00001",
