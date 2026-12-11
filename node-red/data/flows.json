@@ -77026,9 +77026,9 @@
         "id": "setup_dee_barcode_input",
         "type": "ui_text_input",
         "z": "54d7ac08cec67bf3",
-        "name": "Dee barcode",
-        "label": "Dee barcode",
-        "tooltip": "Scan or type the Dee barcode",
+        "name": "Dee barcode or name",
+        "label": "Dee barcode / name",
+        "tooltip": "Scan the Dee barcode or type its name",
         "group": "fb8ab1e0a6ac4596",
         "order": 1,
         "width": 8,
@@ -77043,7 +77043,88 @@
         "x": 140,
         "y": 4120,
         "wires": [
-            []
+            [
+                "setup_dee_publish"
+            ]
+        ]
+    },
+    {
+        "id": "setup_dee_publish",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Publish Dee identity",
+        "func": "var identifier = String(msg.payload == null ? '' : msg.payload).trim();\nvar dee = {identifier: identifier, since: new Date().toISOString()};\nflow.set('Dee', dee);\nreturn {topic: 'tracker_dcs/dee', payload: dee, retain: true};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 4120,
+        "wires": [
+            [
+                "setup_dee_out"
+            ]
+        ]
+    },
+    {
+        "id": "setup_dee_out",
+        "type": "mqtt out",
+        "z": "54d7ac08cec67bf3",
+        "name": "Dee identity (retained)",
+        "topic": "tracker_dcs/dee",
+        "qos": "1",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 650,
+        "y": 4120,
+        "wires": []
+    },
+    {
+        "id": "setup_dee_in",
+        "type": "mqtt in",
+        "z": "54d7ac08cec67bf3",
+        "name": "Dee identity",
+        "topic": "tracker_dcs/dee",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 140,
+        "y": 4220,
+        "wires": [
+            [
+                "setup_dee_apply"
+            ]
+        ]
+    },
+    {
+        "id": "setup_dee_apply",
+        "type": "function",
+        "z": "54d7ac08cec67bf3",
+        "name": "Restore Dee identity",
+        "func": "var dee = msg.payload || {};\nif (typeof dee !== 'object' || Array.isArray(dee)) { return null; }\nflow.set('Dee', dee);\nreturn {payload: String(dee.identifier || '')};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 390,
+        "y": 4220,
+        "wires": [
+            [
+                "setup_dee_barcode_input"
+            ]
         ]
     }
 ]

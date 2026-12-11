@@ -156,6 +156,8 @@ operator         who was on shift when the run started   indexed, may be null
 station          which bench                             indexed, may be null
 location         the test centre, from SITE              indexed, may be null
 shift_set_at     when that shift was last declared
+dee_identifier   scanned Dee barcode or manually entered name; indexed, may be null
+dee_set_at       when the Dee identifier was entered
 modules          ["7-10", "7-12", ...]   indexed — "every test this module saw"
 module_detail    per module: type, ring, fc7, channel, fmc
 hardware         target_ip, target_port, event_type, optical_groups[{id, fmc}]
@@ -200,8 +202,7 @@ each shift would only create ways for it to be wrong. `backfill.py` takes the
 same `--site`, because the site is as true of a 2024 run as of today's.
 
 `operator` and `station` are the **bench and the person**, which genuinely
-vary, so those are dashboard fields. The Shift group at the top of the Global
-View tab publishes them as a **retained** message:
+vary, so those are dashboard fields. Shift Details in the Setup tab publishes them as a **retained** message:
 
 ```
 tracker_dcs/shift   retain=true
@@ -213,6 +214,12 @@ when it reconnects and to the dashboard when a browser reloads, so nobody
 retypes a name after a restart — and Node-RED's own `contextStorage` is
 commented out in `settings.js:315`, so flow context would not have survived one
 anyway.
+
+The Dee barcode/name field in the Setup tab publishes a separate retained
+`tracker_dcs/dee` message. The recorder stores the latest entered operator,
+station, site and Dee identifier in MongoDB `tracker_dcs.context`
+(`_id: "current"`). It also copies the fresh values into each run document.
+A Dee entry older than 12 hours is omitted from new runs until entered again.
 
 The shift is captured when the run **starts**, not when it finishes, so a long
 run is attributed to whoever launched it, and changing the field mid-run does
@@ -243,6 +250,7 @@ ph2_acf/output/<fc7>    start          -> open a record, snapshot Results/
                         end | error    -> close, wait, match the directory
 cablingmap/output       start          -> remember the sector spec
 tracker_dcs/shift       retained       -> who is on shift, read at `start`
+tracker_dcs/dee         retained       -> Dee barcode/name, read at `start`
 ```
 
 The run directory is matched by diffing a snapshot of `Results/` taken at

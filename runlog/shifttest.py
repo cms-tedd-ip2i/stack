@@ -83,6 +83,38 @@ class Shift(unittest.TestCase):
         self.assertEqual(lg.current_shift()["operator"], "A. Purohit")
         self.assertIsNone(lg.current_shift()["station"])
 
+    def test_current_context_is_written_with_dee_and_shift(self):
+        calls = []
+
+        class FakeCollection:
+            def update_one(self, query, update, upsert=False):
+                calls.append((query, update, upsert))
+
+        lg = logger({"operator": "A. Purohit", "station": "LyoCMSMu03",
+                     "since": iso(0)})
+        lg.dee = {"identifier": "DEE-123", "since": iso(0)}
+        lg.context_coll = FakeCollection()
+        lg.store_context()
+        self.assertEqual(calls[0][0], {"_id": "current"})
+        self.assertTrue(calls[0][2])
+        saved = calls[0][1]["$set"]
+        self.assertEqual(saved["operator"], "A. Purohit")
+        self.assertEqual(saved["station"], "LyoCMSMu03")
+        self.assertEqual(saved["dee_identifier"], "DEE-123")
+
+    def test_dee_is_snapshotted_separately_from_shift(self):
+        lg = logger({"operator": "First", "since": iso(1)})
+        lg.dee = {"identifier": "DEE-123", "since": iso(0)}
+        self.assertEqual(lg.current_dee()["identifier"], "DEE-123")
+        self.assertEqual(lg.current_shift()["operator"], "First")
+        lg.dee = {"identifier": "DEE-456", "since": iso(0)}
+        self.assertEqual(lg.current_dee()["identifier"], "DEE-456")
+
+    def test_stale_dee_is_not_attached_to_a_run(self):
+        lg = logger()
+        lg.dee = {"identifier": "OLD-DEE", "since": iso(13)}
+        self.assertEqual(lg.current_dee(), {})
+
     def test_the_run_keeps_the_shift_it_started_under(self):
         lg = logger({"operator": "First", "since": iso(1)})
         captured = lg.current_shift()
@@ -112,6 +144,12 @@ class ShiftMessage(unittest.TestCase):
         self.assertEqual(lg.shift["operator"], "A. Purohit",
                          "a bad message must not clear a good shift")
 
+    def test_dee_message_is_received(self):
+        lg = rl.RunLogger()
+        lg._handle(self.FakeMsg(rl.DEE_TOPIC,
+                                {"identifier": "DEE-123", "since": iso(0)}))
+        self.assertEqual(lg.dee["identifier"], "DEE-123")
+
     def test_the_shift_topic_is_subscribed(self):
         seen = {}
 
@@ -121,6 +159,7 @@ class ShiftMessage(unittest.TestCase):
 
         rl.RunLogger().on_connect(FakeClient(), None, None, 0)
         self.assertIn(rl.SHIFT_TOPIC, seen["topics"])
+        self.assertIn(rl.DEE_TOPIC, seen["topics"])
 
 
 class Document(unittest.TestCase):
@@ -138,6 +177,12 @@ class Document(unittest.TestCase):
 
     def build(self, **kw):
         return build_document(self.run_dir, None, **kw)
+
+    def test_dee_identifier_is_top_level(self):
+        doc = self.build(dee={"identifier": "DEE-123",
+                              "since": "2026-12-11T12:00:00Z"})
+        self.assertEqual(doc["dee_identifier"], "DEE-123")
+        self.assertEqual(doc["dee_set_at"], "2026-12-11T12:00:00Z")
 
     def test_fields_are_top_level(self):
         doc = self.build(shift={"operator": "A. Purohit", "station": "cold box",

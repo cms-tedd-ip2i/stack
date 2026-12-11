@@ -70,6 +70,7 @@ COMMAND_WILDCARD = "ph2_acf/commands/#"
 OUTPUT_WILDCARD = "ph2_acf/output/#"
 CABLINGMAP_OUTPUT = "cablingmap/output"
 SHIFT_TOPIC = "tracker_dcs/shift"
+DEE_TOPIC = "tracker_dcs/dee"
 
 # The test centre. Deliberately configuration and not a dashboard field: it is
 # the same for every run on this host, so making someone retype it per shift
@@ -100,12 +101,15 @@ def reported_run_number(lines):
 class RunLogger:
     def __init__(self):
         self.lock = threading.Lock()
+        self.context_write_lock = threading.Lock()
         self.pending_request = {}     # fc7_id -> last command payload
         self.open_runs = {}           # fc7_id -> in-flight record
         self.sector = None            # last cablingmap generation spec
         self.shift = {}               # retained tracker_dcs/shift
+        self.dee = {}                 # retained tracker_dcs/dee
         self.mongo = None
         self.coll = None
+        self.context_coll = None
         self.fs = None
         self.stop = threading.Event()
 
@@ -118,12 +122,13 @@ class RunLogger:
             client.admin.command("ping")
             db = client[MONGO_DB]
             self.mongo, self.coll, self.fs = client, db["runs"], gridfs.GridFS(db)
+            self.context_coll = db["context"]
             ensure_indexes(self.coll)
             log.info("connected to %s/%s", MONGO_URI, MONGO_DB)
             return True
         except PyMongoError as e:
             log.warning("mongo unavailable (%s); will retry", e)
-            self.mongo = self.coll = self.fs = None
+            self.mongo = self.coll = self.context_coll = self.fs = None
             return False
 
     def store(self, doc):
@@ -140,6 +145,30 @@ class RunLogger:
             self.coll = None
             self._spool(doc)
 
+    def store_context(self):
+        """Keep the most recent entered setup metadata in MongoDB."""
+        # Serialise writes so a slow older update cannot overwrite a newer one.
+        with self.context_write_lock:
+            with self.lock:
+                shift = dict(self.shift)
+                dee = dict(self.dee)
+            if self.context_coll is None and not self.connect_mongo():
+                return
+            try:
+                self.context_coll.update_one(
+                    {"_id": "current"}, {"$set": {
+                        "operator": shift.get("operator") or None,
+                        "station": shift.get("station") or None,
+                        "location": SITE,
+                        "shift_set_at": shift.get("since") or None,
+                        "dee_identifier": dee.get("identifier") or None,
+                        "dee_set_at": dee.get("since") or None,
+                        "updated_at": utcnow(),
+                    }}, upsert=True)
+            except PyMongoError as exc:
+                log.warning("could not store setup context: %s", exc)
+                self.context_coll = None
+
     def _spool(self, doc):
         """Mongo is down: keep the metadata rather than lose the run."""
         spool = Path("/tmp/runlog_spool")
@@ -155,7 +184,8 @@ class RunLogger:
     def on_connect(self, client, userdata, flags, rc, properties=None):
         log.info("connected to broker rc=%s", rc)
         client.subscribe([(COMMAND_WILDCARD, 0), (OUTPUT_WILDCARD, 0),
-                          (CABLINGMAP_OUTPUT, 0), (SHIFT_TOPIC, 0)])
+                          (CABLINGMAP_OUTPUT, 0), (SHIFT_TOPIC, 0),
+                          (DEE_TOPIC, 0)])
 
     def on_message(self, client, userdata, msg):
         try:
@@ -174,9 +204,19 @@ class RunLogger:
             if isinstance(payload, dict):
                 with self.lock:
                     self.shift = payload
+                threading.Thread(target=self.store_context, daemon=True).start()
                 log.info("shift: operator=%r station=%r since=%r",
                          payload.get("operator"), payload.get("station"),
                          payload.get("since"))
+            return
+
+        if topic == DEE_TOPIC:
+            if isinstance(payload, dict):
+                with self.lock:
+                    self.dee = payload
+                threading.Thread(target=self.store_context, daemon=True).start()
+                log.info("dee: identifier=%r since=%r",
+                         payload.get("identifier"), payload.get("since"))
             return
 
         if topic == CABLINGMAP_OUTPUT:
@@ -199,11 +239,13 @@ class RunLogger:
         if event == "start":
             with self.lock:
                 shift = self.current_shift()
+                dee = self.current_dee()
                 self.open_runs[fc7] = {
                     "started": utcnow(),
                     "request": self.pending_request.pop(fc7, {}),
                     "sector": self.sector,
                     "shift": shift,
+                    "dee": dee,
                     "lines": [],
                 }
             log.info("run opened on %s (operator=%r station=%r)", fc7,
@@ -262,6 +304,25 @@ class RunLogger:
         return {"operator": operator or None, "station": station or None,
                 "since": since}
 
+    def current_dee(self):
+        """Return the recently entered Dee identifier, or an empty dict."""
+        dee = self.dee or {}
+        identifier = str(dee.get("identifier") or "").strip()
+        since = dee.get("since")
+        if not identifier or not since:
+            return {}
+        try:
+            set_at = datetime.datetime.fromisoformat(
+                str(since).replace("Z", "+00:00"))
+            if set_at.tzinfo is None:
+                set_at = set_at.replace(tzinfo=datetime.timezone.utc)
+            age_h = (utcnow() - set_at).total_seconds() / 3600.0
+        except ValueError:
+            return {}
+        if age_h > SHIFT_MAX_AGE_H:
+            return {}
+        return {"identifier": identifier, "since": since}
+
     # ------------------------------------------------------------- finalise
     @staticmethod
     def _snapshot():
@@ -310,7 +371,7 @@ class RunLogger:
             started=rec["started"], ended=rec["ended"], status=rec["status"],
             xml_path=xml_path, dcs_path=dcs_path, sector=rec["sector"],
             host_prefix=RESULTS_HOST_PREFIX,
-            shift=rec.get("shift"), location=SITE)
+            shift=rec.get("shift"), dee=rec.get("dee"), location=SITE)
         doc["fc7_id"] = fc7
         doc["run"] = run_number
         doc["run_identity_source"] = "ph2acf_start_banner" if run_number is not None else "unresolved"

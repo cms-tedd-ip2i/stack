@@ -177,7 +177,7 @@ def run_number(run_dir: Path) -> int | None:
 def build_document(run_dir: Path, fs, *, request=None, log_lines=None,
                    started=None, ended=None, status=None,
                    xml_path=None, dcs_path=None, sector=None,
-                   host_prefix=None, shift=None, location=None) -> dict:
+                   host_prefix=None, shift=None, dee=None, location=None) -> dict:
     """One run document, from whatever is known about the run.
 
     `shift` is who was on shift when the run started - {"operator", "station",
@@ -217,6 +217,7 @@ def build_document(run_dir: Path, fs, *, request=None, log_lines=None,
                 break
 
     shift = shift or {}
+    dee = dee or {}
     doc = {
         "run": run_number(run_dir) if run_dir else None,
         "status": status,
@@ -232,6 +233,8 @@ def build_document(run_dir: Path, fs, *, request=None, log_lines=None,
         "station": shift.get("station") or None,
         "location": location or None,
         "shift_set_at": shift.get("since") or None,
+        "dee_identifier": dee.get("identifier") or None,
+        "dee_set_at": dee.get("since") or None,
         "modules": [m["module"] for m in modules],
         "module_detail": modules,
         "hardware": hardware,
@@ -258,6 +261,7 @@ def ensure_indexes(coll):
     coll.create_index("operator")                      # every run one person took
     coll.create_index("station")
     coll.create_index("location")
+    coll.create_index("dee_identifier")
     coll.create_index("request.calibration")
     coll.create_index("config.xml_used.sha256")        # same config, which runs
     coll.create_index("hardware.target_ip")
