@@ -288,8 +288,30 @@ class Ph2ACFController:
             time.sleep(0.1)
         job.join(timeout=20)
         if job.is_alive():
-            self._publish_event(fc7_id, "error", line=(
-                "%s did not stop; next command must not start." % name))
+            # The thread has outlived its process. Holding the registration
+            # buys nothing -- there is no hardware process left to supervise --
+            # while keeping it refuses every later command on this FC7, because
+            # nothing else in this file ever removes an entry from self._jobs.
+            # Release the board and say so, rather than wedging the sector
+            # until the container is restarted.
+            with self._jobs_lock:
+                if self._jobs.get(fc7_id) is job:
+                    self._jobs.pop(fc7_id, None)
+                    self._job_names.pop(fc7_id, None)
+                orphan = self._processes.pop(fc7_id, None)
+            if orphan is not None:
+                self._terminate_process(orphan, grace=1)
+                try:
+                    # Closing the pipe is what unblocks a reader parked in
+                    # readline; the thread is a daemon and unwinds on its own.
+                    if orphan.stdout is not None:
+                        orphan.stdout.close()
+                except OSError:
+                    pass
+            self._publish_event(
+                fc7_id, "stopped", calibration=name.split(":", 1)[1],
+                line=("%s did not exit cleanly; its process was killed and the "
+                      "FC7 released." % name))
         else:
             self._publish_event(fc7_id, "stopped", calibration=name.split(":", 1)[1],
                                 line="Calibration stopped; FC7 released.")
@@ -460,7 +482,18 @@ class Ph2ACFController:
                 return 0
 
             process.stdout.close()
-            return_code = process.wait()
+            try:
+                # Never wait unbounded. If the group leader is gone but a child
+                # still holds the group open, this call would park the job
+                # thread for ever and take the FC7 with it.
+                return_code = process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                logger.warning("%s did not exit within 30s; killing its group",
+                               command)
+                self._terminate_process(process, grace=1)
+                return_code = process.poll()
+                if return_code is None:
+                    return_code = -9
             # A shell can exit while runCalibration remains in its process
             # group. Never leave that child running behind a finished job.
             self._terminate_process(process, grace=1)
@@ -468,12 +501,24 @@ class Ph2ACFController:
             if return_code == 0:
                 self._publish_event(fc7_id, "end", return_code=0, line="Command completed successfully.")
             else:
-                self._publish_event(
-                    fc7_id,
-                    "end",
-                    return_code=return_code,
-                    line=f"Command failed with return code {return_code}.",
-                )
+                stop_event = self._stop_requested.get(fc7_id)
+                if stop_event is not None and stop_event.is_set():
+                    # Our own SIGTERM comes back as a negative return code.
+                    # Calling that a failure tells the operator the board
+                    # faulted when in fact they stopped it themselves.
+                    self._publish_event(
+                        fc7_id,
+                        "end",
+                        return_code=return_code,
+                        line="Command stopped on request.",
+                    )
+                else:
+                    self._publish_event(
+                        fc7_id,
+                        "end",
+                        return_code=return_code,
+                        line=f"Command failed with return code {return_code}.",
+                    )
             return return_code
         except Exception as exc:
             logger.exception("Error while running %s", command)
