@@ -14,8 +14,8 @@ Why this is a separate service from runlog.py
 ---------------------------------------------
 runlog.py publishes to NO topic, which is what makes it trivially auditable as
 unable to start a test or touch the CAEN crate. This one has to publish, so it
-lives apart and keeps that property intact. It is READ-ONLY on Mongo: the only
-verbs used are find/aggregate/distinct, and it mounts no results directory.
+lives apart and keeps that property intact. It reads run records and appends operator observations to a separate Mongo
+collection. It mounts no results directory and never sends hardware commands.
 
 Protocol
 --------
@@ -205,6 +205,7 @@ class Api:
         return {
             "row": self._row(d),
             "request": d.get("request") or {},
+            "observations": self.op_observations({"run": run}),
             "sector": d.get("sector"),
             "shift_set_at": d.get("shift_set_at"),
             "hardware": d.get("hardware") or {},
@@ -272,9 +273,48 @@ class Api:
                 "newest_day": (newest or {}).get("day"),
                 "modules": len([m for m in coll.distinct("modules") if m])}
 
+    def observation_collection(self):
+        return self.need_mongo().database["observations"]
+
+    @staticmethod
+    def observation_run(value):
+        if value is None or value == "":
+            return None
+        if isinstance(value, bool) or not str(value).isdigit():
+            raise ValueError("run number must be a non-negative integer")
+        return int(value)
+
+    def op_add_observation(self, req):
+        text = req.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("write an observation before saving")
+        text = text.strip()
+        if len(text) > 4000:
+            raise ValueError("observation exceeds 4000 characters")
+        rid = req.get("id")
+        if not isinstance(rid, str) or not rid or len(rid) > 100:
+            raise ValueError("a request ID is required")
+        doc = {"_id": rid, "text": text,
+               "run": self.observation_run(req.get("run")),
+               "created_at": datetime.datetime.now(datetime.timezone.utc)}
+        coll = self.observation_collection()
+        coll.update_one({"_id": rid}, {"$setOnInsert": doc}, upsert=True)
+        saved = coll.find_one({"_id": rid})
+        if saved["text"] != text or saved.get("run") != doc["run"]:
+            raise ValueError("request ID was already used for a different observation")
+        return saved
+
+    def op_observations(self, req):
+        query = {}
+        if req.get("run") is not None and req.get("run") != "":
+            query["run"] = self.observation_run(req["run"])
+        return list(self.observation_collection().find(query)
+                    .sort("created_at", -1).limit(100))
+
     OPS = {"days": op_days, "runs": op_runs, "run": op_run, "log": op_log,
            "config": op_config, "module": op_module, "modules": op_modules,
-           "stats": op_stats}
+           "stats": op_stats, "add_observation": op_add_observation,
+           "observations": op_observations}
 
     # ----------------------------------------------------------------- mqtt
     def on_connect(self, client, userdata, flags, rc, properties=None):

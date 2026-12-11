@@ -24,9 +24,8 @@ a blank operator, but yesterday's operator quietly attached to today's runs. So
 anything older than SHIFT_MAX_AGE_H is treated as unset. An unattributed run is
 a correct record; a confidently wrong one is not.
 
-Run directories are matched by snapshotting Results/ at `start` and taking
-whatever is new at `end`. daq_lyon's end event does not carry the run number -
-and it hardcodes return_code=0 (daq_lyon.py:228) - so neither is trusted here.
+Run directories are matched to the Run N started banner in each FC7's own
+output stream. Directory creation order cannot identify concurrent runs.
 """
 from __future__ import annotations
 
@@ -34,6 +33,7 @@ import datetime
 import json
 import logging
 import os
+import re
 import signal
 import sys
 import threading
@@ -79,6 +79,22 @@ SITE = os.environ.get("SITE") or None
 # How long a retained shift message is believed. Past this the run is recorded
 # with no operator rather than with a stale one.
 SHIFT_MAX_AGE_H = float(os.environ.get("SHIFT_MAX_AGE_H", "12"))
+
+
+ANSI_SGR_RE = re.compile(r"\x1b\[[0-9;]*m")
+RUN_STARTED_RE = re.compile(r"\bRun (\d+) started\s*$")
+
+
+def reported_run_number(lines):
+    """Use only this job's explicit allocation banner; never guess by mtime."""
+    numbers = set()
+    for line in lines:
+        match = RUN_STARTED_RE.search(ANSI_SGR_RE.sub("", line).strip())
+        if match:
+            numbers.add(int(match.group(1)))
+    if len(numbers) > 1:
+        raise ValueError(f"conflicting run numbers in one FC7 stream: {sorted(numbers)}")
+    return next(iter(numbers)) if numbers else None
 
 
 class RunLogger:
@@ -189,7 +205,6 @@ class RunLogger:
                     "sector": self.sector,
                     "shift": shift,
                     "lines": [],
-                    "before": self._snapshot(),
                 }
             log.info("run opened on %s (operator=%r station=%r)", fc7,
                      shift.get("operator"), shift.get("station"))
@@ -259,16 +274,23 @@ class RunLogger:
         # Ph2_ACF is still flushing when the completion marker appears.
         time.sleep(SETTLE_SECONDS)
 
-        new = sorted(self._snapshot() - rec["before"])
         run_dir = None
-        if len(new) == 1:
-            run_dir = RESULTS_DIR / new[0]
-        elif new:
-            log.warning("%d new run dirs (%s); taking the newest", len(new), new)
-            run_dir = max((RESULTS_DIR / n for n in new),
-                          key=lambda p: p.stat().st_mtime)
-        else:
-            log.warning("no new run directory for the run on %s", fc7)
+        identity_note = None
+        try:
+            run_number = reported_run_number(rec["lines"])
+        except ValueError as exc:
+            run_number = None
+            identity_note = str(exc)
+        if run_number is not None:
+            candidate = RESULTS_DIR / f"Run_{run_number}"
+            if candidate.is_dir():
+                run_dir = candidate
+            else:
+                identity_note = f"Reported Run_{run_number}, but its results directory is missing"
+        elif identity_note is None:
+            identity_note = "No run-allocation banner received; no results directory inferred"
+        if identity_note:
+            log.warning("%s: %s", fc7, identity_note)
 
         req = rec["request"] or {}
         xml_name = req.get("xml_file")
@@ -290,6 +312,10 @@ class RunLogger:
             host_prefix=RESULTS_HOST_PREFIX,
             shift=rec.get("shift"), location=SITE)
         doc["fc7_id"] = fc7
+        doc["run"] = run_number
+        doc["run_identity_source"] = "ph2acf_start_banner" if run_number is not None else "unresolved"
+        if identity_note:
+            doc["note"] = identity_note
         self.store(doc)
 
     # ------------------------------------------------------------ heartbeat

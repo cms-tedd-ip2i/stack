@@ -138,6 +138,8 @@ xml_filename: sector_test_s{sector}_fc7_{fc7}_{type}.xml
 # (sector_test_fc7_2_2S.xml has groups 0-3 on L8 and 4-8 on L12;
 # sector_test_fc7_1_PS5G_2June.xml has 1,2,3 on L8 and 5 on L12). cablingmap
 # numbers channels from 1, so that becomes 1-4 on L8 and 5-12 on L12.
+# These are cabling labels, not XML IDs: the generator writes Id = channel - 1.
+# The resulting XML IDs are 0-3 on L8 and 4-11 on L12.
 # A channel not listed here is an error, not a silent default.
 # If the crate is cabled differently, fix it HERE -- a wrong FMC makes the
 # link fail to come up; it does not damage anything.

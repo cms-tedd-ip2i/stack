@@ -33,6 +33,7 @@ import subprocess
 import sys
 import threading
 import time
+import re
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
@@ -108,6 +109,13 @@ def fc7_detail(manifest, daq_dir=None):
             "file": entry.get("file"),
             "ip": entry.get("ip"),
             "groups": entry.get("groups"),
+            # The generated XML records the physical module beside each
+            # OpticalGroup. Keep this mapping with the published sector event
+            # so Global View can bias only the enabled FC7s' HV channels.
+            "modules": sorted(set(re.findall(
+                r"<!--\s+\S+ module (\S+) \(ring",
+                (root / entry["file"]).read_text() if root and
+                (root / entry["file"]).is_file() else ""))),
             "types": types,
             # The single module type when there is one, so the dashboard can
             # resolve a generic calibration name ("QuickTest") to its PS or 2S

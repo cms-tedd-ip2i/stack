@@ -144,6 +144,9 @@ class Ph2ACFController:
         self._connect_with_retry(connect_retries, retry_delay)
         self.mqtt_client.loop_start()
         self._jobs = {}
+        self._job_names = {}
+        self._processes = {}
+        self._stop_requested = {}
         self._jobs_lock = threading.Lock()
         # Held from launching a calibration until it has taken its run
         # number, so a sector started in one go cannot hand two FC7s the
@@ -251,7 +254,45 @@ class Ph2ACFController:
                 daemon=True,
             )
             self._jobs[fc7_id] = thread
+            self._job_names[fc7_id] = name
+            self._stop_requested[fc7_id] = threading.Event()
             thread.start()
+
+    def stop_job(self, fc7_id, monitoronly=False):
+        """Stop a calibration; acknowledge only after its process has exited."""
+        with self._jobs_lock:
+            job = self._jobs.get(fc7_id)
+            name = self._job_names.get(fc7_id)
+            if not job or not job.is_alive():
+                self._publish_event(fc7_id, "stopped",
+                                    calibration="monitoronly" if monitoronly else name,
+                                    line="No active calibration running.")
+                return
+            if not name or not name.startswith("calibration:") or (
+                    monitoronly and name != "calibration:monitoronly"):
+                self._publish_event(fc7_id, "error", line=(
+                    "Cannot stop calibration: %s is running." % name))
+                return
+            self._stop_requested[fc7_id].set()
+        threading.Thread(target=self._finish_stop, args=(fc7_id, job, name),
+                         daemon=True).start()
+
+    def _finish_stop(self, fc7_id, job, name):
+        deadline = time.time() + 10
+        while job.is_alive() and time.time() < deadline:
+            with self._jobs_lock:
+                process = self._processes.get(fc7_id)
+            if process:
+                self._terminate_process(process, grace=5)
+                break
+            time.sleep(0.1)
+        job.join(timeout=20)
+        if job.is_alive():
+            self._publish_event(fc7_id, "error", line=(
+                "%s did not stop; next command must not start." % name))
+        else:
+            self._publish_event(fc7_id, "stopped", calibration=name.split(":", 1)[1],
+                                line="Calibration stopped; FC7 released.")
 
     @staticmethod
     def _with_ph2_environment(command):
@@ -268,7 +309,7 @@ class Ph2ACFController:
         return any(text.endswith(marker) for marker in markers)
 
     @staticmethod
-    def _terminate_process(process, grace=15):
+    def _terminate_process(process, grace=5):
         """Stop a finished-but-unexiting command, and everything it spawned.
 
         The whole process GROUP is signalled, not just `process`. The command
@@ -277,25 +318,30 @@ class Ph2ACFController:
         would orphan runCalibration, which keeps the FC7 held and leaves the
         next run failing for a reason that is no longer visible anywhere.
         """
-        if process.poll() is not None:
-            return
-        try:
-            pgid = os.getpgid(process.pid)
-        except ProcessLookupError:
-            return
-
+        # start_new_session=True makes the Popen PID the process-group ID.
+        # Bash may exit before runCalibration; the child can remain in this
+        # group as an orphan, so do not return just because Popen has exited.
+        pgid = process.pid
         try:
             os.killpg(pgid, signal.SIGTERM)
-            process.wait(timeout=grace)
-            return
-        except subprocess.TimeoutExpired:
-            logger.warning("pid %s ignored SIGTERM after %ss; sending SIGKILL", process.pid, grace)
         except ProcessLookupError:
             return
-
+        deadline = time.time() + grace
+        while time.time() < deadline:
+            process.poll()  # reap the group leader if it exited
+            try:
+                os.killpg(pgid, 0)
+            except ProcessLookupError:
+                return
+            except PermissionError:
+                logger.warning("cannot inspect process group %s after SIGTERM", pgid)
+                return
+            time.sleep(0.1)
+        logger.warning("process group %s remains after SIGTERM; sending SIGKILL", pgid)
         try:
             os.killpg(pgid, signal.SIGKILL)
-            process.wait(timeout=5)
+        except ProcessLookupError:
+            pass
         except Exception:
             logger.exception("could not kill process group %s", pgid)
 
@@ -376,6 +422,11 @@ class Ph2ACFController:
                 # the command and its children together.
                 start_new_session=True,
             )
+            with self._jobs_lock:
+                self._processes[fc7_id] = process
+                stopping = self._stop_requested.get(fc7_id)
+            if stopping and stopping.is_set():
+                self._terminate_process(process, grace=5)
 
             if gate is not None:
                 self._open_run_number_gate(lines_before)
@@ -401,6 +452,7 @@ class Ph2ACFController:
                     line="Test finished - releasing the board so the next command can run.",
                 )
                 self._terminate_process(process)
+                process.wait(timeout=5)
                 process.stdout.close()
                 self._publish_event(
                     fc7_id, "end", return_code=0, line="Command completed successfully."
@@ -409,6 +461,9 @@ class Ph2ACFController:
 
             process.stdout.close()
             return_code = process.wait()
+            # A shell can exit while runCalibration remains in its process
+            # group. Never leave that child running behind a finished job.
+            self._terminate_process(process, grace=1)
 
             if return_code == 0:
                 self._publish_event(fc7_id, "end", return_code=0, line="Command completed successfully.")
@@ -425,6 +480,13 @@ class Ph2ACFController:
             self._publish_event(fc7_id, "error", line=f"{type(exc).__name__}: {exc}")
             return -1
         finally:
+            if "process" in locals():
+                # Exceptions in stream handling must not leave the hardware
+                # process alive after the job thread has finished.
+                self._terminate_process(process, grace=1)
+            with self._jobs_lock:
+                if self._processes.get(fc7_id) is locals().get("process"):
+                    self._processes.pop(fc7_id, None)
             # A launch that threw before the gate opened must not strand it,
             # or the rest of the sector never starts.
             if gate is not None and not gate_open:
@@ -462,6 +524,26 @@ class Ph2ACFController:
     def on_message(self, client, userdata, msg):
         try:
             logger.info(f"Received message on {msg.topic}: {msg.payload.decode()}")
+
+            if msg.topic == "ph2_acf/commands/stop_monitoronly":
+                try:
+                    payload = json.loads(msg.payload.decode())
+                    fc7_id = payload.get("fc7_id")
+                    if fc7_id:
+                        self.stop_job(fc7_id, monitoronly=True)
+                except (ValueError, TypeError) as exc:
+                    logger.error("Invalid stop_monitoronly request: %s", exc)
+                return
+
+            if msg.topic == "ph2_acf/commands/stop_calibration":
+                try:
+                    payload = json.loads(msg.payload.decode())
+                    fc7_id = payload.get("fc7_id")
+                    if fc7_id:
+                        self.stop_job(fc7_id)
+                except (ValueError, TypeError) as exc:
+                    logger.error("Invalid stop_calibration request: %s", exc)
+                return
 
             if msg.topic == "ph2_acf/commands/configure_fpga":
                 try:
@@ -682,11 +764,14 @@ class Ph2ACFController:
                 f"fpgaconfig -c {shlex.quote(xml_file)} "
                 f"-i {shlex.quote(frm_name_bs)}"
             )
-            self._stream_command(
+            rc = self._stream_command(
                 fc7_id,
                 activate_command,
                 f"Activate firmware on {fc7_id}",
             )
+            if rc == 0:
+                self._publish_event(fc7_id, "configured",
+                                    line="FPGA configured successfully.")
 
         except subprocess.CalledProcessError as exc:
             error_output = (exc.stdout or "") + (exc.stderr or "")

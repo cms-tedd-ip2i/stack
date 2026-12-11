@@ -277,8 +277,8 @@ def invert_fmc_assignment(fmc_assignment: dict) -> dict:
 def build_fc7_xml(template_path: Path, ip: str, links: list[dict],
                   channel_fmc: dict) -> ET.ElementTree:
     """Clone the template and give it exactly one OpticalGroup per installed
-    module, with Id set to the real optical channel number and FMCId set from
-    the channel -> FMC table.
+    module, with zero-based Id derived from the one-based cabling channel.
+    FMCId is looked up using the original one-based channel label.
 
     Every OpticalGroup in both templates is identical once Id and FMCId are
     ignored (verified), so cloning one prototype and setting those two
@@ -316,7 +316,8 @@ def build_fc7_xml(template_path: Path, ip: str, links: list[dict],
             f" {link['mfc_type']} module {link['module']} "
             f"(ring {link['ring']}) on FC7 {link['fc7']}.{ch} -> FMC {fmc} "))
         og = copy.deepcopy(proto)
-        og.set("Id", str(ch))
+        # Cabling labels are 1-based; Ph2_ACF optical-group IDs are 0-based.
+        og.set("Id", str(ch - 1))
         og.set("enable", "1")
         og.set("FMCId", fmc)
         beboard.append(og)
