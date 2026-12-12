@@ -12,12 +12,23 @@ import re
 import shlex
 import os
 import signal
+import faulthandler
 from os.path import exists, join, basename
 import paho.mqtt.client as mqtt
 import logging
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Dump every thread's Python stack into the container log on demand:
+#
+#     docker exec ph2acf-ph2_acf-1 kill -USR1 1
+#
+# Job threads have been seen to pile up with no hardware process left to
+# supervise, and /proc only reports the kernel wait channel ("futex"), which
+# cannot distinguish a join from a lock acquisition from an MQTT publish.
+# This registration is inert until the signal arrives.
+faulthandler.register(signal.SIGUSR1, all_threads=True, chain=False)
 
 # Colour sequences are kept in the text sent to Node-RED, so they have to be
 # stripped before output lines are compared against the markers below.
@@ -552,17 +563,41 @@ class Ph2ACFController:
         nothing else may wait on it.
         """
         request = "/tmp/potato_request.json"
+        def progress(state, **fields):
+            event = {"run_id": payload.get("run_id", ""), "state": state,
+                     "total": payload.get("module_total", 0), **fields}
+            self.mqtt_client.publish("ph2_acf/potato/progress", json.dumps(event))
         try:
             with open(request, "w") as handle:
                 json.dump(payload, handle)
-            finished = subprocess.run(
-                [sys.executable, POTATO_BUILDER, "--payload", request],
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=3600)
-            for line in finished.stdout.decode("utf-8", "replace").splitlines():
-                if line.strip():
-                    self.mqtt_client.publish("ph2_acf/output", line.strip())
+            progress("running", processed=0, created=0)
+            process = subprocess.Popen(
+                [sys.executable, "-u", POTATO_BUILDER, "--payload", request],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, bufsize=1)
+            timer = threading.Timer(3600, process.kill)
+            timer.start()
+            try:
+                for line in process.stdout:
+                    line = line.strip()
+                    if line.startswith("POTATO_PROGRESS "):
+                        try:
+                            event = json.loads(line[len("POTATO_PROGRESS "):])
+                            self.mqtt_client.publish("ph2_acf/potato/progress",
+                                                     json.dumps(event))
+                        except ValueError:
+                            logger.warning("Invalid POTATO progress: %s", line)
+                    elif line:
+                        self.mqtt_client.publish("ph2_acf/output", line)
+                code = process.wait()
+            finally:
+                timer.cancel()
+                process.stdout.close()
+            if code != 0:
+                progress("error", reason="POTATO builder exited with code %s" % code)
         except Exception as exc:
             logger.error("POTATO build failed: %s", exc)
+            progress("error", reason=str(exc))
             self.mqtt_client.publish(
                 "ph2_acf/output", "POTATO: build failed: %s" % exc)
 

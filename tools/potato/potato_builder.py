@@ -535,6 +535,15 @@ def main():
     log("window %s .. %s, %d FC7(s)"
         % (payload["start"], payload["stop"], len(payload.get("jobs", []))))
     made = []
+    processed = 0
+    total = max(0, int(payload.get("module_total", 0)))
+    def report(state, position=""):
+        event = {"run_id": payload.get("run_id", ""), "state": state,
+                 "processed": processed, "total": total,
+                 "created": len(made), "module": position}
+        sys.stdout.write("POTATO_PROGRESS " + json.dumps(event) + "\n")
+        sys.stdout.flush()
+    report("running")
     for job in payload.get("jobs", []):
         xml = resolve_xml(job.get("xml_file", ""))
         if not xml:
@@ -556,6 +565,10 @@ def main():
                                  catalogue, tokens, outdir)
             if built:
                 made.append(built)
+            processed += 1
+            report("running", position)
+    report("done" if total and len(made) == total else
+           "partial" if made else "error")
     log("%d file(s) in %s" % (len(made), outdir))
     return 0 if made else 1
 
