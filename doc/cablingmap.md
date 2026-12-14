@@ -673,3 +673,63 @@ hardware:
 ```bash
 python3 tools/test_firmware_map.py
 ```
+
+## Keeping the upstream CablingMap up to date
+
+The generator reads upstream CablingMap from `/opt/cablingmap`, bind-mounted
+from `CABLINGMAP_SRC` (see `docker-compose.cablingmap.yml`). mu03 cannot clone
+`cp3-cms/CablingMap` itself: the project belongs to CP3, `daqtedd` is a shared
+account, and a personal key does not belong on one. So the **clone lives on the
+Mac** and mu03 holds a synced copy.
+
+On the Mac, the clone is the `cablingmap` submodule of
+`integration-software-dee-files`:
+
+```
+git -C ~/Downloads/integration-software-dee-files pull --recurse-submodules
+rsync -az --exclude=.git --exclude=__pycache__ \
+    ~/Downloads/integration-software-dee-files/cablingmap/ \
+    lyocmsmu03.in2p3.fr:/home/daqtedd/cablingmap_src/cablingmap-current/
+```
+
+`cablingmap_src/CURRENT_REVISION.txt` records which revision was synced; update
+it by hand when you sync. The September 2025 snapshot stays at
+`cablingmap_src/cablingmap-master` as an untouched fallback, and it is what
+`CABLINGMAP_SRC` resolves to by default.
+
+### Before switching CABLINGMAP_SRC: diff the output
+
+Upstream changes can move module groups between FC7 boards. Generate from both
+trees and compare before pointing the stack at a new one:
+
+```
+mkdir -p config_staging/new config_staging/old
+CABLINGMAP_SRC=/home/daqtedd/cablingmap_src/cablingmap-current \
+  docker compose -f docker-compose.cablingmap.yml run --rm cablingmap \
+  --sector-file /opt/cablingmap-gen/sector.yaml --outdir /work/staging/new
+CABLINGMAP_SRC=/home/daqtedd/cablingmap_src/cablingmap-master \
+  docker compose -f docker-compose.cablingmap.yml run --rm cablingmap \
+  --sector-file /opt/cablingmap-gen/sector.yaml --outdir /work/staging/old
+diff -rq config_staging/old config_staging/new
+```
+
+### Status: a82d276 is HELD
+
+Synced 14 December 2026, **not** in use. Against the committed `sector.yaml`
+(TEDD_2 layer 2, surfaces 34, side +, bottom, sector 1):
+
+* `dcs.yaml` is byte-identical, so the CAEN channel mapping is unaffected.
+* `dee_layout.json` regenerates byte-identical, so the Global View Dee map
+  needs no update; `cablingMap.json` itself is unchanged since September 2025.
+* **FC7 2 and FC7 3 swap module types.** September gives FC7 2 = 2S x 11 and
+  FC7 3 = PS10G x 10; a82d276 gives FC7 2 = PS10G x 10 and FC7 3 = 2S x 11. The
+  IP addresses stay with the board number, so each board would be configured for
+  the other board type, and FC7 2 would come out with `firmware: null` because
+  no PS10G rule covers 10 modules.
+
+Whether that is an upstream fix or a regression has to be settled against how
+the uTCA crate is actually cabled, with the CablingMap authors, before
+`CABLINGMAP_SRC` is switched. The changed upstream files are
+`deeTestCabling.py`, `OpticalPP0.py`, `OpticalPP1.py` and `CablingDisplay.py`;
+a82d276 also adds `generate_xml_sector_tests.py` and `preheaters.json`, an
+upstream XML generator that overlaps this one.
