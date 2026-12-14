@@ -733,3 +733,33 @@ the uTCA crate is actually cabled, with the CablingMap authors, before
 `deeTestCabling.py`, `OpticalPP0.py`, `OpticalPP1.py` and `CablingDisplay.py`;
 a82d276 also adds `generate_xml_sector_tests.py` and `preheaters.json`, an
 upstream XML generator that overlaps this one.
+
+#### Sector 5 is unaffected
+
+Checked the same way against the sector actually under cold test, TEDD_2
+layer 1, surfaces 12, side +, top (DD 3 odd top), sector 5, 22 modules:
+
+```
+diff -rq config_staging/s5_old config_staging/s5_new
+# only generated.json differs, and only in its own outdir field
+```
+
+`dcs.yaml`, all three FC7 XMLs and all three firmware choices come out
+byte-identical from both trees: FC7 1 PS5G x 8, FC7 2 2S x 12, FC7 3 2S x 2. The
+FC7 2 / FC7 3 swap belongs to the DD 4 even bottom sector 1 spec and does not
+touch this one.
+
+So switching `CABLINGMAP_SRC` would change nothing for the current cold test.
+It is still held, because the swap would change DD 4 sector 1 for whoever
+generates it next and nobody has explained it yet; the cost of staying on the
+September tree meanwhile is zero.
+
+Two notes found while checking:
+
+* The three `ph2_acf/settings/sector_test_s5_*.xml` files are modified in the
+  working tree and byte-identical to what the generator produces, so they look
+  like promoted output that was never committed.
+* `cablingmap/sector.yaml` says its default reproduces `config_files/dcs.yaml`
+  exactly. It does not: the generator writes `chan:` keys and the committed file
+  has `channel:`, and the board numbers differ by one. Worth reconciling before
+  anyone trusts that sentence.
