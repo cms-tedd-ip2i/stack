@@ -1,0 +1,7 @@
+# A snapshot of the assembly software's database, copied from lyocms20.
+# Not ours to version: lyocms20 owns the parts tree, and the file is large
+# and goes stale. Fetch it with the command in doc/cmsdb.md.
+mock.db
+mock.db-journal
+__pycache__/
+*.pyc

@@ -1,0 +1,63 @@
+# Construction-database facility: reads which modules are integrated on a Dee,
+# records test results, and projects the subset CMS would accept.
+#
+# Joins the run log's network rather than running a second Mongo. The run log
+# already holds what a run produced, which is most of what would eventually be
+# uploaded, so a separate database here would mean two stores of the same facts.
+#
+# CONSEQUENCE: the run log must be up first, because it owns the network. With
+# it down, this service fails to start with "network runlog_default not found",
+# which is the honest error -- there is nowhere to write.
+#
+#   docker compose -f docker-compose.runlog.yml --profile log up -d
+#   docker compose -f docker-compose.cmsdb.yml --profile cmsdb up -d
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+networks:
+  default:
+    name: runlog_default
+    external: true
+
+services:
+  # The only container here. It can read the parts snapshot, read and write its
+  # own collection, and publish on cmsdb/result. It cannot upload to CMS: the
+  # central backend refuses to construct, so there is no code path from this
+  # container to cmsdca.cern.ch.
+  cmsdb:
+    profiles: ["cmsdb"]
+    build: ./cmsdb
+    image: cmsdb:local
+    restart: unless-stopped
+    logging: *default-logging
+    user: "1000:1000"
+    volumes:
+      # Read-only, including the parts snapshot inside it. The parts tree is
+      # owned by the assembly software on lyocms20; this stack is a reader, and
+      # the mount makes that checkable rather than merely intended.
+      - ./cmsdb:/opt/cmsdb:ro
+    environment:
+      - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=tracker_dcs
+      - CMSDB_COLLECTION=cmsdb_submissions
+      # Defaults to the mock, never to Central. The mock's serials are
+      # generated; records built from them are marked as such for life.
+      - CMSDB_PARTS_BACKEND=${CMSDB_PARTS_BACKEND:-mock}
+      - CMSDB_PARTS_DB=/opt/cmsdb/mock.db
+      - SITE=${SITE:-IP2I Lyon}
+      - PYTHONDONTWRITEBYTECODE=1
+    working_dir: /opt
+    command: ["python", "-m", "cmsdb.service"]
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import os,sys,time; p='/tmp/cmsdb.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 90 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
