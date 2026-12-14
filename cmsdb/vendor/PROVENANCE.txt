@@ -1,0 +1,3 @@
+Vendored verbatim from lyocms20:/localhome/daqtedd/assembly-software
+on 2026-12-14. SOURCE OF TRUTH IS THAT FILE - do not edit here.
+Re-copy if the assembly software's parts schema changes.

@@ -1,0 +1,13 @@
+# Pinned to major versions, as elsewhere in this stack.
+
+# VERSION2 callbacks, same as daq_lyon.py and cablingmap/mqtt_listener.py.
+paho-mqtt>=2.0,<3
+
+# pymongo 4.x; gridfs ships inside it, so it is not a separate requirement.
+pymongo>=4.6,<5
+
+# Held below 2.0 deliberately. vendor/mock_database.py is copied verbatim from
+# the assembly software on lyocms20, which is on 1.4; keeping the same major
+# version means a re-copy of that file cannot land us on an API that moved
+# under it. Nothing here needs 2.x.
+SQLAlchemy>=1.4,<2
