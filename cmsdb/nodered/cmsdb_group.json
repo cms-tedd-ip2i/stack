@@ -1,0 +1,365 @@
+[
+    {
+        "id": "cmsdbflow0000001",
+        "type": "tab",
+        "label": "CMS DB",
+        "disabled": false,
+        "info": "Construction-database panel.\n\nReads only. A Dee barcode goes in, the modules integrated on it come back from the cmsdb service (cmsdb/query -> cmsdb/result), and stored test results can be reviewed with the CMS rows they would produce.\n\nThere is deliberately no upload button: the mapping from DCS measurements to construction-database columns is not decided, and the central loader URL in the assembly software points at production. See doc/cmsdb.md.",
+        "env": []
+    },
+    {
+        "id": "cmsdbuitab000001",
+        "type": "ui_tab",
+        "name": "CMS DB",
+        "icon": "dashboard",
+        "order": 22,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "cmsdbgrpdee00001",
+        "type": "ui_group",
+        "name": "Dee",
+        "tab": "cmsdbuitab000001",
+        "order": 1,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "cmsdbgrpmod00001",
+        "type": "ui_group",
+        "name": "Modules integrated on this Dee",
+        "tab": "cmsdbuitab000001",
+        "order": 2,
+        "disp": true,
+        "width": 24,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "cmsdbgrprec00001",
+        "type": "ui_group",
+        "name": "Stored test results",
+        "tab": "cmsdbuitab000001",
+        "order": 3,
+        "disp": true,
+        "width": 30,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "cmsdbin000000001",
+        "type": "ui_text_input",
+        "z": "cmsdbflow0000001",
+        "name": "Dee barcode",
+        "label": "Dee barcode",
+        "tooltip": "scan or type, e.g. BARCODE00033 (serial works too)",
+        "group": "cmsdbgrpdee00001",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "mode": "text",
+        "delay": 0,
+        "topic": "barcode",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 170,
+        "y": 120,
+        "wires": [
+            [
+                "cmsdbfnq00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbbtn00000001",
+        "type": "ui_button",
+        "z": "cmsdbflow0000001",
+        "name": "Look up",
+        "group": "cmsdbgrpdee00001",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Look up",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "search",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "lookupbtn",
+        "topicType": "str",
+        "x": 160,
+        "y": 180,
+        "wires": [
+            [
+                "cmsdbfnq00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbbtn00000002",
+        "type": "ui_button",
+        "z": "cmsdbflow0000001",
+        "name": "Mapping",
+        "group": "cmsdbgrpdee00001",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Mapping",
+        "tooltip": "which CMS columns are filled, and what is missing",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "help_outline",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "gaps",
+        "topicType": "str",
+        "x": 160,
+        "y": 240,
+        "wires": [
+            [
+                "cmsdbfnq00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbbtn00000003",
+        "type": "ui_button",
+        "z": "cmsdbflow0000001",
+        "name": "Reload records",
+        "group": "cmsdbgrpdee00001",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Reload records",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "refresh",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "submissions",
+        "topicType": "str",
+        "x": 180,
+        "y": 300,
+        "wires": [
+            [
+                "cmsdbfnq00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbinj00000001",
+        "type": "inject",
+        "z": "cmsdbflow0000001",
+        "name": "on start: mapping + records",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "init",
+        "x": 230,
+        "y": 60,
+        "wires": [
+            [
+                "cmsdbfnq00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbfnq00000001",
+        "type": "function",
+        "z": "cmsdbflow0000001",
+        "name": "build query",
+        "func": "\n// Every UI action lands here and becomes one cmsdb/query message.\n// msg.topic says which action it was.\n//   output 0  cmsdb/query      output 1  status line\nconst t = msg.topic || '';\n\nfunction q(op, extra) {\n    const out = {\n        op: op,\n        id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)\n    };\n    for (const k in (extra || {})) { out[k] = extra[k]; }\n    return {payload: JSON.stringify(out)};\n}\n\nfunction say(text) { return {payload: text}; }\n\nif (t === 'init') {\n    // The mapping is what makes the panel honest about uploads, so it is\n    // fetched before anyone asks for it.\n    return [[q('gaps'), q('submissions', {limit: 20})], null];\n}\n\nif (t === 'submissions') {\n    return [[q('submissions', {limit: 20})], say('reading stored records...')];\n}\n\nif (t === 'gaps') {\n    return [[q('gaps')], null];\n}\n\nif (t === 'barcode' || t === 'lookupbtn') {\n    // Typed or scanned into the box; the button re-asks for whatever is in it.\n    let key;\n    if (t === 'barcode') {\n        key = (msg.payload === undefined || msg.payload === null)\n            ? '' : String(msg.payload).trim();\n        flow.set('cmsdb_key', key);\n    } else {\n        key = String(flow.get('cmsdb_key') || '').trim();\n    }\n    if (!key) {\n        node.status({fill: 'yellow', shape: 'ring', text: 'no barcode'});\n        return [null, say('Scan or type a Dee barcode first.')];\n    }\n    return [[q('dee', {key: key})], say('looking up ' + key + '...')];\n}\n\nif (t === 'module') {\n    // Clicking a module selects it.  Nothing is asked of the service: the point\n    // is to publish the choice so the DAQ tabs can name a module by position.\n    // Global, not flow: flow context does not cross a tab boundary.\n    const m = msg.payload || {};\n    if (!m.position) { return null; }\n    const dee = global.get('cmsdb_dee') || {};\n    global.set('cmsdb_selected_module', {\n        position: m.position,\n        serial_number: m.serial_number,\n        kind_of_part: m.kind_of_part,\n        dee_serial: dee.serial_number || '',\n        serials_are_real: !!dee.serials_are_real\n    });\n    return [null, say('selected ' + m.position + '  ->  ' + m.serial_number)];\n}\n\nif (t === 'record') {\n    // One click, two questions: the record itself and the CMS rows it would\n    // produce.  Both land in the detail panel, which merges them.\n    const id = msg.payload && msg.payload.id;\n    if (!id) { return null; }\n    return [[q('submission', {record_id: id}), q('payload', {record_id: id})],\n            say('reading record ' + id + '...')];\n}\n\nreturn null;\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 180,
+        "wires": [
+            [
+                "cmsdbout00000001"
+            ],
+            [
+                "cmsdbtxt00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbout00000001",
+        "type": "mqtt out",
+        "z": "cmsdbflow0000001",
+        "name": "cmsdb/query",
+        "topic": "cmsdb/query",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f5b1ac36.5f63b",
+        "x": 700,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "cmsdbinq00000001",
+        "type": "mqtt in",
+        "z": "cmsdbflow0000001",
+        "name": "cmsdb/result",
+        "topic": "cmsdb/result",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "f5b1ac36.5f63b",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 400,
+        "wires": [
+            [
+                "cmsdbfnr00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbfnr00000001",
+        "type": "function",
+        "z": "cmsdbflow0000001",
+        "name": "route reply",
+        "func": "\n// One cmsdb/result message in; out to whichever part of the tab owns it.\n//   0 module table   1 record table   2 detail panel   3 status line\nlet m = msg.payload;\nif (typeof m === 'string') {\n    try { m = JSON.parse(m); }\n    catch (e) {\n        return [null, null, null,\n                {payload: 'unreadable reply from the construction database'}];\n    }\n}\nif (!m || typeof m !== 'object') { return null; }\n\nif (!m.ok) {\n    node.status({fill: 'red', shape: 'dot', text: String(m.error || 'failed')});\n    return [null, null, null, {payload: 'error: ' + (m.error || 'unknown')}];\n}\n\nconst d = m.data;\nnode.status({fill: 'green', shape: 'dot', text: m.op});\n\nif (m.op === 'dee') {\n    // Published so the DAQ tabs can resolve a position to a serial without\n    // asking again.  It carries serials_are_real with it: a generated serial\n    // must never be mistaken downstream for one from the central database.\n    global.set('cmsdb_dee', {\n        serial_number: d.dee.serial_number,\n        barcode: d.dee.barcode,\n        dee_type: d.dee.dee_type,\n        backend: d.backend,\n        serials_are_real: !!d.serials_are_real,\n        snapshot_taken: d.snapshot_taken,\n        modules: d.modules\n    });\n    global.set('cmsdb_selected_module', null);\n    const where = d.serials_are_real ? 'central database'\n                                     : 'MOCK snapshot - serials are not real';\n    return [\n        {payload: {kind: 'dee', dee: d.dee, modules: d.modules,\n                   backend: d.backend, snapshot: d.snapshot_taken,\n                   real: !!d.serials_are_real}},\n        null, null,\n        {payload: d.dee.serial_number + ' - ' + d.module_count +\n                  ' module(s) integrated  (' + where + ')'}\n    ];\n}\n\nif (m.op === 'submissions') {\n    return [null, {payload: {kind: 'rows', rows: d.rows || [], count: d.count}},\n            null, null];\n}\n\nif (m.op === 'submission') {\n    return [null, null, {payload: {kind: 'record', record: d}}, null];\n}\n\nif (m.op === 'payload') {\n    return [null, null, {payload: {kind: 'payload', payload: d}}, null];\n}\n\nif (m.op === 'gaps') {\n    return [null, null, {payload: {kind: 'gaps', gaps: d}}, null];\n}\n\nif (m.op === 'record') {\n    // Recording is the DAQ's job, not the dashboard's, but if something else\n    // records while this tab is open the table should not go stale.\n    return [null, null, null,\n            {payload: 'recorded ' + d.id + ' (' + d.state + ', ' +\n                      d.module_count + ' module(s))'}];\n}\n\nreturn null;\n",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 400,
+        "wires": [
+            [
+                "cmsdbtpl00000001"
+            ],
+            [
+                "cmsdbtpl00000002"
+            ],
+            [
+                "cmsdbtpl00000003"
+            ],
+            [
+                "cmsdbtxt00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbtpl00000001",
+        "type": "ui_template",
+        "z": "cmsdbflow0000001",
+        "group": "cmsdbgrpmod00001",
+        "name": "module table",
+        "order": 1,
+        "width": 24,
+        "height": 9,
+        "format": "\n<style>\n.cdb-t{width:100%;border-collapse:collapse;font-size:12px;\n       font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}\n.cdb-t th{text-align:left;padding:4px 6px;border-bottom:2px solid #0094CE;\n          white-space:nowrap;font-weight:600}\n.cdb-t td{padding:3px 6px;border-bottom:1px solid #e8e8e8;white-space:nowrap}\n.cdb-t tbody tr{cursor:pointer}\n.cdb-t tbody tr:hover{background:#eaf6fc}\n.cdb-t tbody tr.cdb-sel{background:#0094CE;color:#fff}\n.cdb-cap{font-size:12px;margin:0 0 6px 0;color:#555}\n.cdb-warn{font-size:12px;margin:0 0 6px 0;padding:3px 6px;border-radius:3px;\n          background:#fff3cd;color:#7a5c00;border:1px solid #ffe08a}\n.cdb-pill{padding:1px 6px;border-radius:8px;font-size:11px;white-space:nowrap}\n.cdb-2s{background:#1565c0;color:#fff}\n.cdb-ps{background:#6a1b9a;color:#fff}\n.cdb-scroll{max-height:260px;overflow:auto}\n</style>\n\n<p class=\"cdb-cap\">{{title}}</p>\n<p class=\"cdb-warn\" ng-if=\"warning\">{{warning}}</p>\n<div class=\"cdb-scroll\">\n  <table class=\"cdb-t\">\n    <thead>\n      <tr>\n        <th>Position</th><th>Serial</th><th>Barcode</th><th>Type</th>\n        <th>Kind of part</th><th>Spacing</th><th>Pigtail</th>\n        <th>lpGBT</th><th>Grade</th><th>Integration</th><th>Status</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr ng-repeat=\"m in modules\" ng-click=\"pick(m)\"\n          ng-class=\"{'cdb-sel': m.position === selected}\">\n        <td>{{m.position || '-'}}</td>\n        <td>{{m.serial_number}}</td>\n        <td>{{m.barcode || '-'}}</td>\n        <td><span class=\"cdb-pill\" ng-class=\"typeClass(m.module_type)\">{{m.module_type || '?'}}</span></td>\n        <td>{{m.kind_of_part}}</td>\n        <td>{{m.sensor_spacing || '-'}}</td>\n        <td>{{m.pigtail_length_cm || '-'}}</td>\n        <td>{{m.lpgbt_bandwidth || '-'}}</td>\n        <td>{{m.grade || '-'}}</td>\n        <td>{{m.module_integration_status || '-'}}</td>\n        <td>{{m.status || '-'}}</td>\n      </tr>\n    </tbody>\n  </table>\n</div>\n<p class=\"cdb-cap\" ng-if=\"!modules.length\">Scan or type a Dee barcode.</p>\n\n<script>\n(function(scope) {\n    scope.modules = [];\n    scope.selected = null;\n    scope.title = 'No Dee looked up yet.';\n    scope.warning = '';\n\n    scope.typeClass = function(t) {\n        if (t === '2S') { return 'cdb-2s'; }\n        if (t === 'PS') { return 'cdb-ps'; }\n        return '';\n    };\n\n    scope.pick = function(m) {\n        scope.selected = m.position;\n        scope.send({topic: 'module', payload: {\n            position: m.position,\n            serial_number: m.serial_number,\n            kind_of_part: m.kind_of_part\n        }});\n    };\n\n    scope.$watch('msg', function(msg) {\n        // A widget's own outgoing message comes back here as `msg`, so a reply\n        // is only a reply if the router tagged it one.  Without this the table\n        // wipes itself every time a row is clicked.\n        if (!msg || !msg.payload || msg.payload.kind !== 'dee') { return; }\n        var p = msg.payload;\n        scope.modules = p.modules || [];\n        scope.selected = null;\n        scope.title = p.dee.serial_number + '   barcode ' + (p.dee.barcode || '-') +\n                      '   ' + (p.dee.dee_type || '') +\n                      '   ' + (p.dee.integration_status || p.dee.status || '') +\n                      '   -   ' + scope.modules.length + ' module(s)';\n        scope.warning = p.real ? '' :\n            'Serial numbers come from the ' + p.backend + ' snapshot taken ' +\n            (p.snapshot || 'at an unknown time') +\n            '. They are generated, not real CMS serials, and must not be ' +\n            'uploaded or quoted as module identities.';\n    });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 680,
+        "y": 340,
+        "wires": [
+            [
+                "cmsdbfnq00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbtpl00000002",
+        "type": "ui_template",
+        "z": "cmsdbflow0000001",
+        "group": "cmsdbgrprec00001",
+        "name": "record table",
+        "order": 1,
+        "width": 30,
+        "height": 6,
+        "format": "\n<style>\n.cdb-r{width:100%;border-collapse:collapse;font-size:12px;\n       font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}\n.cdb-r th{text-align:left;padding:4px 6px;border-bottom:2px solid #0094CE;\n          white-space:nowrap;font-weight:600}\n.cdb-r td{padding:3px 6px;border-bottom:1px solid #e8e8e8;white-space:nowrap}\n.cdb-r tbody tr{cursor:pointer}\n.cdb-r tbody tr:hover{background:#eaf6fc}\n.cdb-r tbody tr.cdb-rsel{background:#0094CE;color:#fff}\n.cdb-s{padding:1px 6px;border-radius:8px;font-size:11px;white-space:nowrap}\n.cdb-s-recorded{background:#1565c0;color:#fff}\n.cdb-s-local_only{background:#ef6c00;color:#fff}\n.cdb-s-submitted{background:#2e7d32;color:#fff}\n.cdb-s-rejected{background:#c62828;color:#fff}\n.cdb-cap2{font-size:12px;margin:0 0 6px 0;color:#555}\n.cdb-rscroll{max-height:180px;overflow:auto}\n</style>\n\n<p class=\"cdb-cap2\">{{title}}</p>\n<div class=\"cdb-rscroll\">\n  <table class=\"cdb-r\">\n    <thead>\n      <tr>\n        <th>Recorded</th><th>Run</th><th>Calibration</th><th>Dee</th>\n        <th>Modules</th><th>State</th><th>Serials</th><th>Record</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr ng-repeat=\"r in rows\" ng-click=\"pick(r)\"\n          ng-class=\"{'cdb-rsel': r.id === selected}\">\n        <td>{{r.created || '-'}}</td>\n        <td>{{r.run.run_number}}</td>\n        <td>{{r.run.calibration || '-'}}</td>\n        <td>{{r.dee.serial_number}}</td>\n        <td>{{r.module_count}}</td>\n        <td><span class=\"cdb-s\" ng-class=\"'cdb-s-' + r.state\">{{r.state}}</span></td>\n        <td>{{r.serials_are_real ? 'real' : 'mock'}}</td>\n        <td>{{r.id}}</td>\n      </tr>\n    </tbody>\n  </table>\n</div>\n<p class=\"cdb-cap2\" ng-if=\"!rows.length\">Nothing recorded yet.</p>\n\n<script>\n(function(scope) {\n    scope.rows = [];\n    scope.selected = null;\n    scope.title = 'Stored test results, newest first.';\n\n    scope.pick = function(r) {\n        scope.selected = r.id;\n        scope.send({topic: 'record', payload: {id: r.id}});\n    };\n\n    scope.$watch('msg', function(msg) {\n        if (!msg || !msg.payload || msg.payload.kind !== 'rows') { return; }\n        scope.rows = msg.payload.rows || [];\n        scope.title = 'Stored test results, newest first - ' +\n                      scope.rows.length + ' shown.';\n    });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 680,
+        "y": 400,
+        "wires": [
+            [
+                "cmsdbfnq00000001"
+            ]
+        ]
+    },
+    {
+        "id": "cmsdbtpl00000003",
+        "type": "ui_template",
+        "z": "cmsdbflow0000001",
+        "group": "cmsdbgrprec00001",
+        "name": "record detail and CMS rows",
+        "order": 2,
+        "width": 30,
+        "height": 12,
+        "format": "\n<style>\n.cdb-d{font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}\n.cdb-d h4{margin:8px 0 4px 0;font-size:12px;color:#0094CE;\n          text-transform:uppercase;letter-spacing:.5px}\n.cdb-d table{width:100%;border-collapse:collapse}\n.cdb-d th{text-align:left;padding:3px 6px;border-bottom:2px solid #0094CE;\n          white-space:nowrap}\n.cdb-d td{padding:2px 6px;border-bottom:1px solid #eee;\n          vertical-align:top;word-break:break-word}\n.cdb-d .k{color:#555;white-space:nowrap}\n.cdb-no{background:#fff3cd;color:#7a5c00;padding:4px 6px;border-radius:3px;\n        border:1px solid #ffe08a;margin:4px 0}\n.cdb-dscroll{max-height:380px;overflow:auto}\n</style>\n\n<div class=\"cdb-d cdb-dscroll\">\n\n  <div ng-if=\"gaps\">\n    <h4>What CMS would accept</h4>\n    <div class=\"cdb-no\" ng-if=\"!gaps.ready_to_upload\">\n      Nothing uploads from here. {{gaps.why_not}}\n    </div>\n    <table>\n      <tr><th>Mapped column</th><th>&nbsp;</th></tr>\n      <tr ng-repeat=\"c in gaps.mapped\"><td>{{c}}</td><td class=\"k\">filled from the record</td></tr>\n    </table>\n    <table style=\"margin-top:6px\">\n      <tr><th>Unmapped column</th><th>Why</th></tr>\n      <tr ng-repeat=\"u in gaps.unmapped\"><td>{{u.column}}</td><td class=\"k\">{{u.reason}}</td></tr>\n    </table>\n    <p class=\"k\" ng-if=\"!gaps.environment_uploadable\">\n      Environment readings (chamber temperature, humidity) have no column in the\n      CMS test table. They are stored here and reported as local_only, never\n      silently dropped.\n    </p>\n  </div>\n\n  <div ng-if=\"record\">\n    <h4>Record {{record.id}}</h4>\n    <table>\n      <tr><td class=\"k\">recorded</td><td>{{record.created}}</td></tr>\n      <tr><td class=\"k\">state</td><td>{{record.state}}<span ng-if=\"record.upload\"> - {{record.upload.detail}}</span></td></tr>\n      <tr><td class=\"k\">run</td><td>{{record.run.run_number}} <span ng-if=\"record.run.calibration\">({{record.run.calibration}})</span></td></tr>\n      <tr><td class=\"k\">dee</td><td>{{record.dee.serial_number}} / {{record.dee.barcode}}</td></tr>\n      <tr><td class=\"k\">site</td><td>{{record.site || '-'}}</td></tr>\n      <tr><td class=\"k\">operator</td><td>{{record.operator || '-'}}</td></tr>\n      <tr><td class=\"k\">parts backend</td><td>{{record.parts_backend}} (snapshot {{record.parts_snapshot || 'unknown'}})</td></tr>\n      <tr><td class=\"k\">serials are real</td><td>{{record.serials_are_real ? 'yes' : 'NO - generated by the mock'}}</td></tr>\n    </table>\n\n    <h4 ng-if=\"envKeys().length\">Environment (stored, no CMS column)</h4>\n    <table ng-if=\"envKeys().length\">\n      <tr ng-repeat=\"k in envKeys()\"><td class=\"k\">{{k}}</td><td>{{record.environment[k]}}</td></tr>\n    </table>\n\n    <h4>Measured, by module</h4>\n    <table>\n      <tr><th>Position</th><th>Serial</th><th>Measurements</th></tr>\n      <tr ng-repeat=\"m in record.modules\">\n        <td>{{m.position || '-'}}</td>\n        <td>{{m.serial_number}}</td>\n        <td>{{measured(m)}}</td>\n      </tr>\n    </table>\n  </div>\n\n  <div ng-if=\"payload\">\n    <h4>CMS rows this record would produce</h4>\n    <div class=\"cdb-no\" ng-if=\"!payload.uploadable\">\n      Preview only - this record is not uploadable.\n    </div>\n    <table>\n      <tr>\n        <th>Column</th>\n        <th ng-repeat=\"r in payload.rows track by $index\">row {{$index + 1}}</th>\n      </tr>\n      <tr ng-repeat=\"c in payload.columns\">\n        <td class=\"k\">{{c}}</td>\n        <td ng-repeat=\"r in payload.rows track by $index\">{{r[c] === undefined ? '' : r[c]}}</td>\n      </tr>\n    </table>\n    <p class=\"k\" ng-if=\"payload.local_only.length\">\n      Kept locally, no CMS column: {{payload.local_only.join(', ')}}\n    </p>\n    <p class=\"k\" ng-if=\"payload.gaps.length\">\n      Measured but unmapped: {{payload.gaps.join(', ')}}\n    </p>\n  </div>\n\n  <p class=\"k\" ng-if=\"!gaps && !record && !payload\">\n    Pick a record, or press Mapping.\n  </p>\n</div>\n\n<script>\n(function(scope) {\n    scope.gaps = null;\n    scope.record = null;\n    scope.payload = null;\n\n    scope.envKeys = function() {\n        var e = scope.record && scope.record.environment;\n        return e ? Object.keys(e) : [];\n    };\n\n    // Everything on a module row that is not identity is a measurement.\n    var IDENTITY = ['serial_number', 'barcode', 'kind_of_part', 'position',\n                    'module_type', 'ring', 'ring_index', 'sensor_spacing',\n                    'pigtail_length_cm', 'lpgbt_bandwidth', 'status',\n                    'module_integration_status', 'grade', 'hash'];\n    scope.measured = function(m) {\n        var out = [];\n        for (var k in m) {\n            if (IDENTITY.indexOf(k) !== -1) { continue; }\n            out.push(k + '=' + m[k]);\n        }\n        return out.length ? out.join('  ') : '(none)';\n    };\n\n    scope.$watch('msg', function(msg) {\n        if (!msg || !msg.payload) { return; }\n        var p = msg.payload;\n        if (p.kind === 'gaps') {\n            // The mapping replaces a record view: they answer different\n            // questions and stacking them reads as one confused page.\n            scope.gaps = p.gaps;\n            scope.record = null;\n            scope.payload = null;\n            return;\n        }\n        if (p.kind === 'record') {\n            if (!scope.record || scope.record.id !== p.record.id) {\n                scope.payload = null;\n            }\n            scope.record = p.record;\n            scope.gaps = null;\n            return;\n        }\n        if (p.kind === 'payload') {\n            scope.payload = p.payload;\n            scope.gaps = null;\n            return;\n        }\n    });\n})(scope);\n</script>\n",
+        "storeOutMessages": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 720,
+        "y": 460,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "cmsdbtxt00000001",
+        "type": "ui_text",
+        "z": "cmsdbflow0000001",
+        "group": "cmsdbgrpdee00001",
+        "order": 5,
+        "width": 6,
+        "height": 3,
+        "name": "Status",
+        "label": "",
+        "format": "{{msg.payload}}",
+        "layout": "col-center",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": 12,
+        "color": "#000000",
+        "x": 700,
+        "y": 220,
+        "wires": []
+    }
+]
