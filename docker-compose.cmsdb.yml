@@ -12,6 +12,12 @@
 #   docker compose -f docker-compose.runlog.yml --profile log up -d
 #   docker compose -f docker-compose.cmsdb.yml --profile cmsdb up -d
 
+# Its own project, as the other add-on files do. Without this, compose derives
+# the project from the directory and the container joins "stack", where a
+# `docker compose -f docker-compose.yml down --remove-orphans` would delete it
+# as a stray.
+name: cmsdb
+
 x-logging: &default-logging
   driver: "json-file"
   options:
