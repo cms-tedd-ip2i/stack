@@ -12,7 +12,7 @@
         "type": "ui_tab",
         "name": "CMS DB",
         "icon": "dashboard",
-        "order": 22,
+        "order": 24,
         "disabled": false,
         "hidden": false
     },
