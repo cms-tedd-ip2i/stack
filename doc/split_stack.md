@@ -1,5 +1,9 @@
 # Split stack: services on `lyoilcdaq02`, Ph2_ACF on `lyocmsmu03`
 
+For the current single-Compose-per-host deployment, see
+[Two-host Compose layout](dual_host_compose.md). The deployment steps below
+describe the original split and are retained as background.
+
 ## Why
 
 `lyoilcdaq02` is a maintained, always-on machine, so the long-lived services
