@@ -1,0 +1,84 @@
+channels:
+  '0':
+    hv:
+      board: 12
+      chan: 0
+    lv:
+      board: 0
+      chan: 0
+    module: 7-10
+  '12':
+    hv:
+      board: 13
+      chan: 0
+    lv:
+      board: 1
+      chan: 4
+    module: 7-12
+  '13':
+    hv:
+      board: 13
+      chan: 1
+    lv:
+      board: 1
+      chan: 5
+    module: 9-14
+  '15':
+    hv:
+      board: 13
+      chan: 3
+    lv:
+      board: 1
+      chan: 7
+    module: 9-16
+  '16':
+    hv:
+      board: 13
+      chan: 4
+    lv:
+      board: 2
+      chan: 0
+    module: 11-18
+  '18':
+    hv:
+      board: 13
+      chan: 6
+    lv:
+      board: 2
+      chan: 2
+    module: 13-22
+  '22':
+    hv:
+      board: 13
+      chan: 10
+    lv:
+      board: 2
+      chan: 6
+    module: 15-26
+  '23':
+    hv:
+      board: 13
+      chan: 11
+    lv:
+      board: 2
+      chan: 7
+    module: 13-24
+global:
+  hv:
+    imRange: High
+    maxI: 500.0
+    rampDwnSpeed: 50.0
+    rampUpSpeed: 50.0
+    setV: 0.0
+    tripMode: Kill
+    tripTime: 10.0
+  lv:
+    maxI: 1.8
+    ovVThr: 12.0
+    rampDwnTime: 100.0
+    rampUpTime: 100.0
+    setV: 10.5
+    tripExt: 17
+    tripInt: 0
+    tripTime: 10.0
+    unVThr: 0.0

@@ -133,3 +133,49 @@ dmypy.json
 .idea
 */influx-configs
 *.DS_Store
+
+# Node-RED sensitive files
+node-red/data/flows_cred.json
+node-red/data/.config.runtime.json
+
+# Ph2_ACF reproducibility: Ignore all generated files/folders except config XMLs
+ph2_acf/settings/**
+!ph2_acf/settings/
+!ph2_acf/settings/**/*.xml
+# ===========================================================================
+# Added 2026-12-03 - secrets, runtime data and scratch files
+# ===========================================================================
+
+# --- Secrets -------------------------------------------------------------
+# my.env is already covered by the *.env rule at the top of this file.
+# Template for it lives in my.env.example (safe to commit).
+
+# --- Runtime data: bind-mount targets, not source ------------------------
+# ph2_acf_persisted holds the DQM output (Results/, MonitorResults/, logs/,
+# RunNumbers.dat) and is multi-GB. Never commit it.
+ph2_acf_persisted/
+shared_ph2acf_files/
+web_server_files/
+*.root
+
+# --- Node-RED runtime state ----------------------------------------------
+# .config.users.json can contain hashed credentials; the rest is per-install
+# runtime state that must not travel between machines.
+node-red/data/.config.*
+node-red/data/.flows.json.backup
+node-red/data/node_modules/
+
+# --- Editor / scratch / backup copies ------------------------------------
+*.orig
+*.old
+*.bak
+*.bak.*
+*~
+
+# --- cablingmap generator staging output (scratch, never committed) ---
+config_staging/
+# Operator and deployment snapshots kept locally, never in source control
+/backups/
+/node-red/data/flows.before_*.json
+*.bak-*
+*.bak_*

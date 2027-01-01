@@ -1,0 +1,110 @@
+# Tracker_DCS stack - DAQ host (lyocmsmu03), cablingmap config generator.
+#
+# Generates config_files/dcs.yaml and the per-FC7 Ph2_ACF detector XMLs for a
+# given sector BEFORE a test is started or any CAEN channel is switched on.
+#
+#   docker compose -f docker-compose.cablingmap.yml run --rm cablingmap \
+#       --sector-file /opt/cablingmap-gen/sector.yaml --outdir /work/staging
+#
+# See doc/cablingmap.md for the full operator procedure.
+#
+# Three deliberate choices:
+#
+#  1. Its own compose project (`name: cablingmap`), separate from `ph2acf`.
+#     Nothing here can stop, recreate or orphan ph2acf-ph2_acf-1, and a
+#     `docker compose ... down --remove-orphans` in either project leaves the
+#     other alone.
+#
+#  2. No `restart:` policy and a `tools` profile. This is a run-on-demand tool,
+#     not a daemon: a bare `docker compose up` does NOT start it, because the
+#     service is only selected with `--profile tools` or by naming it in
+#     `run`/`up <service>`.
+#
+#  3. `user: "1000:1000"` (daqtedd). Everything it writes stays host-editable.
+name: cablingmap
+
+services:
+
+  cablingmap:
+    profiles: ["tools"]
+    build: ./cablingmap
+    image: cablingmap-gen:local
+    user: "1000:1000"
+    working_dir: /work
+    volumes:
+      # The generator, its config and the 2S/PS templates. Mounted rather than
+      # baked in so they can be edited and re-run without a rebuild.
+      - ./cablingmap:/opt/cablingmap-gen:ro
+      # Upstream cablingmap sources. Read-only: upstream is never modified, and
+      # its to_xml() is a stub we deliberately do not patch. Kept OUTSIDE this
+      # repo - override with CABLINGMAP_SRC in my.env.
+      - ${CABLINGMAP_SRC:-/home/daqtedd/cablingmap_src/cablingmap-master}:/opt/cablingmap:ro
+      # Staging output. The generator NEVER writes to config_files/ or
+      # ph2_acf/settings/; promoting a file from here is a separate, explicit
+      # operator step after reviewing the diff.
+      - ./config_staging:/work/staging
+    environment:
+      - CABLINGMAP_SRC=/opt/cablingmap
+      - PYTHONDONTWRITEBYTECODE=1
+    # Shown when run with no arguments.
+    command: ["--help"]
+
+  # MQTT front end, so the Node-RED dashboard can generate a sector's configs
+  # with one button instead of someone running docker compose by hand.
+  #
+  # This one IS a long-running service - it has to be, to listen - but it only
+  # ever runs the generator on demand, and the generator still writes nothing
+  # outside config_staging/. It is a sibling of the ph2_acf DAQ listener, which
+  # works the same way, and it is in its own profile so it is started
+  # deliberately:
+  #
+  #   docker compose -f docker-compose.cablingmap.yml --profile listener up -d
+  #
+  # `restart: unless-stopped` rather than `always`, so that stopping it by hand
+  # keeps it stopped across a docker daemon restart.
+  cablingmap_listener:
+    profiles: ["listener"]
+    build: ./cablingmap
+    image: cablingmap-gen:local
+    restart: unless-stopped
+    user: "1000:1000"
+    working_dir: /work
+    entrypoint: ["python", "/opt/cablingmap-gen/mqtt_listener.py"]
+    volumes:
+      - ./cablingmap:/opt/cablingmap-gen:ro
+      - ${CABLINGMAP_SRC:-/home/daqtedd/cablingmap_src/cablingmap-master}:/opt/cablingmap:ro
+      - ./config_staging:/work/staging
+      # Where daq_lyon.py looks for an XML (/opt/data/<name>, which it then
+      # copies into /opt/Ph2_ACF/settings/ itself). Writable, because the
+      # "Publish XMLs to DAQ" button copies the staged XMLs here. Only XMLs
+      # are ever written; dcs.yaml is not, and nothing here touches
+      # ph2_acf/settings/ directly.
+      - ./shared_ph2acf_files:/opt/data
+    environment:
+      # The broker lives on the services host, as it does for ph2_acf.
+      - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - CABLINGMAP_SRC=/opt/cablingmap
+      - CABLINGMAP_STAGING=/work/staging
+      - CABLINGMAP_DAQ_DIR=/opt/data
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    healthcheck:
+      # NOT `pgrep -f`, the idiom the ph2_acf service uses: this image is
+      # python:3.11-slim, which ships no procps, so pgrep does not exist and
+      # the check would fail permanently while the listener ran fine.
+      # The listener touches a heartbeat file every 30 s but only while the
+      # broker connection is up, so a stale file means "not listening" rather
+      # than merely "process gone".
+      test: ["CMD", "python", "-c",
+             "import os,sys,time; p='/tmp/cablingmap_listener.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p) < 90 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # Covers the 150 s worst case of the MQTT connect retry loop.
+      start_period: 180s

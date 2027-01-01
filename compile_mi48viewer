@@ -1,0 +1,6 @@
+c++ -std=c++17 mi48_root_viewer.cpp \
+  $(root-config --cflags --libs) \
+  $(pkg-config --cflags --libs libmosquitto) \
+  -o mi48_root_viewer
+
+#./mi48_root_viewer <broker> 1883 mi48/cms_dee/raw temperature_mean.root

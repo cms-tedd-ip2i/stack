@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB
+    type: influxdb
+    uid: c0df3718-6945-4ccc-9747-aef207d0fd26
+    access: proxy
+    url: http://influxdb:8086
+    isDefault: true
+    editable: true
+    jsonData:
+      version: Flux
+      organization: cms-tedd
+      defaultBucket: my-bucket
+      httpMode: POST
+    secureJsonData:
+      token: ${TRACKER_DCS_INFLUXDB_TOKEN}

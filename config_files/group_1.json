@@ -1,0 +1,37 @@
+{ "Name": "Group_1",
+  "nModules":2,
+  "module1" : {
+      "slot": 1,
+      "nChannels": 2,
+      "Channel0": {
+	  "Channel": 0,
+	  "params": {
+	      "V0Set" : 25.0,
+	      "I0Set" : 50.0,
+	      "Trip" : 0.1
+	  }
+      },
+      "Channel1": {
+	  "Channel": 1,
+	  "params": {
+	      "V0Set" : 10.0,
+	      "I0Set" : 20.0,
+	      "Trip" : 0.9
+	  }
+      }
+  },
+
+  "module2" : {
+      "slot": 2,
+      "nChannels": 1,
+      "Channel0": {
+	  "Channel": 0,
+	  "params": {
+	      "V0Set" : 15.0,
+	      "I0Set" : 50.0,
+	      "Trip" : 0.1
+	  }
+      }
+  }
+}
+      

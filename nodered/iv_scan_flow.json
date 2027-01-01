@@ -1,0 +1,143 @@
+[
+  {
+    "id": "ivscan0000000001",
+    "type": "tab",
+    "label": "CAEN IV Scan (dcs_sector5.yaml)",
+    "disabled": false,
+    "info": "IV curve for selected modules, driven by the ivscan command in control_ps.py. Step pattern and timing are fixed to GIPHT's values; only the maximum bias and the module selection are operator inputs."
+  },
+  {
+    "id": "ivscan0000000002",
+    "type": "ui_tab",
+    "name": "IV Scan",
+    "icon": "show_chart",
+    "order": 17,
+    "disabled": false,
+    "hidden": false
+  },
+  {
+    "id": "ivscan0000000003",
+    "type": "ui_group",
+    "name": "IV scan",
+    "tab": "ivscan0000000002",
+    "order": 1,
+    "disp": true,
+    "width": "24",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ivscan0000000004",
+    "type": "ui_group",
+    "name": "IV curve",
+    "tab": "ivscan0000000002",
+    "order": 2,
+    "disp": true,
+    "width": "24",
+    "collapse": false,
+    "className": ""
+  },
+  {
+    "id": "ivscan0000000010",
+    "type": "ui_template",
+    "z": "ivscan0000000001",
+    "group": "ivscan0000000003",
+    "name": "IV scan controls",
+    "order": 1,
+    "width": "24",
+    "height": "11",
+    "format": "\n<style>\n.ivwrap { font-family: inherit; font-size: 13px; }\n.ivwrap .ivrow { margin-bottom: 10px; }\n.ivwrap .ivmods { max-height: 230px; overflow-y: auto; border: 1px solid #9993;\n                  border-radius: 4px; padding: 6px; }\n.ivwrap label.ivmod { display: inline-block; width: 160px; padding: 2px 0; }\n.ivwrap button { margin-right: 6px; padding: 5px 12px; border: 0; border-radius: 3px;\n                 cursor: pointer; font-size: 13px; }\n.ivwrap .ivgo   { background: #1976d2; color: #fff; }\n.ivwrap .ivstop { background: #c62828; color: #fff; }\n.ivwrap .ivsel  { background: #9993; }\n.ivwrap .ivstate { margin-top: 10px; padding: 6px 8px; border-radius: 3px; background: #9992; }\n.ivwrap .ivfixed { opacity: 0.7; font-size: 12px; }\n</style>\n\n<div class=\"ivwrap\">\n  <div class=\"ivrow\">\n    <b>Maximum bias</b>\n    <select ng-model=\"vmax\" ng-disabled=\"busy\">\n      <option value=\"-350\">-350 V (naked)</option>\n      <option value=\"-600\">-600 V</option>\n      <option value=\"-800\">-800 V (encapsulated)</option>\n    </select>\n    <span class=\"ivfixed\">\n      &nbsp;fixed as in GIPHT: -10&nbsp;V steps to -200&nbsp;V, then -20&nbsp;V;\n      1000&nbsp;ms settling, 3 readouts. Compliance and trip stay as the DCS config sets them.\n    </span>\n  </div>\n\n  <div class=\"ivrow ivfixed\">\n    mapping: <b>dcs_sector5.yaml - 8 modules</b>\n  </div>\n\n  <div class=\"ivrow\">\n    <button class=\"ivsel\" ng-click=\"selectAll(true)\"  ng-disabled=\"busy\">All</button>\n    <button class=\"ivsel\" ng-click=\"selectAll(false)\" ng-disabled=\"busy\">None</button>\n    <span>{{count()}} of {{modules.length}} modules selected</span>\n  </div>\n\n  <div class=\"ivmods\">\n    <label class=\"ivmod\" ng-repeat=\"m in modules\">\n      <input type=\"checkbox\" ng-model=\"m.on\" ng-disabled=\"busy\">\n      {{m.module}} <small>({{m.slot}}/{{m.channel}})</small>\n    </label>\n  </div>\n\n  <div class=\"ivrow\" style=\"margin-top:10px\">\n    <button class=\"ivgo\"   ng-click=\"start()\" ng-disabled=\"busy\">Start IV scan</button>\n    <button class=\"ivstop\" ng-click=\"abort()\">ABORT</button>\n  </div>\n\n  <div class=\"ivstate\">\n    <b>{{state}}</b>\n    <span ng-if=\"busy\"> &mdash; rung {{index}}/{{total}} ({{percent}}%), setpoint {{setpoint}} V</span>\n    <div ng-if=\"window\"><small>{{window}}</small></div>\n    <div ng-if=\"note\"><small>{{note}}</small></div>\n  </div>\n</div>\n\n<script>\n(function(scope){\n  scope.modules = [{\"module\": \"7-10\", \"slot\": 12, \"channel\": 0, \"on\": false}, {\"module\": \"7-12\", \"slot\": 13, \"channel\": 0, \"on\": false}, {\"module\": \"9-14\", \"slot\": 13, \"channel\": 1, \"on\": false}, {\"module\": \"9-16\", \"slot\": 13, \"channel\": 3, \"on\": false}, {\"module\": \"11-18\", \"slot\": 13, \"channel\": 4, \"on\": false}, {\"module\": \"13-22\", \"slot\": 13, \"channel\": 6, \"on\": false}, {\"module\": \"15-26\", \"slot\": 13, \"channel\": 10, \"on\": false}, {\"module\": \"13-24\", \"slot\": 13, \"channel\": 11, \"on\": false}];\n  scope.vmax = \"-600\";\n  scope.state = \"idle\";\n  scope.busy = false;\n  scope.percent = 0; scope.index = 0; scope.total = 0; scope.setpoint = 0;\n  scope.window = \"\"; scope.note = \"\";\n\n  scope.count = function(){\n    return (scope.modules || []).filter(function(m){ return m.on; }).length;\n  };\n  scope.selectAll = function(v){\n    (scope.modules || []).forEach(function(m){ m.on = v; });\n  };\n  scope.start = function(){\n    var sel = (scope.modules || []).filter(function(m){ return m.on; })\n      .map(function(m){ return {slot: m.slot, channel: m.channel, module: m.module}; });\n    if (!sel.length) { scope.note = \"Select at least one module first.\"; return; }\n    scope.note = \"\";\n    // Must be wrapped in payload: scope.send() sends the object AS the\n    // message, so a bare {action:...} arrives with msg.payload undefined.\n    scope.send({ payload: { action: \"start\", vmax: parseFloat(scope.vmax), channels: sel } });\n  };\n  scope.abort = function(){\n    scope.note = \"\";\n    scope.send({ payload: { action: \"abort\" } });\n  };\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n    if (msg.topic.indexOf('/progress') >= 0) {\n      scope.percent = p.percent; scope.index = (p.index || 0) + 1;\n      scope.total = p.total; scope.setpoint = p.setpoint;\n      return;\n    }\n    if (msg.topic.indexOf('/state') >= 0 && p.state) {\n      scope.state = p.state;\n      // Still busy while the bias ramps down: the worker thread is alive, so\n      // a second Start would only be rejected by the controller.\n      scope.busy = (p.state === 'running' || p.state === 'rampdown');\n      if (p.state === 'running') {\n        scope.total = p.rungs; scope.index = 0; scope.percent = 0;\n        scope.window = 'started ' + p.start + ' UTC';\n        scope.note = '';\n      } else if (p.state === 'rampdown') {\n        scope.note = 'ramping bias back to 0 V, waiting for VMon to confirm\\u2026';\n      } else if (p.state === 'done' || p.state === 'aborted' || p.state === 'error') {\n        // The two timestamps the exporter needs for --iv-start / --iv-stop.\n        scope.window = 'IV window (UTC): ' + p.start + '  ->  ' + p.stop;\n        scope.note = (p.reason ? p.reason + ' - ' : '') +\n                     (p.bias_down ? 'bias confirmed back at 0 V'\n                                  : 'BIAS NOT CONFIRMED DOWN, check the HV tab');\n      } else if (p.reason) {\n        scope.note = p.reason;\n      }\n    }\n  });\n})(scope);\n</script>\n",
+    "storeOutMessages": false,
+    "fwdInMessages": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 200,
+    "y": 100,
+    "wires": [
+      [
+        "ivscan0000000011"
+      ]
+    ]
+  },
+  {
+    "id": "ivscan0000000011",
+    "type": "function",
+    "z": "ivscan0000000001",
+    "name": "build ivscan / ivabort",
+    "func": "\n// Turn the dashboard action into the MQTT command control_ps.py expects.\n// Accept the action either wrapped in payload or at the top level, so a\n// template that calls scope.send({action:...}) still works.\nvar p = (msg.payload && msg.payload.action) ? msg.payload : msg;\nif (p.action === 'abort') {\n    return { topic: '/SY4527/cmd/ivabort', payload: 'abort' };\n}\nif (p.action === 'start') {\n    if (!p.channels || !p.channels.length) {\n        node.warn('IV scan: no channels selected, nothing sent');\n        return null;\n    }\n    // vmax is validated again on the controller side, which refuses\n    // anything beyond -800 V.\n    return {\n        topic: '/SY4527/cmd/ivscan',\n        payload: JSON.stringify({ vmax: p.vmax, channels: p.channels })\n    };\n}\nreturn null;\n",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 100,
+    "wires": [
+      [
+        "ivscan0000000012"
+      ]
+    ]
+  },
+  {
+    "id": "ivscan0000000012",
+    "type": "mqtt out",
+    "z": "ivscan0000000001",
+    "name": "SY4527 cmd",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "f5b1ac36.5f63b",
+    "x": 740,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "ivscan0000000013",
+    "type": "mqtt in",
+    "z": "ivscan0000000001",
+    "name": "SY4527 iv",
+    "topic": "/SY4527/iv/#",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "f5b1ac36.5f63b",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 220,
+    "wires": [
+      [
+        "ivscan0000000010",
+        "ivscan0000000014"
+      ]
+    ]
+  },
+  {
+    "id": "ivscan0000000014",
+    "type": "ui_template",
+    "z": "ivscan0000000001",
+    "group": "ivscan0000000004",
+    "name": "IV curve",
+    "order": 1,
+    "width": "24",
+    "height": "9",
+    "format": "\n<style>\n.ivplot { font-family: inherit; font-size: 12px; }\n.ivplot svg { width: 100%; height: 360px; }\n.ivplot .ivlegend span { display: inline-block; margin-right: 10px; }\n.ivplot .ivswatch { display: inline-block; width: 10px; height: 10px; margin-right: 3px; }\n.ivplot .ivstatus { margin-top: 4px; opacity: 0.85; }\n.ivplot .ivwarn { color: #d32f2f; font-weight: 600; }\n.ivplot .ivok { color: #388e3c; }\n</style>\n\n<div class=\"ivplot\">\n  <svg viewBox=\"0 0 700 360\" preserveAspectRatio=\"none\">\n    <!-- grid and tick labels -->\n    <g ng-repeat=\"t in yticks\">\n      <line x1=\"70\" ng-attr-y1=\"{{t.pos}}\" x2=\"680\" ng-attr-y2=\"{{t.pos}}\"\n            stroke=\"currentColor\" stroke-width=\"0.4\" opacity=\"0.18\"/>\n      <line x1=\"66\" ng-attr-y1=\"{{t.pos}}\" x2=\"70\" ng-attr-y2=\"{{t.pos}}\"\n            stroke=\"currentColor\" stroke-width=\"1\"/>\n      <text x=\"62\" ng-attr-y=\"{{t.pos + 4}}\" text-anchor=\"end\"\n            fill=\"currentColor\">{{t.label}}</text>\n    </g>\n    <g ng-repeat=\"t in xticks\">\n      <line ng-attr-x1=\"{{t.pos}}\" y1=\"20\" ng-attr-x2=\"{{t.pos}}\" y2=\"300\"\n            stroke=\"currentColor\" stroke-width=\"0.4\" opacity=\"0.18\"/>\n      <line ng-attr-x1=\"{{t.pos}}\" y1=\"300\" ng-attr-x2=\"{{t.pos}}\" y2=\"305\"\n            stroke=\"currentColor\" stroke-width=\"1\"/>\n      <text ng-attr-x=\"{{t.pos}}\" y=\"320\" text-anchor=\"middle\"\n            fill=\"currentColor\">{{t.label}}</text>\n    </g>\n    <!-- axes -->\n    <line x1=\"70\" y1=\"300\" x2=\"680\" y2=\"300\" stroke=\"currentColor\" stroke-width=\"1\"/>\n    <line x1=\"70\" y1=\"20\"  x2=\"70\"  y2=\"300\" stroke=\"currentColor\" stroke-width=\"1\"/>\n    <text x=\"375\" y=\"344\" text-anchor=\"middle\" fill=\"currentColor\">Voltage [-V]</text>\n    <text x=\"16\" y=\"160\" text-anchor=\"middle\" fill=\"currentColor\"\n          transform=\"rotate(-90 16 160)\">{{ilabel}}</text>\n    <!-- curves, with a marker on every rung so a missing point is visible -->\n    <g ng-repeat=\"s in series\">\n      <polyline ng-attr-points=\"{{s.points}}\" fill=\"none\"\n                ng-attr-stroke=\"{{s.colour}}\" stroke-width=\"1.6\"/>\n      <circle ng-repeat=\"m in s.marks\" ng-attr-cx=\"{{m.x}}\" ng-attr-cy=\"{{m.y}}\"\n              r=\"2\" ng-attr-fill=\"{{s.colour}}\"/>\n    </g>\n  </svg>\n  <div class=\"ivlegend\">\n    <span ng-repeat=\"s in series\">\n      <i class=\"ivswatch\" ng-style=\"{background: s.colour}\"></i>{{s.module}}\n      ({{s.n}} pts)\n    </span>\n    <span ng-if=\"!series.length\">waiting for IV points&hellip;</span>\n  </div>\n  <div class=\"ivstatus\" ng-if=\"status\">{{status}}</div>\n  <div class=\"ivstatus\" ng-if=\"bias\" ng-class=\"biasOk ? 'ivok' : 'ivwarn'\">{{bias}}</div>\n</div>\n\n<script>\n(function(scope){\n  // Self-contained SVG plot: no charting library, so nothing extra has to be\n  // present in the node-red image for this to render.\n  var COLOURS = ['#1976d2','#d32f2f','#388e3c','#f57c00','#7b1fa2','#0097a7',\n                 '#c2185b','#5d4037','#455a64','#afb42b'];\n  var X0 = 70, X1 = 680, Y0 = 300, Y1 = 20;   // plot frame\n  var data = {};          // module -> [{v, i}]\n  var runStart = null;    // start time of the scan on screen\n  var target = 0;         // requested |vmax|, so the axis spans the full ramp\n  scope.series = [];\n  scope.xticks = []; scope.yticks = [];\n  scope.status = ''; scope.bias = ''; scope.biasOk = true;\n  scope.ilabel = 'Current [-uA]';\n\n  // A round tick interval that gives roughly `count` divisions: 1, 2, 2.5 or\n  // 5 times a power of ten, so the labels read as numbers a person would\n  // choose rather than as fractions of whatever the maximum happened to be.\n  function niceStep(range, count){\n    if (!(range > 0)) { return 1; }\n    var raw = range / count;\n    var mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));\n    var norm = raw / mag;\n    var step;\n    // Rounding breakpoints, not ceilings: picking the next step UP whenever\n    // norm just exceeded 1 chose 200 for a 509 uA range and left the axis\n    // with three labels.  1.5 / 3 / 7 round to the nearest nice number\n    // instead, which keeps five or six divisions across the range.\n    if (norm < 1.5)      { step = 1; }\n    else if (norm < 3)   { step = 2; }\n    else if (norm < 7)   { step = 5; }\n    else                 { step = 10; }\n    return step * mag;\n  }\n\n  function fmt(value, step){\n    if (step >= 1)    { return value.toFixed(0); }\n    if (step >= 0.1)  { return value.toFixed(1); }\n    if (step >= 0.01) { return value.toFixed(2); }\n    return value.toPrecision(2);\n  }\n\n  function ticks(max, count, lo, hi, negative){\n    var step = niceStep(max, count);\n    var out = [];\n    // 1e-9 guards the last tick against falling off through float error.\n    for (var v = 0; v <= max + 1e-9; v += step) {\n      out.push({\n        pos: (lo + (hi - lo) * (v / max)).toFixed(1),\n        label: (negative && v > 0 ? '-' : '') + fmt(v, step)\n      });\n      if (out.length > 40) { break; }\n    }\n    return out;\n  }\n\n  function redraw(){\n    var vmax = 0, imax = 0;\n    Object.keys(data).forEach(function(m){\n      data[m].forEach(function(p){\n        if (p.v > vmax) vmax = p.v;\n        if (p.i > imax) imax = p.i;\n      });\n    });\n    // The axis runs to the voltage that was REQUESTED, not to the highest one\n    // measured.  VMon lags the setpoint by a few volts, so scaling to the\n    // measurement made the top rung land exactly on the frame and read as if\n    // it were missing.\n    if (target > vmax) { vmax = target; }\n    if (vmax <= 0) vmax = 1;\n    if (imax <= 0) imax = 1;\n    scope.xticks = ticks(vmax, 6, X0, X1, true);\n    scope.yticks = ticks(imax, 5, Y0, Y1, false);\n    scope.series = Object.keys(data).sort().map(function(m, k){\n      var marks = data[m].map(function(p){\n        return { x: (X0 + (X1 - X0) * (p.v / vmax)).toFixed(1),\n                 y: (Y0 - (Y0 - Y1) * (p.i / imax)).toFixed(1) };\n      });\n      return { module: m, colour: COLOURS[k % COLOURS.length],\n               n: data[m].length, marks: marks,\n               points: marks.map(function(p){ return p.x + ',' + p.y; }).join(' ') };\n    });\n  }\n\n  function add(points){\n    points.forEach(function(pt){\n      // A rung measured after the crate had already killed the channel is a\n      // zero from a dead channel, not a measurement.  The controller drops\n      // these now; this guards against an older one still sending them.\n      if (pt.tripped) { return; }\n      var name = pt.module || (pt.slot + '/' + pt.channel);\n      if (!data[name]) { data[name] = []; }\n      // Every channel's current monitor sits on its own stable DC offset, and\n      // the 0 V rung measures it.  Plot the pedestal-subtracted current, which\n      // is what makes the turn-on visible; current_na stays the raw reading\n      // for POTATO, which grades what GIPHT would have written.\n      var na = pt.current_na_corrected;\n      if (na === null || na === undefined) {\n        na = pt.current_na || 0;\n      } else {\n        scope.ilabel = 'Current [-uA], pedestal subtracted';\n      }\n      data[name].push({\n        v: Math.abs(pt.voltage || 0),\n        i: Math.abs(na) / 1000.0                   // nA -> uA, as POTATO plots\n      });\n    });\n  }\n\n  function biasText(p){\n    var worst = null;\n    (p.rampdown || []).forEach(function(e){\n      if (e.voltage === null || e.voltage === undefined) { return; }\n      if (worst === null || Math.abs(e.voltage) > Math.abs(worst)) { worst = e.voltage; }\n    });\n    if (p.bias_down) {\n      return 'Bias returned to 0 V (highest channel ' +\n             (worst === null ? '?' : Math.abs(worst).toFixed(1)) + ' V).';\n    }\n    return 'WARNING: bias NOT confirmed below ' + (p.safe_v || 10) +\n           ' V - highest channel still at ' +\n           (worst === null ? 'unknown' : Math.abs(worst).toFixed(1) + ' V') +\n           '. Check the HV tab.';\n  }\n\n  scope.$watch('msg', function(msg){\n    if (!msg || !msg.topic) { return; }\n    var p = msg.payload || {};\n\n    if (msg.topic.indexOf('/state') >= 0) {\n      if (p.state === 'running') {\n        data = {}; scope.series = [];      // new scan, clear the plot\n        runStart = p.start || null;\n        target = Math.abs(p.vmax || 0);\n        scope.status = 'scanning to -' + target.toFixed(0) + ' V, ' +\n                       (p.rungs || '?') + ' rungs';\n        scope.bias = ''; scope.biasOk = true;\n      } else if (p.state === 'rampdown') {\n        scope.status = 'scan finished, ramping bias back to 0 V\u2026';\n        scope.bias = ''; scope.biasOk = true;\n      } else if (p.state === 'done' || p.state === 'aborted' || p.state === 'error') {\n        var trips = (p.tripped || []).map(function(t){\n          return t.module + ' at -' + Math.abs(t.setpoint).toFixed(0) + ' V';\n        });\n        scope.status = 'scan ' + p.state + ': ' + (p.points || 0) + ' points over ' +\n                       (p.rungs || 0) + ' rungs' +\n                       (p.reason ? ' - ' + p.reason : '') +\n                       (trips.length ? ' - TRIPPED: ' + trips.join(', ') : '');\n        scope.biasOk = !!p.bias_down;\n        scope.bias = biasText(p);\n      }\n      return;\n    }\n\n    // The authoritative series, published once at the end of the scan.  It\n    // replaces whatever the live /point stream managed to deliver, so a point\n    // dropped by an Angular digest cannot leave a gap in the saved-looking\n    // curve on screen.\n    if (msg.topic.indexOf('/curve') >= 0 && p.points) {\n      data = {};\n      target = Math.abs(p.vmax || target);\n      add(p.points);\n      redraw();\n      return;\n    }\n\n    if (msg.topic.indexOf('/point') < 0 || !p.points) { return; }\n    // Reset on the first rung of a scan, and on any change of start time.\n    // Keying the reset off the 'running' state message alone was not enough:\n    // that message can be coalesced away by a digest, and then a second scan\n    // appended to the first, so the polyline ran back from the end of one\n    // curve to the origin of the next and drew a stray diagonal.\n    if (p.index === 0 || (p.start && p.start !== runStart)) {\n      data = {}; scope.series = [];\n    }\n    if (p.start) { runStart = p.start; }\n    add(p.points);\n    redraw();\n  });\n})(scope);\n</script>\n",
+    "storeOutMessages": false,
+    "fwdInMessages": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 460,
+    "y": 220,
+    "wires": [
+      []
+    ]
+  }
+]

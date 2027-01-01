@@ -1,0 +1,28 @@
+channels:
+  '0':
+    hv:
+      board: 13
+      channel: 0
+    lv:
+      board: 1
+      channel: 0
+    module: 9-14
+global:
+  hv:
+    imRange: Low
+    maxI: 50.0
+    rampDwnSpeed: 10.0
+    rampUpSpeed: 10.0
+    setV: 50.0
+    tripMode: Kill
+    tripTime: 10.0
+  lv:
+    maxI: 1.5
+    ovVThr: 19.0
+    rampDwnTime: 150.0
+    rampUpTime: 150.0
+    setV: 11.5
+    tripExt: 17
+    tripInt: 0
+    tripTime: 10.0
+    unVThr: 0.0

@@ -1,0 +1,1 @@
+g++ -I /opt/dhcal/levbdim/include/ -I SDHCAL/SDHCAL_EventReader/include/ -ISDHCAL/SDHCAL_EventReader/pluggins/ -L/opt/dhcal/lib -llevbdim -lz -lboost_system -lSDHCALEventReader -LSDHCAL/SDHCAL_EventReader/pluggins/ -llmreco -I/usr/include/jsoncpp -ljsoncpp basicreader.cc -I$ROOTSYS/include -o br

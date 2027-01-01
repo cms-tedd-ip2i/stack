@@ -1,0 +1,305 @@
+# DAQ host: Ph2_ACF, run log/MongoDB, CablingMap listener, CMS DB.
+# No CAEN, Node-RED, InfluxDB, Telegraf, Grafana or Mosquitto here.
+# Broker and web services run on the services PC via docker-compose.services.yml.
+#
+# A single project makes ordinary `up` start exactly the seven long-running
+# services below. cablingmap and backfill remain on-demand (tools profile).
+# Existing Mongo volumes are named explicitly so recorded runs survive the
+# move from the four older Compose files. Do not start this file alongside
+# ph2acf/cablingmap/cmsdb projects: stop those listeners first.
+#
+# On another AlmaLinux 9 DAQ PC, clone the stack with submodules, copy the
+# persisted Results/MonitorResults/logs/RunNumbers.dat and shared firmware,
+# and set MQTT_BROKER, MQTT_BROKER_IP, CABLINGMAP_SRC, RESULTS_HOST_PREFIX,
+# and tokens in my.env/.env. This PC must reach the FC7s directly.
+#
+#   docker compose -f docker-compose.daq.yml config --quiet
+#   docker compose -f docker-compose.daq.yml up -d
+#   docker compose -f docker-compose.daq.yml ps
+
+name: runlog
+services:
+  ph2_acf:
+    build: ./ph2_acf
+    image: ph2-acf-env:local
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+    ulimits:
+      core: 0
+    volumes:
+    - ./ph2_acf/ph2_acf/daq_lyon.py:/opt/daq_lyon.py:ro
+    - ./ph2_acf/settings:/opt/Ph2_ACF/settings/
+    - ./shared_ph2acf_files:/opt/data/
+    - ./ph2_acf_persisted/Results:/opt/Ph2_ACF/Results
+    - ./ph2_acf_persisted/MonitorResults:/opt/Ph2_ACF/MonitorResults
+    - ./ph2_acf_persisted/logs:/opt/Ph2_ACF/logs
+    - ./ph2_acf_persisted/RunNumbers.dat:/opt/Ph2_ACF/RunNumbers.dat
+    extra_hosts:
+    - mosquitto:${MQTT_BROKER_IP:-134.158.139.120}
+    environment:
+    - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+    - MQTT_PORT=${MQTT_PORT:-1883}
+    - PYTHONUNBUFFERED=1
+    - SY4527_INFLUX_URL=${SY4527_INFLUX_URL:-http://134.158.139.120:8087}
+    - SY4527_INFLUXDB_TOKEN=${SY4527_INFLUXDB_TOKEN:-}
+    - LABVIEW_INFLUX_URL=${LABVIEW_INFLUX_URL:-}
+    - LABVIEW_INFLUXDB_TOKEN=${LABVIEW_INFLUXDB_TOKEN:-}
+    healthcheck:
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+      test:
+      - CMD
+      - pgrep
+      - -f
+      - daq_lyon.py
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    logging: &id001
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+    ports:
+    - 127.0.0.1:27017:27017
+    volumes:
+    - mongo_data:/data/db
+    - mongo_config:/data/configdb
+    healthcheck:
+      test:
+      - CMD
+      - mongosh
+      - --quiet
+      - --eval
+      - db.adminCommand('ping')
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+  runlog:
+    build: ./runlog
+    image: runlog:local
+    restart: unless-stopped
+    logging: *id001
+    user: 1000:1000
+    volumes:
+    - ./runlog:/opt/runlog:ro
+    - ./ph2_acf_persisted/Results:/data/Results:ro
+    - ./ph2_acf/settings:/data/settings:ro
+    - ./config_files:/data/config_files:ro
+    - ./config_staging:/data/config_staging:ro
+    environment:
+    - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+    - MQTT_PORT=${MQTT_PORT:-1883}
+    - MONGO_URI=mongodb://mongo:27017
+    - MONGO_DB=tracker_dcs
+    - RESULTS_DIR=/data/Results
+    - RESULTS_HOST_PREFIX=${RESULTS_HOST_PREFIX:-/home/daqtedd/Arnab_Purohit/Tracker_DCS/stack/ph2_acf_persisted/Results}
+    - SITE=${SITE:-IP2I Lyon}
+    - SHIFT_MAX_AGE_H=${SHIFT_MAX_AGE_H:-12}
+    - PYTHONDONTWRITEBYTECODE=1
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import os,sys,time; p='/tmp/runlog.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p)
+        < 90 else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+  runlog_api:
+    build: ./runlog
+    image: runlog:local
+    restart: unless-stopped
+    logging: *id001
+    user: 1000:1000
+    volumes:
+    - ./runlog:/opt/runlog:ro
+    environment:
+    - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+    - MQTT_PORT=${MQTT_PORT:-1883}
+    - MONGO_URI=mongodb://mongo:27017
+    - MONGO_DB=tracker_dcs
+    - PYTHONDONTWRITEBYTECODE=1
+    command:
+    - python
+    - /opt/runlog/api.py
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import os,sys,time; p='/tmp/runlog_api.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p)
+        < 90 else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+  runlog_restore:
+    build: ./runlog
+    image: runlog:local
+    restart: unless-stopped
+    logging: *id001
+    user: 1000:1000
+    volumes:
+    - ./runlog:/opt/runlog:ro
+    - ./ph2_acf_persisted/Results:/data/Results
+    environment:
+    - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+    - MQTT_PORT=${MQTT_PORT:-1883}
+    - MONGO_URI=mongodb://mongo:27017
+    - MONGO_DB=tracker_dcs
+    - RESULTS_DIR=/data/Results
+    - PYTHONDONTWRITEBYTECODE=1
+    command:
+    - python
+    - /opt/runlog/restore.py
+    - --serve
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import os,sys,time; p='/tmp/runlog_restore.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p)
+        < 90 else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+  backfill:
+    profiles:
+    - tools
+    build: ./runlog
+    image: runlog:local
+    user: 1000:1000
+    volumes:
+    - ./runlog:/opt/runlog:ro
+    - ./ph2_acf_persisted/Results:/data/Results:ro
+    environment:
+    - MONGO_URI=mongodb://mongo:27017
+    - MONGO_DB=tracker_dcs
+    - RESULTS_DIR=/data/Results
+    - RESULTS_HOST_PREFIX=${RESULTS_HOST_PREFIX:-/home/daqtedd/Arnab_Purohit/Tracker_DCS/stack/ph2_acf_persisted/Results}
+    - SITE=${SITE:-IP2I Lyon}
+    entrypoint:
+    - python
+    - /opt/runlog/backfill.py
+    command:
+    - --dry-run
+  cablingmap:
+    profiles:
+    - tools
+    build: ./cablingmap
+    image: cablingmap-gen:local
+    user: 1000:1000
+    working_dir: /work
+    volumes:
+    - ./cablingmap:/opt/cablingmap-gen:ro
+    - ${CABLINGMAP_SRC:-/home/daqtedd/cablingmap_src/cablingmap-master}:/opt/cablingmap:ro
+    - ./config_staging:/work/staging
+    environment:
+    - CABLINGMAP_SRC=/opt/cablingmap
+    - PYTHONDONTWRITEBYTECODE=1
+    command:
+    - --help
+  cablingmap_listener:
+    build: ./cablingmap
+    image: cablingmap-gen:local
+    restart: unless-stopped
+    user: 1000:1000
+    working_dir: /work
+    entrypoint:
+    - python
+    - /opt/cablingmap-gen/mqtt_listener.py
+    volumes:
+    - ./cablingmap:/opt/cablingmap-gen:ro
+    - ${CABLINGMAP_SRC:-/home/daqtedd/cablingmap_src/cablingmap-master}:/opt/cablingmap:ro
+    - ./config_staging:/work/staging
+    - ./shared_ph2acf_files:/opt/data
+    environment:
+    - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+    - MQTT_PORT=${MQTT_PORT:-1883}
+    - CABLINGMAP_SRC=/opt/cablingmap
+    - CABLINGMAP_STAGING=/work/staging
+    - CABLINGMAP_DAQ_DIR=/opt/data
+    - PYTHONDONTWRITEBYTECODE=1
+    - PYTHONUNBUFFERED=1
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import os,sys,time; p='/tmp/cablingmap_listener.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p)
+        < 90 else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+  cmsdb:
+    build: ./cmsdb
+    image: cmsdb:local
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    user: 1000:1000
+    volumes:
+    - ./cmsdb:/opt/cmsdb:ro
+    environment:
+    - MQTT_BROKER=${MQTT_BROKER:-lyoilcdaq02.in2p3.fr}
+    - MQTT_PORT=${MQTT_PORT:-1883}
+    - MONGO_URI=mongodb://mongo:27017
+    - MONGO_DB=tracker_dcs
+    - CMSDB_COLLECTION=cmsdb_submissions
+    - CMSDB_PARTS_BACKEND=${CMSDB_PARTS_BACKEND:-mock}
+    - CMSDB_PARTS_DB=/opt/cmsdb/mock.db
+    - SITE=${SITE:-IP2I Lyon}
+    - PYTHONDONTWRITEBYTECODE=1
+    working_dir: /opt
+    command:
+    - python
+    - -m
+    - cmsdb.service
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import os,sys,time; p='/tmp/cmsdb.alive'; sys.exit(0 if os.path.exists(p) and time.time()-os.path.getmtime(p)
+        < 90 else 1)
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      mongo:
+        condition: service_healthy
+volumes:
+  mongo_data:
+    name: runlog_mongo_data
+  mongo_config:
+    name: runlog_mongo_config

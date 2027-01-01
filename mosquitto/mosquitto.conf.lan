@@ -1,0 +1,54 @@
+# Broker configuration for the SPLIT stack - authenticated variant.
+#
+# Not active. Mosquitto reads only `mosquitto.conf` from /mosquitto/config, so
+# this file sits inert until you copy it into that directory.
+#
+# It lives at mosquitto/mosquitto.conf.lan rather than inside mosquitto/config/
+# because on lyocmsmu03 that directory is owned by uid 1883 (the broker's own
+# container user, mode 775, since 2023) and the daqtedd account cannot write
+# there. On a fresh clone - which is what lyoilcdaq02 gets - the directory is
+# owned by your account and the copy below just works. On mu03 you would need
+# to go through a container:
+#    docker run --rm -v "$PWD/mosquitto:/m" --entrypoint sh \
+#        eclipse-mosquitto:2.0.23 -c 'cp /m/mosquitto.conf.lan /m/config/mosquitto.conf'
+#
+# WHY IT EXISTS
+# In the single-host stack the broker was only reachable from inside one compose
+# project, so `allow_anonymous true` cost nothing. In the split stack the broker
+# is published on the lab network, and anonymous access means anyone who can
+# reach port 1883 can command HV ramps and start DAQ runs with no credential.
+#
+# TWO WAYS TO CLOSE THAT, cheapest first:
+#
+# 1. firewalld source filtering - no client changes at all. Restricts who can
+#    reach the port rather than authenticating them. Do this first:
+#       sudo firewall-cmd --permanent --new-zone=dcs
+#       sudo firewall-cmd --permanent --zone=dcs --add-source=<mu03-ip>/32
+#       sudo firewall-cmd --permanent --zone=dcs --add-port=1883/tcp
+#       sudo firewall-cmd --reload
+#
+# 2. This file - real authentication. Note the cost before starting: it touches
+#    FIVE clients, two of which need code written, because none of them
+#    currently has a username/password path:
+#       telegraf        8 x [[inputs.mqtt_consumer]] need username/password
+#       node-red        broker config node, in the deployed flow
+#       web_server      MQTT_HOST/MQTT_PORT only; needs user/pass env vars
+#       caen_hvps       control_ps.py takes the broker as argv - needs code
+#       ph2_acf         daq_lyon.py - needs code
+#    Do it as its own change, not as part of the split.
+#
+# TO ENABLE (after the client work above):
+#    cd stack
+#    cp mosquitto/config/mosquitto.conf mosquitto/mosquitto.conf.anon
+#    cp mosquitto/mosquitto.conf.lan mosquitto/config/mosquitto.conf
+#    docker run --rm -it -v "$PWD/mosquitto/config:/c" eclipse-mosquitto:2.0.23 \
+#        mosquitto_passwd -c /c/passwd dcs
+#    docker compose -f docker-compose.services.yml restart mosquitto
+#
+# You type the password at that prompt; it is not stored anywhere in this repo.
+# Add `mosquitto/config/passwd` to .gitignore BEFORE creating it - the hashes
+# are offline-crackable and must not be committed.
+
+listener 1883
+allow_anonymous false
+password_file /mosquitto/config/passwd

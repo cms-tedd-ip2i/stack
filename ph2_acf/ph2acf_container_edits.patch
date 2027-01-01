@@ -1,0 +1,499 @@
+diff --git a/settings/CMSIT_RD53A.xml b/settings/CMSIT_RD53A.xml
+index 62a8523fe..079f18fa9 100644
+--- a/settings/CMSIT_RD53A.xml
++++ b/settings/CMSIT_RD53A.xml
+@@ -88,6 +88,7 @@
+               NTCBETA                =  "3435"
+               ADC_OFFSET_VOLT        =    "63"
+               ADC_MAXIMUM_VOLT       =   "839"
++              TEMPSENS_IDEAL_FACTOR  =  "1225"
+               SAMPLE_N_TIMES         =     "1"
+               VREF_ADC               =   "900"
+               INJ_CAP                =    "85"
+diff --git a/settings/CMSIT_RD53B.xml b/settings/CMSIT_RD53B.xml
+index d1c788de0..9e2255ff3 100644
+--- a/settings/CMSIT_RD53B.xml
++++ b/settings/CMSIT_RD53B.xml
+@@ -79,11 +79,11 @@
+               ToTDualEdgeCount       =      "0"
+ 
+               RESISTORI2V            =   "4990"
+-              REFTEMP                =     "25"
+               NTCBETA                =   "3435"
+               RNTCAT25C              =  "10000"
+               ADC_OFFSET_VOLT        =     "63"
+               ADC_MAXIMUM_VOLT       =    "839"
++              TEMPSENS_IDEAL_FACTOR  =   "1225"
+               SAMPLE_N_TIMES         =      "1"
+               SAMPLE_NTC_SLOPE       =     "10"
+               WAIT_MUX_CONFIG        =    "100"
+@@ -359,31 +359,29 @@
+   <MonitoringSettings>
+     <Monitoring type="RD53B" enable="0" silentRunning="0">
+       <MonitoringSleepTime> 1000 </MonitoringSleepTime>
+-      <MonitoringElement device="RD53"  register="VINA"                     enable="1"/>
+-      <MonitoringElement device="RD53"  register="VDDA"                     enable="1"/>
+-      <MonitoringElement device="RD53"  register="ANA_IN_CURR"              enable="1"/>
+-      <MonitoringElement device="RD53"  register="VIND"                     enable="1"/>
+-      <MonitoringElement device="RD53"  register="VDDD"                     enable="1"/>
+-      <MonitoringElement device="RD53"  register="DIG_IN_CURR"              enable="1"/>
+-      <MonitoringElement device="RD53"  register="Iref"                     enable="1"/>
+-      <MonitoringElement device="RD53"  register="POLY_REL_TEMPSENS_TOP"    enable="1"/>
+-      <MonitoringElement device="RD53"  register="POLY_REL_TEMPSENS_BOTTOM" enable="1"/>
+-      <MonitoringElement device="RD53"  register="POLY_ABS_TEMPSENS_TOP"    enable="1"/>
+-      <MonitoringElement device="RD53"  register="POLY_ABS_TEMPSENS_BOTTOM" enable="1"/>
+-      <MonitoringElement device="RD53"  register="TEMPSENS_ANA_SLDO"        enable="1"/>
+-      <MonitoringElement device="RD53"  register="TEMPSENS_DIG_SLDO"        enable="1"/>
+-      <MonitoringElement device="RD53"  register="TEMPSENS_CENTER"          enable="1"/>
+-      <MonitoringElement device="RD53"  register="INTERNAL_NTC_REL"         enable="1"/>
+-      <MonitoringElement device="RD53"  register="INTERNAL_NTC_ABS"         enable="1"/>
+-
+-      <MonitoringElement device="LpGBT" register="ADC4"                     enable="0"/>
+-      <MonitoringElement device="LpGBT" register="ADC7"                     enable="0"/>
+-      <MonitoringElement device="LpGBT" register="TEMP"                     enable="0"/>
+-      <MonitoringElement device="LpGBT" register="VDDTX"                    enable="0"/>
+-      <MonitoringElement device="LpGBT" register="VDDRX"                    enable="0"/>
+-      <MonitoringElement device="LpGBT" register="VDDA"                     enable="0"/>
+-      <MonitoringElement device="LpGBT" register="VDD"                      enable="0"/>
+-      <MonitoringElement device="LpGBT" register="PUSMStatus"               enable="0"/>
++      <MonitoringElement device="RD53"  register="VINA"                 enable="1"/>
++      <MonitoringElement device="RD53"  register="VDDA"                 enable="1"/>
++      <MonitoringElement device="RD53"  register="ANA_IN_CURR"          enable="1"/>
++      <MonitoringElement device="RD53"  register="VIND"                 enable="1"/>
++      <MonitoringElement device="RD53"  register="VDDD"                 enable="1"/>
++      <MonitoringElement device="RD53"  register="DIG_IN_CURR"          enable="1"/>
++      <MonitoringElement device="RD53"  register="Iref"                 enable="1"/>
++      <MonitoringElement device="RD53"  register="POLY_TEMPSENS_TOP"    enable="1"/>
++      <MonitoringElement device="RD53"  register="POLY_TEMPSENS_BOTTOM" enable="1"/>
++      <MonitoringElement device="RD53"  register="TEMPSENS_ANA_SLDO"    enable="1"/>
++      <MonitoringElement device="RD53"  register="TEMPSENS_DIG_SLDO"    enable="1"/>
++      <MonitoringElement device="RD53"  register="TEMPSENS_CENTER"      enable="1"/>
++      <MonitoringElement device="RD53"  register="INTERNAL_NTC_REL"     enable="1"/>
++      <MonitoringElement device="RD53"  register="INTERNAL_NTC_ABS"     enable="1"/>
++
++      <MonitoringElement device="LpGBT" register="ADC4"                 enable="0"/>
++      <MonitoringElement device="LpGBT" register="ADC7"                 enable="0"/>
++      <MonitoringElement device="LpGBT" register="TEMP"                 enable="0"/>
++      <MonitoringElement device="LpGBT" register="VDDTX"                enable="0"/>
++      <MonitoringElement device="LpGBT" register="VDDRX"                enable="0"/>
++      <MonitoringElement device="LpGBT" register="VDDA"                 enable="0"/>
++      <MonitoringElement device="LpGBT" register="VDD"                  enable="0"/>
++      <MonitoringElement device="LpGBT" register="PUSMStatus"           enable="0"/>
+     </Monitoring>
+   </MonitoringSettings>
+ 
+diff --git a/settings/PS_10Modules_Burnin.xml b/settings/PS_10Modules_Burnin.xml
+index e6e849ad6..b9c69396a 100644
+--- a/settings/PS_10Modules_Burnin.xml
++++ b/settings/PS_10Modules_Burnin.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <HwDescription>
+     <BeBoard Id="0" boardType="D19C" eventType="VR"  linkReset="1" boardReset="1" configure="1" enableSparsification="1">
+-        <connection id="board" uri="chtcp-2.0://localhost:10203?target=192.168.0.6:50001" address_table="file://${PH2ACF_BASE_DIR}/settings/address_tables/uDTC_OT_address_table.xml" />
++        <connection id="board" uri="chtcp-2.0://localhost:10203?target=192.168.1.104:50001" address_table="file://${PH2ACF_BASE_DIR}/settings/address_tables/uDTC_OT_address_table.xml" />
+         <configuration file_name="${PH2ACF_BASE_DIR}/settings/BeBoardFiles/uDTC_registers_PS.xml"/>
+         <CDCE configure="0" clockRate="320"/>
+             
+diff --git a/settings/RD53Files/CMSIT_RD53Bv1.txt b/settings/RD53Files/CMSIT_RD53Bv1.txt
+index 37892283b..112b018bc 100644
+--- a/settings/RD53Files/CMSIT_RD53Bv1.txt
++++ b/settings/RD53Files/CMSIT_RD53Bv1.txt
+@@ -159,7 +159,7 @@ MonitorConfig             0x6E          0b0111111111111         0b0111111111111
+ ErrWngMask                0x6F          0b0                     0b0                                 8
+ MON_SENS_SLDO             0x70          0b0                     0b0                                12
+ MON_SENS_ACB              0x71          0b0                     0b0                                 6
+-MON_ADC                   0x72          0b001000000             0b001000000                         9
++MON_ADC                   0x72          0b000010000             0b000010000                         9
+ DAC_NTC                   0x73          0d100                   0d100                              10
+ HITOR_MASK_3              0x74          0b0                     0b0                                 6
+ HITOR_MASK_2              0x75          0b0                     0b0                                16
+@@ -307,90 +307,68 @@ SEU63_notmr               0xFF          0b0                     0b0
+ *-------------------------------------------------------------------------------------------------------
+ * RegName                 Addr          Defval                  Value                           BitSize
+ *-------------------------------------------------------------------------------------------------------
+-CAL_EDGE_FINE_DELAY       0x100         0b0000                  0b0000                              6
+-DIGITAL_INJ_EN            0x101         0b0                     0b0                                 1
+-ANALOG_INJ_MODE           0x102         0b0                     0b0                                 1
+-VOLTAGE_TRIM_DIG          0x103         0b1000                  0b1000                              4
+-VOLTAGE_TRIM_ANA          0x104         0b1000                  0b1000                              4
+-CLK_DATA_DELAY_DATA       0x105         0b000000                0b000000                            6
+-CLK_DATA_DELAY_CLK        0x106         0b000000                0b000000                            6
+-MON_ADC_TRIM              0x107         0d5                     0d5                                 6
+-CML_CONFIG_SER_INV_TAP    0x108         0b00                    0b00                                2
+-CML_CONFIG_SER_EN_TAP     0x109         0b00                    0b00                                2
+-CML_CONFIG_EN_LANE        0x10A         0b1111                  0b1111                              4
+-SER_SEL_OUT_0             0x10B         0b1                     0b1                                 2
+-SER_SEL_OUT_1             0x10C         0b1                     0b1                                 2
+-SER_SEL_OUT_2             0x10D         0b1                     0b1                                 2
+-SER_SEL_OUT_3             0x10E         0b1                     0b1                                 2
+-CDR_CONFIG_SEL_SER_CLK    0x10F         0b000                   0b000                               3
+-CDR_CONFIG_SEL_PD         0x110         0b1                     0b1                                 1
+-HIT_SAMPLE_MODE           0x111         0b1                     0b1                                 1
+-EN_SEU_COUNT              0x112         0b0                     0b0                                 1
+-SEL_CAL_RANGE             0x113         0b0                     0b0                                 1
+-EN_INJCAP_MEAS            0x114         0b0                     0b0                                 1
+-EN_INJCAP_PAR_MEAS        0x115         0b0                     0b0                                 1
+-ToT6to4Mapping            0x116         0b0                     0b0                                 1
+-ToTDualEdgeCount          0x117         0b0                     0b0                                 1
+-
+-EnEoS                     0x118         0b0                     0b0                                 1
+-EnLv1Id                   0x119         0b0                     0b0                                 1
+-EnBCId                    0x11A         0b0                     0b0                                 1
+-EnCRC                     0x11B         0b0                     0b0                                 1
+-BinaryReadOut             0x11C         0b0                     0b0                                 1
+-RawData                   0x11D         0b0                     0b0                                 1
+-
+-EnOutputDataChipId        0x11E         0b0                     0b0                                 1
+-SelfTriggerMultiplier     0x11F         0d10                    0d10                                5
+-SelfTriggerDelay          0x120         0d30                    0d30                               10
+-SelfTriggerEn             0x121         0b0                     0b0                                 1
+-ServiceFrameSkip          0x122         0b0                     0b0                                 8
+-EnServiceData             0x123         0b0                     0b0                                 1
+-ChipIdWireBonds           0x124         0b0                     0b0                                 4
+-IrefWireBonds             0x125         0b0                     0b0                                 4
+-GP_LVDS_OUT_0             0x126         0d23                    0d23                                6
+-GP_LVDS_OUT_1             0x127         0d23                    0d23                                6
+-GP_LVDS_OUT_2             0x128         0d23                    0d23                                6
+-GP_LVDS_OUT_3             0x129         0d23                    0d23                                6
+-GP_LVDS_EN_OUT            0x12A         0b1111                  0b1111                              4
+-
+-RstChnSync                0x12B         0b0                     0b0                                 1
+-RstCmdDecoder             0x12C         0b0                     0b0                                 1
+-RstGlbConf                0x12D         0b0                     0b0                                 1
+-RstServiceData            0x12E         0b0                     0b0                                 1
+-RstAuroraV1               0x12F         0b0                     0b0                                 1
+-RstSerializerV1           0x130         0b0                     0b0                                 1
+-RstADC                    0x131         0b0                     0b0                                 1
+-RstDataMerging            0x132         0b0                     0b0                                 1
+-RstEfuses                 0x133         0b0                     0b0                                 1
+-RstTrigTable              0x134         0b0                     0b0                                 1
+-RstBCIDCnt                0x135         0b0                     0b0                                 1
+-SendCalReset              0x136         0b0                     0b0                                 1
+-ADCstatConversion         0x137         0b0                     0b0                                 1
+-SendStartRingOscA         0x138         0b0                     0b0                                 1
+-SendStartRingOscB         0x139         0b0                     0b0                                 1
+-SendStartEfusesPrg        0x13A         0b0                     0b0                                 1
+-
+-RESISTORI2V               0x1A0         0d4990                  0d4990                             16
+-REFTEMP                   0x1A1         0d25                    0d25                               16
+-RES_MEAS_TOP              0x1A2         0d11000                 0d11000                            16
+-RES_MEAS_BOTTOM           0x1A3         0d11000                 0d11000                            16
+-NTCBETA                   0x1A4         0d3435                  0d3435                             16
+-RNTCAT25C                 0x1A5         0d10000                 0d10000                            16
+-ADC_OFFSET_VOLT           0x1A6         0d63                    0d68                               16
+-ADC_MAXIMUM_VOLT          0x1A7         0d839                   0d777                              16
+-TEMPSENS_IDEAL_FACTOR     0x1A8         0d1225                  0d1266                             16
+-TEMPSENS_IDEAL_FACTOR_ANA 0x1A9         0d1225                  0d1267                             16
+-TEMPSENS_IDEAL_FACTOR_DIG 0x1AA         0d1225                  0d1267                             16
+-RADSENS_IDEAL_FACTOR      0x1AB         0d1000                  0d1035                             16
+-RADSENS_IDEAL_FACTOR_ANA  0x1AC         0d1000                  0d1036                             16
+-RADSENS_IDEAL_FACTOR_DIG  0x1AD         0d1000                  0d1035                             16
+-TEMPSENS_OFFSET_TOP       0x1AE         0d350                   0d350                              16
+-TEMPSENS_OFFSET_BOTTOM    0x1AF         0d350                   0d350                              16
+-SAMPLE_N_TIMES            0x1B0         0d1                     0d1                                16
+-SAMPLE_NTC_SLOPE          0x1B1         0d10                    0d10                               16
+-WAIT_MUX_CONFIG           0x1B2         0d100                   0d100                              16
+-VREF_ADC                  0x1B3         0d800                   0d800                              12
+-INJ_CAP                   0x1B4         0d80                    0d80                               16
++CAL_EDGE_FINE_DELAY       0x101         0b0000                  0b0000                              6
++DIGITAL_INJ_EN            0x102         0b0                     0b0                                 1
++ANALOG_INJ_MODE           0x103         0b0                     0b0                                 1
++VOLTAGE_TRIM_DIG          0x104         0b1000                  0b1000                              4
++VOLTAGE_TRIM_ANA          0x105         0b1000                  0b1000                              4
++CLK_DATA_DELAY_DATA       0x106         0b000000                0b000000                            6
++CLK_DATA_DELAY_CLK        0x107         0b000000                0b000000                            6
++MON_ADC_TRIM              0x108         0d5                     0d5                                 6
++CML_CONFIG_SER_INV_TAP    0x109         0b00                    0b00                                2
++CML_CONFIG_SER_EN_TAP     0x10A         0b00                    0b00                                2
++CML_CONFIG_EN_LANE        0x10B         0b1111                  0b1111                              4
++SER_SEL_OUT_0             0x10C         0b1                     0b1                                 2
++SER_SEL_OUT_1             0x10D         0b1                     0b1                                 2
++SER_SEL_OUT_2             0x10E         0b1                     0b1                                 2
++SER_SEL_OUT_3             0x10F         0b1                     0b1                                 2
++CDR_CONFIG_SEL_SER_CLK    0x110         0b000                   0b000                               3
++CDR_CONFIG_SEL_PD         0x111         0b1                     0b1                                 1
++HIT_SAMPLE_MODE           0x112         0b1                     0b1                                 1
++EN_SEU_COUNT              0x113         0b0                     0b0                                 1
++SEL_CAL_RANGE             0x114         0b0                     0b0                                 1
++EN_INJCAP_MEAS            0x115         0b0                     0b0                                 1
++EN_INJCAP_PAR_MEAS        0x116         0b0                     0b0                                 1
++ToT6to4Mapping            0x117         0b0                     0b0                                 1
++ToTDualEdgeCount          0x118         0b0                     0b0                                 1
++EnEoS                     0x119         0b0                     0b0                                 1
++EnLv1Id                   0x11A         0b0                     0b0                                 1
++EnBCId                    0x11B         0b0                     0b0                                 1
++EnCRC                     0x11C         0b0                     0b0                                 1
++BinaryReadOut             0x11D         0b0                     0b0                                 1
++RawData                   0x11E         0b0                     0b0                                 1
++EnOutputDataChipId        0x11F         0b0                     0b0                                 1
++SelfTriggerMultiplier     0x120         0d10                    0d10                                5
++SelfTriggerDelay          0x121         0d30                    0d30                               10
++SelfTriggerEn             0x122         0b0                     0b0                                 1
++ServiceFrameSkip          0x123         0b0                     0b0                                 8
++EnServiceData             0x124         0b0                     0b0                                 1
++ChipIdWireBonds           0x125         0b0                     0b0                                 4
++IrefWireBonds             0x126         0b0                     0b0                                 4
++GP_LVDS_OUT_0             0x127         0d23                    0d23                                6
++GP_LVDS_OUT_1             0x128         0d23                    0d23                                6
++GP_LVDS_OUT_2             0x129         0d23                    0d23                                6
++GP_LVDS_OUT_3             0x12A         0d23                    0d23                                6
++GP_LVDS_EN_OUT            0x12B         0b1111                  0b1111                              4
++
++RESISTORI2V               0x1A0         0d5000                  0d4990                             16
++NTCBETA                   0x1A1         0d3435                  0d3435                             16
++RNTCAT25C                 0x1A2         0d10                    0d10                               16
++ADC_OFFSET_VOLT           0x1A3         0d63                    0d68                               16
++ADC_MAXIMUM_VOLT          0x1A4         0d839                   0d777                              16
++TEMPSENS_IDEAL_FACTOR     0x1A5         0d1225                  0d1266                             16
++TEMPSENS_IDEAL_FACTOR_ANA 0x1A6         0d1225                  0d1267                             16
++TEMPSENS_IDEAL_FACTOR_DIG 0x1A7         0d1225                  0d1267                             16
++RADSENS_IDEAL_FACTOR      0x1A8         0d1000                  0d1035                             16
++RADSENS_IDEAL_FACTOR_ANA  0x1A9         0d1000                  0d1036                             16
++RADSENS_IDEAL_FACTOR_DIG  0x1AA         0d1000                  0d1035                             16
++TEMPSENS_OFFSET_TOP       0x1AB         0d350                   0d350                              16
++TEMPSENS_OFFSET_BOTTOM    0x1AC         0d350                   0d350                              16
++SAMPLE_N_TIMES            0x1AD         0d1                     0d1                                16
++SAMPLE_NTC_SLOPE          0x1AE         0d10                    0d10                               16
++WAIT_MUX_CONFIG           0x1AF         0d100                   0d100                              16
++VREF_ADC                  0x1B0         0d800                   0d800                              12
++INJ_CAP                   0x1B1         0d80                    0d80                               16
+ 
+ GatedHITOR_0_CNT          0x200         0b0                     0b0                                16
+ GatedHITOR_1_CNT          0x201         0b0                     0b0                                16
+diff --git a/settings/RD53Files/CMSIT_RD53Bv2.txt b/settings/RD53Files/CMSIT_RD53Bv2.txt
+index 06c774167..8866c6474 100644
+--- a/settings/RD53Files/CMSIT_RD53Bv2.txt
++++ b/settings/RD53Files/CMSIT_RD53Bv2.txt
+@@ -161,7 +161,7 @@ MonitorConfig             0x70          0b0111111111111         0b0111111111111
+ ErrWngMask                0x71          0b0                     0b0                                 8
+ MON_SENS_SLDO             0x72          0b0                     0b0                                12
+ MON_SENS_ACB              0x73          0b0                     0b0                                 6
+-MON_ADC                   0x74          0b001000000             0b001000000                         9
++MON_ADC                   0x74          0b000010000             0b000010000                         9
+ DAC_NTC                   0x75          0d100                   0d100                              10
+ HITOR_MASK_3              0x76          0b0                     0b0                                 6
+ HITOR_MASK_2              0x77          0b0                     0b0                                16
+@@ -307,93 +307,71 @@ SEU63_notmr               0xFF          0b0                     0b0
+ *-------------------------------------------------------------------------------------------------------
+ * RegName                 Addr          Defval                  Value                           BitSize
+ *-------------------------------------------------------------------------------------------------------
+-CAL_EDGE_FINE_DELAY       0x100         0b0000                  0b0000                              6
+-DIGITAL_INJ_EN            0x101         0b0                     0b0                                 1
+-ANALOG_INJ_MODE           0x102         0b0                     0b0                                 1
+-VOLTAGE_TRIM_DIG          0x103         0b1000                  0b1000                              4
+-VOLTAGE_TRIM_ANA          0x104         0b1000                  0b1000                              4
+-CLK_DATA_DELAY_DATA       0x105         0b000000                0b000000                            6
+-CLK_DATA_DELAY_CLK        0x106         0b000000                0b000000                            6
+-MON_ADC_TRIM              0x107         0d5                     0d5                                 6
+-CML_CONFIG_SER_INV_TAP    0x108         0b00                    0b00                                2
+-CML_CONFIG_SER_EN_TAP     0x109         0b00                    0b00                                2
+-CML_CONFIG_EN_LANE        0x10A         0b1111                  0b1111                              4
+-SER_SEL_OUT_0             0x10B         0b1                     0b1                                 2
+-SER_SEL_OUT_1             0x10C         0b1                     0b1                                 2
+-SER_SEL_OUT_2             0x10D         0b1                     0b1                                 2
+-SER_SEL_OUT_3             0x10E         0b1                     0b1                                 2
+-CDR_CONFIG_SEL_SER_CLK    0x10F         0b000                   0b000                               3
+-CDR_CONFIG_SEL_PD         0x110         0b1                     0b1                                 1
+-HIT_SAMPLE_MODE           0x111         0b1                     0b1                                 1
+-EN_SEU_COUNT              0x112         0b0                     0b0                                 1
+-SEL_CAL_RANGE             0x113         0b0                     0b0                                 1
+-EN_INJCAP_MEAS            0x114         0b0                     0b0                                 1
+-EN_INJCAP_PAR_MEAS        0x115         0b0                     0b0                                 1
+-ToT6to4Mapping            0x116         0b0                     0b0                                 1
+-ToTDualEdgeCount          0x117         0b0                     0b0                                 1
+-
+-EnEoS                     0x118         0b0                     0b0                                 1
+-EnLv1Id                   0x119         0b0                     0b0                                 1
+-EnBCId                    0x11A         0b0                     0b0                                 1
+-EnCRC                     0x11B         0b0                     0b0                                 1
+-BinaryReadOut             0x11C         0b0                     0b0                                 1
+-RawData                   0x11D         0b0                     0b0                                 1
+-EnOutputDataChipId        0x11E         0b0                     0b0                                 1
+-
+-SelfTriggerMultiplier     0x11F         0d10                    0d10                                5
+-SelfTriggerDelay          0x120         0d30                    0d30                               10
+-SelfTriggerEn             0x121         0b0                     0b0                                 1
+-ServiceFrameSkip          0x122         0b0                     0b0                                 8
+-EnServiceData             0x123         0b0                     0b0                                 1
+-ManualChoice              0x124         0b0                     0b0                                 1
+-ManualMode                0x125         0b0                     0b0                                 4
+-FixedMode                 0x126         0b0                     0b0                                 8
+-ChipIdWireBonds           0x127         0b0                     0b0                                 4
+-IrefWireBonds             0x128         0b0                     0b0                                 4
+-GP_LVDS_OUT_0             0x129         0d23                    0d23                                6
+-GP_LVDS_OUT_1             0x12A         0d23                    0d23                                6
+-GP_LVDS_OUT_2             0x12B         0d23                    0d23                                6
+-GP_LVDS_OUT_3             0x12C         0d23                    0d23                                6
+-GP_LVDS_EN_OUT            0x12D         0b1111                  0b1111                              4
+-
+-RstChnSync                0x12E         0b0                     0b0                                 1
+-RstCmdDecoder             0x12F         0b0                     0b0                                 1
+-RstGlbConf                0x130         0b0                     0b0                                 1
+-RstAuroraV2               0x131         0b0                     0b0                                 1
+-RstDataPath               0x132         0b0                     0b0                                 1
+-SendClearRstAurora        0x133         0b0                     0b0                                 1
+-RstBCIDCnt                0x134         0b0                     0b0                                 1
+-SendClearRstBCID          0x135         0b0                     0b0                                 1
+-RstSerializerV2           0x136         0b0                     0b0                                 1
+-RstADC                    0x137         0b0                     0b0                                 1
+-RstEfuses                 0x138         0b0                     0b0                                 1
+-SendCalReset              0x139         0b0                     0b0                                 1
+-ADCstatConversion         0x13A         0b0                     0b0                                 1
+-SendStartRingOscA         0x13B         0b0                     0b0                                 1
+-SendStartRingOscB         0x13C         0b0                     0b0                                 1
+-SendStartEfusesPrg        0x13D         0b0                     0b0                                 1
+-
+-RESISTORI2V               0x1A0         0d4990                  0d4990                             16
+-REFTEMP                   0x1A1         0d25                    0d25                               16
+-RES_MEAS_TOP              0x1A2         0d11000                 0d11000                            16
+-RES_MEAS_BOTTOM           0x1A3         0d11000                 0d11000                            16
+-NTCBETA                   0x1A4         0d3435                  0d3435                             16
+-RNTCAT25C                 0x1A5         0d10000                 0d10000                            16
+-ADC_OFFSET_VOLT           0x1A6         0d63                    0d68                               16
+-ADC_MAXIMUM_VOLT          0x1A7         0d839                   0d777                              16
+-TEMPSENS_IDEAL_FACTOR     0x1A8         0d1225                  0d1266                             16
+-TEMPSENS_IDEAL_FACTOR_ANA 0x1A9         0d1225                  0d1267                             16
+-TEMPSENS_IDEAL_FACTOR_DIG 0x1AA         0d1225                  0d1267                             16
+-RADSENS_IDEAL_FACTOR      0x1AB         0d1000                  0d1035                             16
+-RADSENS_IDEAL_FACTOR_ANA  0x1AC         0d1000                  0d1036                             16
+-RADSENS_IDEAL_FACTOR_DIG  0x1AD         0d1000                  0d1035                             16
+-TEMPSENS_OFFSET_TOP       0x1AE         0d350                   0d350                              16
+-TEMPSENS_OFFSET_BOTTOM    0x1AF         0d350                   0d350                              16
+-SAMPLE_N_TIMES            0x1B0         0d1                     0d1                                16
+-SAMPLE_NTC_SLOPE          0x1B1         0d10                    0d10                               16
+-WAIT_MUX_CONFIG           0x1B2         0d100                   0d100                              16
+-VREF_ADC                  0x1B3         0d800                   0d800                              12
+-INJ_CAP                   0x1B4         0d80                    0d80                               16
++CAL_EDGE_FINE_DELAY       0x101         0b0000                  0b0000                              6
++DIGITAL_INJ_EN            0x102         0b0                     0b0                                 1
++ANALOG_INJ_MODE           0x103         0b0                     0b0                                 1
++VOLTAGE_TRIM_DIG          0x104         0b1000                  0b1000                              4
++VOLTAGE_TRIM_ANA          0x105         0b1000                  0b1000                              4
++CLK_DATA_DELAY_DATA       0x106         0b000000                0b000000                            6
++CLK_DATA_DELAY_CLK        0x107         0b000000                0b000000                            6
++MON_ADC_TRIM              0x108         0d5                     0d5                                 6
++CML_CONFIG_SER_INV_TAP    0x109         0b00                    0b00                                2
++CML_CONFIG_SER_EN_TAP     0x10A         0b00                    0b00                                2
++CML_CONFIG_EN_LANE        0x10B         0b1111                  0b1111                              4
++SER_SEL_OUT_0             0x10C         0b1                     0b1                                 2
++SER_SEL_OUT_1             0x10D         0b1                     0b1                                 2
++SER_SEL_OUT_2             0x10E         0b1                     0b1                                 2
++SER_SEL_OUT_3             0x10F         0b1                     0b1                                 2
++CDR_CONFIG_SEL_SER_CLK    0x110         0b000                   0b000                               3
++CDR_CONFIG_SEL_PD         0x111         0b1                     0b1                                 1
++HIT_SAMPLE_MODE           0x112         0b1                     0b1                                 1
++EN_SEU_COUNT              0x113         0b0                     0b0                                 1
++SEL_CAL_RANGE             0x114         0b0                     0b0                                 1
++EN_INJCAP_MEAS            0x115         0b0                     0b0                                 1
++EN_INJCAP_PAR_MEAS        0x116         0b0                     0b0                                 1
++ToT6to4Mapping            0x117         0b0                     0b0                                 1
++ToTDualEdgeCount          0x118         0b0                     0b0                                 1
++EnEoS                     0x119         0b0                     0b0                                 1
++EnLv1Id                   0x11A         0b0                     0b0                                 1
++EnBCId                    0x11B         0b0                     0b0                                 1
++EnCRC                     0x11C         0b0                     0b0                                 1
++BinaryReadOut             0x11D         0b0                     0b0                                 1
++RawData                   0x11E         0b0                     0b0                                 1
++EnOutputDataChipId        0x11F         0b0                     0b0                                 1
++SelfTriggerMultiplier     0x120         0d10                    0d10                                5
++SelfTriggerDelay          0x121         0d30                    0d30                               10
++SelfTriggerEn             0x122         0b0                     0b0                                 1
++ServiceFrameSkip          0x123         0b0                     0b0                                 8
++EnServiceData             0x124         0b0                     0b0                                 1
++ManualChoice              0x125         0b0                     0b0                                 1
++ManualMode                0x126         0b0                     0b0                                 4
++FixedMode                 0x127         0b0                     0b0                                 8
++ChipIdWireBonds           0x128         0b0                     0b0                                 4
++IrefWireBonds             0x129         0b0                     0b0                                 4
++GP_LVDS_OUT_0             0x12A         0d23                    0d23                                6
++GP_LVDS_OUT_1             0x12B         0d23                    0d23                                6
++GP_LVDS_OUT_2             0x12C         0d23                    0d23                                6
++GP_LVDS_OUT_3             0x12D         0d23                    0d23                                6
++GP_LVDS_EN_OUT            0x12E         0b1111                  0b1111                              4
++
++RESISTORI2V               0x1A0         0d5000                  0d4990                             16
++NTCBETA                   0x1A1         0d3435                  0d3435                             16
++RNTCAT25C                 0x1A2         0d10                    0d10                               16
++ADC_OFFSET_VOLT           0x1A3         0d63                    0d68                               16
++ADC_MAXIMUM_VOLT          0x1A4         0d839                   0d777                              16
++TEMPSENS_IDEAL_FACTOR     0x1A5         0d1225                  0d1266                             16
++TEMPSENS_IDEAL_FACTOR_ANA 0x1A6         0d1225                  0d1267                             16
++TEMPSENS_IDEAL_FACTOR_DIG 0x1A7         0d1225                  0d1267                             16
++RADSENS_IDEAL_FACTOR      0x1A8         0d1000                  0d1035                             16
++RADSENS_IDEAL_FACTOR_ANA  0x1A9         0d1000                  0d1036                             16
++RADSENS_IDEAL_FACTOR_DIG  0x1AA         0d1000                  0d1035                             16
++TEMPSENS_OFFSET_TOP       0x1AB         0d350                   0d350                              16
++TEMPSENS_OFFSET_BOTTOM    0x1AC         0d350                   0d350                              16
++SAMPLE_N_TIMES            0x1AD         0d1                     0d1                                16
++SAMPLE_NTC_SLOPE          0x1AE         0d10                    0d10                               16
++WAIT_MUX_CONFIG           0x1AF         0d100                   0d100                              16
++VREF_ADC                  0x1B0         0d800                   0d800                              12
++INJ_CAP                   0x1B1         0d80                    0d80                               16
+ 
+ *-------------------------------------------------------------------------------------------------------
+ PIXELCONFIGURATION
+diff --git a/settings/address_tables/CMSIT_address_table_user.xml b/settings/address_tables/CMSIT_address_table_user.xml
+index 3de8fbfbb..8f80c6cca 100644
+--- a/settings/address_tables/CMSIT_address_table_user.xml
++++ b/settings/address_tables/CMSIT_address_table_user.xml
+@@ -185,7 +185,6 @@
+       <node id="active_link"           mask="0x07800000"      permission="rw"      description="select link for slow control (only one lpgbt at a time for now)" />
+       <node id="lpgbt_version"         mask="0x08000000"      permission="rw"      description="Version of the lpGBT chip. 0=lpGBTv0(default), 1=lpGBTv1" />
+       <node id="fec_cntr_clear"        mask="0x10000000"      permission="rw"      description="Reset counter for FEC monitoring" />
+-      <node id="fmc_sel"               mask="0x20000000"      permission="rw"      description="Select FMC slot for VTRx Scan" />
+     </node>
+ 
+     <node id="lpgbt_2"               address="0x00000016"     permission="rw"      description="Signals for Slow Control of lpgbt">
+@@ -279,8 +278,6 @@
+       <node id="fmc_l8_type"           mask="0x00003800"      permission="r"       description="Type of FMC board plugged at L8 slot. 1=KSU, 2=CERN, 3=DIO5, 4=OPTO, 5=FERMI, 7=NONE, 0=unspecified" />
+       <node id="dio5_not_ready"        mask="0x00004000"      permission="r"       description="Still configuring the dio5 thresholds." />
+       <node id="dio5_error"            mask="0x00008000"      permission="r"       description="Error when configuring dio5 thresholds via i2c" />
+-      <node id="optical_links_l8"      mask="0x0003C000"      permission="r"       description="Nb of Optical links in L8 FMC slot" />
+-      <node id="optical_links_l12"     mask="0x003C0000"      permission="r"       description="Nb of Optical links in L12 FMC slot" />
+     </node>
+ 
+     <node id="slow_cmd"             address="0x00000003"      permission="r"       description="Clk_rate_tool output, for debugging purpose only">
+diff --git a/settings/address_tables/uDTC_OT_address_table.xml b/settings/address_tables/uDTC_OT_address_table.xml
+index e277ced4a..d5af58faf 100755
+--- a/settings/address_tables/uDTC_OT_address_table.xml
++++ b/settings/address_tables/uDTC_OT_address_table.xml
+@@ -88,8 +88,6 @@
+                     <node id="delay_after_fast_reset"       address="0x004" description="delay between fast reset and following test pulse command"/>
+                     <node id="delay_after_test_pulse"       address="0x005" description="delay after test pulse command before l1a signal sent to readout the data"/>
+                     <node id="delay_before_next_pulse"      address="0x006" description="delay before next pulse"/>
+-                    <node id="consecutive_delay_between_trigger"   address="0x008" mask="0x0000ffff" description="delay between triggers in Consecutive mode"/>
+-                    <node id="consecutive_triggers_per_burst"      address="0x008" mask="0xffff0000" description="number of consecutive triggers"/>
+                     <node id="en_fast_reset"        address="0x009" mask="0x00000010" description="enable fast reset in the test pulse sequence"/>
+                     <node id="en_test_pulse"        address="0x009" mask="0x00000020" description="enable test pulse in the test pulse sequence"/>
+                     <node id="en_l1a"           address="0x009" mask="0x00000040" description="enable l1a in the test pulse sequence"/>
+diff --git a/settings/lpGBTFiles/lpgbt_calibration.csv b/settings/lpGBTFiles/lpgbt_calibration.csv
+index dc358fd08..3879da5cf 100644
+--- a/settings/lpGBTFiles/lpgbt_calibration.csv
++++ b/settings/lpGBTFiles/lpgbt_calibration.csv
+@@ -1,3 +1,3 @@
+ version https://git-lfs.github.com/spec/v1
+-oid sha256:3ae475bfb4189ea93cf647c4d8f57127ee2d595f87bbaa2ad8e6cb0d7b96af7c
+-size 318496956
++oid sha256:421f2af15fcede0ed73fde08bd990a3a894d673295f5afdc4fd843b8dd024288
++size 231554730
+diff --git a/tools/MonitorOnly.cc b/tools/MonitorOnly.cc
+index e81c936d2..8b405db62 100644
+--- a/tools/MonitorOnly.cc
++++ b/tools/MonitorOnly.cc
+@@ -69,12 +69,13 @@ MonitorOnly::~MonitorOnly()
+ 
+ void MonitorOnly::loadMQTTSettings()
+ {
++
+     // Load MQTT settings from XML configuration
+     try
+     {
+-        fMQTTBrokerHost  = findValueInSettings("MQTTBrokerHost", std::string("cmslabserver"));
++        fMQTTBrokerHost  = findValueInSettings<std::string>("MQTTBrokerHost", std::string("mosquitto"));
+         fMQTTBrokerPort  = findValueInSettings("MQTTBrokerPort", 1883);
+-        fMQTTTopic       = findValueInSettings("MQTTTopic", std::string("/ph2acf/data"));
++        fMQTTTopic       = findValueInSettings<std::string>("MQTTTopic", std::string("/ph2acf/data"));
+         bool mqttEnabled = findValueInSettings("MQTTEnabled", true);
+         fMQTTEnabled.store(mqttEnabled);
+ 

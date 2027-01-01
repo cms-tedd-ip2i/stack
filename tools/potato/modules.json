@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "Dee position -> module serial and CAEN channels, for the POTATO builder.",
+    "Serials come from the integration spreadsheet kept during assembly; Ph2_ACF",
+    "does not record them, unlike GIPHT, so this file is the only place they",
+    "exist on the DAQ side. hv and lv are [slot, channel] and must match",
+    "config_files/dcs_sector5.yaml. Add a row here when a module is integrated."
+  ],
+  "7-10":  {"serial": "PS_40_IPG-10015",   "type": "PS", "hv": [12, 0],  "lv": [0, 0]},
+  "7-12":  {"serial": "PS_40_IPG-10008",   "type": "PS", "hv": [13, 0],  "lv": [1, 4]},
+  "9-14":  {"serial": "PS_40_IPG-10017",   "type": "PS", "hv": [13, 1],  "lv": [1, 5]},
+  "9-16":  {"serial": "PS_40_IPG-10014",   "type": "PS", "hv": [13, 3],  "lv": [1, 7]},
+  "11-18": {"serial": "2S_40_6_KIT-10021", "type": "2S", "hv": [13, 4],  "lv": [2, 0]},
+  "13-22": {"serial": "2S_40_6_KIT-10022", "type": "2S", "hv": [13, 6],  "lv": [2, 2]},
+  "15-26": {"serial": "2S_40_6_KIT-10023", "type": "2S", "hv": [13, 10], "lv": [2, 6]},
+  "13-24": {"serial": "2S_40_6_KIT-10024", "type": "2S", "hv": [13, 11], "lv": [2, 7]}
+}

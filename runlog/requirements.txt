@@ -1,0 +1,7 @@
+# Pinned to major versions, as elsewhere in this stack.
+
+# VERSION2 callbacks, same as daq_lyon.py and cablingmap/mqtt_listener.py.
+paho-mqtt>=2.0,<3
+
+# pymongo 4.x; gridfs ships inside it, so it is not a separate requirement.
+pymongo>=4.6,<5
